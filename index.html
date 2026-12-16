@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Lookbook</title>
+<title>Moody</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -453,7 +453,14 @@ nav {
 .scraped-card img { width: 48px; height: 56px; object-fit: cover; flex-shrink: 0; }
 
 @media (max-width: 600px) {
-  nav { padding: 0 12px; }
+  nav { height: auto; flex-wrap: wrap; padding: env(safe-area-inset-top) 12px 0; }
+  .nav-add { margin: 6px 0 0; min-height: 40px; }
+  .nav-tab { order: 2; flex: 1 0 22%; padding: 0 4px; height: 44px; }
+  .nav-logo { flex: 1 1 60%; padding: 14px 0; }
+  #uploadModal .modal { padding-bottom: 84px; }
+  #lensPills { flex-wrap: nowrap; overflow-x: auto; padding: 12px 12px 0 !important; scrollbar-width: none; }
+  #lensPills .lens { flex: none; padding: 0 12px; }
+  .lb-notes, .field input, #searchInput { font-size: 16px !important; } /* stops iPhone zooming into inputs */
   .explore-header { padding: 12px 12px 0; }
   .filter-pills { padding: 10px 12px 0; }
   .grid { padding: 10px 12px; columns: 2 140px; column-gap: 6px; }
@@ -483,6 +490,8 @@ nav {
 .sort-filter-pill.active { background:var(--ink); color:#fff; border-color:var(--ink); }
 .card img { opacity:0; transition:opacity 0.25s ease; }
 .card img.ld { opacity:1; }
+/* Reserve space before an image loads so lazy loading works (zero-height images all counted as on-screen). */
+.card img { aspect-ratio: auto 4 / 5; }
 
 
 /* CROP PREVIEW */
@@ -514,13 +523,23 @@ nav {
 .crop-btn-ok { background:#fff; color:#111; }
 .crop-counter { font-size:10px; color:rgba(255,255,255,0.5); margin-top:8px; letter-spacing:0.1em; }
 
+
+.lens-row { display:flex; gap:6px; flex-wrap:wrap; }
+.lens { font-size:11px; letter-spacing:0.04em; font-family:var(--f); padding:0 14px; min-height:36px; border:1px solid #d8d8d8; background:#fff; color:#555; cursor:pointer; }
+.lens.active { background:var(--ink); border-color:var(--ink); color:#fff; }
+.lens.suggested { border-color:var(--ink); color:var(--ink); border-style:dashed; }
+#noteBtn { position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:900; min-height:44px; padding:0 16px; border:1px solid var(--ink); background:#fff; color:var(--ink); font:600 11px var(--f); letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; }
+#noteModal { z-index:950; }
+#noteText { width:100%; min-height:80px; border:1px solid #d8d8d8; padding:10px; font:16px var(--f); resize:vertical; margin:10px 0; }
+#noteList { max-height:30vh; overflow:auto; margin-top:14px; }
+.note-row { font-size:12px; line-height:1.45; padding:8px 0; border-top:1px solid var(--faint); overflow-wrap:anywhere; }
 </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
 
 <nav>
-  <span class="nav-logo" id="navLogo">Lookbook</span>
+  <span class="nav-logo" id="navLogo">Moody</span>
   <button class="nav-tab active" id="tabExplore" onclick="showExplore()">Explore</button>
   <button class="nav-tab" id="tabBoards" onclick="showBoards()">Boards</button>
   <button class="nav-tab" id="tabSort" onclick="showSort()">Sort</button>
@@ -530,8 +549,9 @@ nav {
 
 <div id="explorePage">
   <div class="explore-header">
-    <input id="searchInput" type="search" placeholder="Search tags, users, vibes…" autocomplete="off">
+    <input id="searchInput" type="search" placeholder="Search tags, notes, text in images" autocomplete="off">
   </div>
+  <div class="lens-row" id="lensPills" style="padding:14px 20px 0;"></div>
   <div id="filterPills" style="display:none"></div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty">No results</div>
@@ -593,13 +613,14 @@ nav {
   </div>
   <div id="sortCard" style="position:relative; width:min(380px,90vw); touch-action:none;">
     <div id="sortImgWrap" style="position:relative; width:100%; border-radius:0; overflow:hidden; background:#f2f2f2;">
-      <img id="sortImg" src="" alt="" style="width:100%; display:block; max-height:60vh; object-fit:contain;">
+      <img id="sortImg" src="" alt="" style="width:100%; display:block; max-height:46vh; object-fit:contain;">
     </div>
     <div id="sortMeta" style="padding:14px 0 6px;">
       <div id="sortUser" style="font-size:13px; font-weight:700; color:#111; letter-spacing:0.02em;"></div>
       <div id="sortCaption" style="font-size:12px; color:#555; margin-top:2px; font-style:italic; line-height:1.4;"></div>
     </div>
   </div>
+  <div class="lens-row" id="sortPurpose" style="justify-content:center;margin-top:6px;padding:0 12px;"></div>
   <div style="display:flex; gap:32px; margin-top:18px; align-items:center;">
     <button onclick="sortSkip()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid #e8e8e8;background:#fff;font-size:22px;cursor:pointer;color:#999;display:flex;align-items:center;justify-content:center;" title="Skip">✕</button>
     <button onclick="sortDelete()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #fdd;background:#fff;font-size:16px;cursor:pointer;color:#c00;display:flex;align-items:center;justify-content:center;" title="Delete">🗑</button>
@@ -608,7 +629,7 @@ nav {
   <div style="margin-top:14px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#bbb;">
     <span id="sortProgress"></span>
   </div>
-  <div id="sortDoneMsg" style="display:none;padding:60px 20px;text-align:center;color:#999;font-size:13px;">All caught up — nothing left to sort.</div>
+  <div id="sortDoneMsg" style="display:none;padding:60px 20px;text-align:center;color:#999;font-size:13px;">All caught up. Nothing left to sort.</div>
   <button onclick="showExplore()" style="position:absolute;top:14px;left:16px;background:none;border:none;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#999;cursor:pointer;font-family:var(--f);padding:4px 0;">← Back</button>
 </div>
 
@@ -635,6 +656,7 @@ nav {
       </div>
       <div class="lb-tags" id="lbTags"></div>
     </div>
+    <div class="lens-row" id="lbPurpose" style="padding:12px 24px 0;"></div>
     <div class="lb-notes-wrap">
       <input class="lb-notes" id="lbNotes" placeholder="add a note…" type="text">
     </div>
@@ -725,7 +747,7 @@ nav {
 <!-- UPLOAD MODAL -->
 <div class="modal-bg" id="uploadModal">
   <div class="modal">
-    <div class="modal-title">Add to Lookbook</div>
+    <div class="modal-title">Add to Moody</div>
     <button class="modal-close" onclick="closeUpload()">×</button>
     <div class="drop-zone" id="dropZone">
       <input type="file" id="fileInput" accept="image/*" multiple>
@@ -737,11 +759,27 @@ nav {
       <div id="scrapedCards"></div>
     </div>
     <div id="manualFields">
-      <div class="field"><label>@username / source <span style="text-transform:none;letter-spacing:0;font-style:italic">(optional if screenshots)</span></label><input id="upUser" type="text" placeholder="e.g. kothoffline"></div>
+      <div class="field"><label>Purpose <span style="text-transform:none;letter-spacing:0;font-style:italic">(optional, or decide in Sort)</span></label><div class="lens-row" id="upPurpose"></div></div>
+      <div class="field"><label>Note</label><input id="upNote" type="text" placeholder="why you saved it"></div>
+      <div class="field"><label>@username / source <span style="text-transform:none;letter-spacing:0;font-style:italic">(optional)</span></label><input id="upUser" type="text" placeholder="e.g. kothoffline"></div>
       <div class="field"><label>Extra tags <span style="text-transform:none;letter-spacing:0;font-style:italic">(comma separated)</span></label><input id="upTags" type="text" placeholder="outdoor, red, editorial"></div>
     </div>
     <button class="modal-save" id="saveBtn" disabled onclick="saveUpload()">Save</button>
     <div class="modal-status" id="uploadStatus"></div>
+  </div>
+</div>
+
+<button id="noteBtn" onclick="openNotes()">Note</button>
+<div class="modal-bg" id="noteModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-title">Test note</div>
+    <button class="modal-close" onclick="closeNotes()">×</button>
+    <div class="setting-note" id="notePage" style="margin:0;"></div>
+    <textarea id="noteText" aria-label="Test note" placeholder="What felt slow, confusing or annoying?"></textarea>
+    <button class="modal-save" onclick="saveNote()">Save note</button>
+    <button class="modal-save" onclick="copyNotes()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Copy all notes</button>
+    <div class="modal-status" id="noteStatus"></div>
+    <div id="noteList"></div>
   </div>
 </div>
 
@@ -783,7 +821,7 @@ nav {
       <div class="field-status" id="geminiStatus"></div>
     </div>
     <button class="modal-save" onclick="saveSettings()">Save</button>
-    <button class="modal-save" onclick="closeSettings(); bulkRetag();" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Re-tag unknown photos</button>
+    <button class="modal-save" onclick="closeSettings(); bulkRetag();" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Tag untagged photos</button>
     <button class="modal-save" id="auditCensorBtn" onclick="startCensorAudit()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Audit sensitive content</button>
     <button class="modal-save" id="dupeScanBtn" onclick="startDupeScan()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Find duplicates</button>
     <div id="dupeScanStatus" style="font-size:11px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
@@ -847,6 +885,236 @@ function fetchImageAsDataUrl(imgUrl) {
 function getGeminiKey() { return localStorage.getItem('lb_gemini_key') || ''; }
 
 let SEED_POSTS = [];
+// ── MVP ADDITIONS (2026-12-16) ──────────────────────────────────────────────
+var PURPOSES = ['Inspiration', 'Life', 'My Work', 'Reference'];
+var LOCAL_IMG = {}; // id -> object URL for photos added this session, shown until GitHub's CDN has them
+// Free the old collection's caches on this device. The originals live on the archive branch.
+try { localStorage.removeItem('lb_posts_cache'); localStorage.removeItem('lb_img_hashes'); } catch(e) {}
+
+function normTags(tags) {
+  var seen = {}, out = [];
+  (tags || []).forEach(function(t) {
+    t = String(t == null ? '' : t).toLowerCase().replace(/^#/, '').replace(/\s+/g, ' ').trim();
+    if (t && !seen[t]) { seen[t] = true; out.push(t); }
+  });
+  return out;
+}
+function topTags(n) {
+  var c = {};
+  SEED_POSTS.forEach(function(p) { (p.visual_tags || []).forEach(function(t) { c[t] = (c[t] || 0) + 1; }); });
+  return Object.keys(c).sort(function(a, b) { return c[b] - c[a]; }).slice(0, n);
+}
+
+// Reads only the capture date and whether a camera made the file. Location is never read.
+function parseExif(buf) {
+  var out = { taken_at: '', camera: false };
+  try {
+    var v = new DataView(buf);
+    if (v.getUint16(0) !== 0xFFD8) return out;
+    var o = 2;
+    while (o + 4 < v.byteLength) {
+      var m = v.getUint16(o), len = v.getUint16(o + 2);
+      if ((m & 0xFF00) !== 0xFF00 || m === 0xFFDA) break;
+      if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+        var t = o + 10, le = v.getUint16(t) === 0x4949;
+        var dirs = function(off, cb) {
+          var n = v.getUint16(off, le);
+          for (var i = 0; i < n; i++) { var e = off + 2 + i * 12; cb(v.getUint16(e, le), e); }
+        };
+        var str = function(e) {
+          var n = v.getUint32(e + 4, le), p = n > 4 ? t + v.getUint32(e + 8, le) : e + 8, s = '';
+          for (var i = 0; i < n; i++) { var ch = v.getUint8(p + i); if (!ch) break; s += String.fromCharCode(ch); }
+          return s.trim();
+        };
+        var ifd = 0, date = '', orig = '';
+        dirs(t + v.getUint32(t + 4, le), function(tag, e) {
+          if (tag === 0x010F) out.camera = !!str(e);
+          if (tag === 0x0132) date = str(e);
+          if (tag === 0x8769) ifd = v.getUint32(e + 8, le);
+        });
+        if (ifd) dirs(t + ifd, function(tag, e) { if (tag === 0x9003) orig = str(e); });
+        var d = (orig || (out.camera ? date : '')).match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
+        if (d && d[1] !== '0000') out.taken_at = d[1] + '-' + d[2] + '-' + d[3] + 'T' + d[4];
+        return out;
+      }
+      o += 2 + len;
+    }
+  } catch(e) { /* malformed metadata: keep whatever was read */ }
+  return out;
+}
+async function readFileMeta(file) {
+  var buf = await file.arrayBuffer();
+  var h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  var ex = parseExif(buf);
+  var shot = !ex.camera && (file.type === 'image/png' || /screen/i.test(file.name || ''));
+  return {
+    hash: Array.from(h).map(function(b) { return b.toString(16).padStart(2, '0'); }).join(''),
+    taken_at: ex.taken_at,
+    source: ex.camera ? 'camera' : shot ? 'screenshot' : 'file'
+  };
+}
+// Redraws the photo as a plain JPEG, which drops all embedded metadata including GPS.
+// Everything that leaves this device (GitHub, Gemini) goes through here.
+function cleanImage(file) {
+  return new Promise(function(resolve, reject) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function() {
+      var s = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      var x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(function(b) {
+        if (!b) return reject(new Error('could not process this photo'));
+        resolve(new File([b], 'photo.jpg', { type: 'image/jpeg' }));
+      }, 'image/jpeg', 0.88);
+    };
+    img.onerror = function() { URL.revokeObjectURL(url); reject(new Error('could not open this photo')); };
+    img.src = url;
+  });
+}
+function fmtWhen(iso) {
+  var d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d)) return '';
+  return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function infoLine(p) {
+  var a = [];
+  if (p.taken_at) a.push('Taken ' + fmtWhen(p.taken_at));
+  else if (p.post_date) a.push(p.post_date);
+  if (p.added_at) a.push('Added ' + fmtWhen(p.added_at));
+  return a.join(' · ');
+}
+
+// PURPOSE: why the photo was saved. The AI suggests, a tap confirms.
+function renderPurposeChips(el, current, confirmed, onPick) {
+  el.innerHTML = '';
+  PURPOSES.forEach(function(name) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lens' + (current === name ? (confirmed ? ' active' : ' suggested') : '');
+    b.textContent = name;
+    b.onclick = function() { onPick(name); };
+    el.appendChild(b);
+  });
+}
+function setPurpose(id, name) {
+  var p = SEED_POSTS.find(function(x) { return x.id === id; });
+  if (!p) return;
+  p.purpose = name; p.purpose_confirmed = true;
+  syncPostsToGitHub().then(function(r) {
+    if (!r.ok) alert('Purpose was set here but did not save to GitHub:\n\n' + r.reason);
+  });
+}
+function renderLbPurpose(p) {
+  renderPurposeChips(document.getElementById('lbPurpose'), p.purpose, p.purpose_confirmed, function(name) {
+    setPurpose(p.id, name); renderLbPurpose(getAllPosts().find(function(x) { return x.id === p.id; }) || p); renderGrid();
+  });
+}
+var activeLens = 'all';
+function renderLensPills() {
+  var el = document.getElementById('lensPills');
+  el.innerHTML = '';
+  ['all'].concat(PURPOSES).forEach(function(name) {
+    var b = document.createElement('button');
+    b.className = 'lens' + (activeLens === name ? ' active' : '');
+    b.textContent = name === 'all' ? 'All' : name;
+    b.onclick = function() { activeLens = name; renderLensPills(); renderGrid(); };
+    el.appendChild(b);
+  });
+}
+var uploadPurpose = '';
+function renderUploadPurpose() {
+  renderPurposeChips(document.getElementById('upPurpose'), uploadPurpose, true, function(name) {
+    uploadPurpose = uploadPurpose === name ? '' : name; renderUploadPurpose();
+  });
+}
+function sortSetPurpose(name) {
+  var post = sortQueue[sortIndex];
+  if (!post || post._picked) return;
+  Object.defineProperty(post, '_picked', { value: true, configurable: true }); // ignore a double tap during the animation
+  setPurpose(post.id, name);
+  sortAnimateAndAdvance(1, function() { delete post._picked; });
+}
+
+// TEST NOTES: one line per annoyance, saved with the page it was written on.
+var NOTES = [];
+var notePage = '';
+function currentPageName() {
+  if (currentId) return 'photo ' + currentId;
+  if (document.getElementById('uploadModal').classList.contains('open')) return 'add photos';
+  if (document.getElementById('settingsModal').classList.contains('open')) return 'settings';
+  if (document.getElementById('sortPage').style.display !== 'none') return 'sort';
+  if (document.getElementById('deletedPage').style.display !== 'none') return 'deleted';
+  if (document.getElementById('boardsPage').style.display === 'block') return currentBoardId ? 'board (' + currentBoardMode + ')' : 'boards';
+  return 'explore';
+}
+function cacheNotes() { try { localStorage.setItem('m2_notes_cache', JSON.stringify(NOTES)); } catch(e) {} }
+async function loadNotes() {
+  try { NOTES = JSON.parse(localStorage.getItem('m2_notes_cache') || '[]'); } catch(e) { NOTES = []; }
+  var token = getGhToken(), h = { 'Accept': 'application/vnd.github.v3+json' };
+  if (token) h['Authorization'] = 'token ' + token;
+  try {
+    var r = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/notes.json', { headers: h, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var meta = await r.json(), remote = JSON.parse(ghDecode(meta.content) || '[]');
+    var pending = NOTES.filter(function(n) { return n.pending && !remote.some(function(x) { return x.id === n.id; }); });
+    ghSetBase('notes.json', meta.sha, remote, function(n) { return n.id; });
+    NOTES = remote.concat(pending);
+    cacheNotes();
+    if (pending.length) syncNotes();
+  } catch(e) { console.warn('notes not loaded, using this device', e); }
+}
+function syncNotes() {
+  return ghSerialize(async function() {
+    var sent = NOTES.filter(function(n) { return n.pending; });
+    sent.forEach(function(n) { delete n.pending; });
+    var r = await ghSafeWriteArray('notes.json', function() { return NOTES; }, function(v) { NOTES = v; }, function(n) { return n.id; });
+    if (!r.ok) sent.forEach(function(n) { n.pending = true; });
+    cacheNotes(); renderNotes();
+    return r;
+  });
+}
+function noteLine(n) { return n.at.slice(0, 10) + ' | ' + n.page + ' | ' + n.text; }
+function renderNotes() {
+  var el = document.getElementById('noteList');
+  el.innerHTML = '';
+  NOTES.slice().reverse().forEach(function(n) {
+    var d = document.createElement('div');
+    d.className = 'note-row';
+    d.textContent = noteLine(n) + (n.pending ? ' (on this device only)' : '');
+    el.appendChild(d);
+  });
+}
+function openNotes() {
+  notePage = currentPageName();
+  document.getElementById('notePage').textContent = 'On: ' + notePage;
+  document.getElementById('noteStatus').textContent = '';
+  renderNotes();
+  document.getElementById('noteModal').classList.add('open');
+  document.getElementById('noteText').focus();
+}
+function closeNotes() { document.getElementById('noteModal').classList.remove('open'); }
+function localIso() { var d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); }
+async function saveNote() {
+  var box = document.getElementById('noteText'), text = box.value.replace(/\s+/g, ' ').trim();
+  if (!text) return;
+  NOTES.push({ id: 'n' + Date.now(), at: localIso(), page: notePage, text: text, pending: true });
+  box.value = ''; cacheNotes(); renderNotes();
+  var st = document.getElementById('noteStatus');
+  st.textContent = 'Saving…';
+  var r = await syncNotes();
+  st.textContent = r.ok ? 'Saved' : 'Kept on this device. Not synced: ' + r.reason;
+}
+function copyNotes() {
+  navigator.clipboard.writeText(NOTES.map(noteLine).join('\n')).then(function() {
+    document.getElementById('noteStatus').textContent = 'Copied';
+  }, function() { document.getElementById('noteStatus').textContent = 'Could not copy'; });
+}
+
+
 
 let activeUser = 'all', activeSearch = '', currentId = null, currentBoardId = null;
 let postsReady = false;
@@ -858,7 +1126,7 @@ let postsReady = false;
 async function loadAllPosts() {
   // Instant paint from last-known-good local cache while the network fetch runs
   try {
-    var cached = localStorage.getItem('lb_posts_cache');
+    var cached = localStorage.getItem('m2_posts_cache');
     if (cached) SEED_POSTS = JSON.parse(cached);
   } catch(e) { /* ignore corrupt cache */ }
 
@@ -877,7 +1145,7 @@ async function loadAllPosts() {
     // blob SHA via the Contents API, then pull the full body from the Git blob
     // API, which always returns complete base64 regardless of file size. Both
     // endpoints are immediately consistent (unlike the raw CDN).
-    var metaRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/posts.json', { headers: headers, cache: 'no-store' });
+    var metaRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/posts.json', { headers: headers, cache: 'no-store' });
     if (!metaRes.ok) throw new Error('contents HTTP ' + metaRes.status);
     var meta = await metaRes.json();
     var jsonStr;
@@ -892,18 +1160,19 @@ async function loadAllPosts() {
       jsonStr = decodeURIComponent(escape(atob(blob.content.replace(/\n/g, ''))));
     }
     var data = JSON.parse(jsonStr);
-    if (Array.isArray(data) && data.length) {
+    if (Array.isArray(data)) ghSetBase('posts.json', meta.sha, data, _postKey);
+    if (Array.isArray(data)) {
       SEED_POSTS = data;
       // Cache write is best-effort: posts.json can exceed the ~5MB localStorage
       // quota, and a QuotaExceededError here must NOT discard the freshly fetched
       // data (that was the old "changes revert" bug — a full cache would throw and
       // leave the app on stale data). Fall back to trimming, then skip silently.
       try {
-        localStorage.setItem('lb_posts_cache', JSON.stringify(SEED_POSTS));
+        localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS));
       } catch(quotaErr) {
         try {
-          localStorage.removeItem('lb_posts_cache');
-          localStorage.setItem('lb_posts_cache', JSON.stringify(SEED_POSTS));
+          localStorage.removeItem('m2_posts_cache');
+          localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS));
         } catch(quotaErr2) {
           // Still too big — run this session on fresh in-memory data, no cache.
           console.warn('posts cache skipped (localStorage quota); using live data in memory', quotaErr2);
@@ -942,58 +1211,114 @@ function ghSerialize(fn) {
 }
 function ghBackoff(attempt) { return 400 * (attempt + 1) + Math.random() * 400; }
 
-function syncPostsToGitHub() { return ghSerialize(function() { return _syncPostsRaw(0); }); }
-async function _syncPostsRaw(_attempt) {
+// ── SAFE WRITES (safety patch 2026-11) ──────────────────────────────────────
+// Every JSON file remembers the version this device last loaded (GH_BASE).
+// Before saving, if GitHub has a newer version (another device saved), the
+// two are merged item by item instead of this device overwriting it:
+// local edits and deletes win, the other device's additions and edits are kept.
+// If this device never loaded the file (failed fetch), saving is refused, so a
+// blank or stale device can never wipe the collection.
+var GH_BASE = {}; // file -> { sha, map: {key: json} }
+function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function ghDecode(b64) { return decodeURIComponent(escape(atob(String(b64 || '').replace(/\n/g, '')))); }
+function ghMapOf(arr, keyFn) { var m = {}; (arr || []).forEach(function(it) { m[String(keyFn(it))] = JSON.stringify(it); }); return m; }
+function ghSetBase(file, sha, arr, keyFn) { GH_BASE[file] = { sha: sha || null, map: ghMapOf(arr, keyFn) }; }
+function ghMerge3(baseMap, local, remote, keyFn) {
+  var localMap = {}; local.forEach(function(it) { localMap[String(keyFn(it))] = it; });
+  var remoteKeys = {}; var out = [];
+  remote.forEach(function(r) {
+    var k = String(keyFn(r)); remoteKeys[k] = true;
+    if (Object.prototype.hasOwnProperty.call(localMap, k)) {
+      var l = localMap[k];
+      var localUnchanged = (k in baseMap) && JSON.stringify(l) === baseMap[k];
+      out.push(localUnchanged ? r : l);
+    } else if (!(k in baseMap)) {
+      out.push(r); // added on another device
+    } // else: deleted on this device -> drop
+  });
+  local.forEach(function(l) {
+    var k = String(keyFn(l));
+    if (remoteKeys[k]) return;
+    if (!(k in baseMap)) out.push(l); // added on this device
+    else if (JSON.stringify(l) !== baseMap[k]) out.push(l); // edited here, deleted elsewhere: keep
+  });
+  return out;
+}
+async function ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt) {
   _attempt = _attempt || 0;
-  // Best-effort local cache — must never throw, or a full localStorage quota
-  // would abort the sync before the GitHub PUT below (the "changes revert" bug).
-  try { localStorage.setItem('lb_posts_cache', JSON.stringify(SEED_POSTS)); }
-  catch(e) { try { localStorage.removeItem('lb_posts_cache'); } catch(e2){} }
   var token = getGhToken();
   if (!token) return { ok: false, reason: 'No GitHub token set (Settings) — this change is only saved on this device.' };
+  var base = GH_BASE[file];
+  if (!base) return { ok: false, reason: file + ' never loaded from GitHub on this device, so saving is blocked to protect your collection. Reload the app and try again.' };
+  var api = 'https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/' + file;
+  var hdr = { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' };
   try {
-    var getRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/posts.json', {
-      headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
-      cache: 'no-store'
-    });
-    if (!getRes.ok) throw new Error('Could not read current posts.json (HTTP ' + getRes.status + ')');
-    var meta = await getRes.json();
-    var jsonStr = JSON.stringify(SEED_POSTS);
-    var b64 = btoa(unescape(encodeURIComponent(jsonStr)));
-    var putRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/posts.json', {
-      method: 'PUT',
-      headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: 'Update posts.json', content: b64, sha: meta.sha })
-    });
+    var getRes = await fetch(api, { headers: hdr, cache: 'no-store' });
+    var sha = null, remote = null;
+    if (getRes.ok) {
+      var meta = await getRes.json(); sha = meta.sha;
+      if (sha !== base.sha) {
+        var txt;
+        if (meta.content && meta.content.trim()) txt = ghDecode(meta.content);
+        else {
+          var bRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + sha, { headers: hdr, cache: 'no-store' });
+          if (!bRes.ok) throw new Error('Could not read current ' + file + ' (blob HTTP ' + bRes.status + ')');
+          txt = ghDecode((await bRes.json()).content);
+        }
+        remote = JSON.parse(txt);
+        if (!Array.isArray(remote)) throw new Error(file + ' on GitHub is not a list; not overwriting.');
+      }
+    } else if (getRes.status !== 404) {
+      throw new Error('Could not read current ' + file + ' (HTTP ' + getRes.status + ')');
+    }
+    var local = getLocal() || [];
+    var next = remote ? ghMerge3(base.map, local, remote, keyFn) : local;
+    // Shrink guard: never let one save drop more than half of a sizeable file.
+    var before = remote ? remote.length : Object.keys(base.map).length;
+    if (before >= 10 && next.length < before * 0.5) {
+      return { ok: false, reason: 'Blocked: this save would shrink ' + file + ' from ' + before + ' to ' + next.length + ' items. Nothing was changed on GitHub.' };
+    }
+    if (remote) setLocal(next);
+    var payload = { message: 'Update ' + file, content: btoa(unescape(encodeURIComponent(JSON.stringify(next)))) };
+    if (sha) payload.sha = sha;
+    var putRes = await fetch(api, { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (!putRes.ok) {
-      // sha conflict (409) means someone else wrote in between our GET and
-      // PUT — safe to just retry once with a fresh sha, since our in-memory
-      // SEED_POSTS already has the intended change and re-fetching only
-      // updates the sha we're writing against, not the content.
       if (putRes.status === 409 && _attempt < 3) {
         await lbDelay(ghBackoff(_attempt));
-        return _syncPostsRaw(_attempt + 1);
+        return ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt + 1);
       }
       var errBody = await putRes.json().catch(function(){ return {}; });
       throw new Error('GitHub rejected the save (HTTP ' + putRes.status + '): ' + (errBody.message || 'unknown error'));
     }
-    return { ok: true };
+    var putJson = await putRes.json().catch(function(){ return {}; });
+    ghSetBase(file, putJson.content && putJson.content.sha, next, keyFn);
+    return { ok: true, merged: !!remote };
   } catch(e) {
-    console.error('posts.json sync failed', e);
+    console.error(file + ' sync failed', e);
     return { ok: false, reason: e.message };
   }
 }
-function getCrops() { try { return JSON.parse(localStorage.getItem('lb_crops') || '{}'); } catch(e) { return {}; } }
+function _postKey(p) { return p.id; }
+function _boardKey(b) { return b.id; }
+function _trashKey(t) { return t.post ? t.post.id : t.deletedAt; }
+
+function syncPostsToGitHub() { return ghSerialize(function() { return _syncPostsRaw(0); }); }
+async function _syncPostsRaw(_attempt) {
+  try { localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS)); }
+  catch(e) { try { localStorage.removeItem('m2_posts_cache'); } catch(e2){} }
+  return ghSafeWriteArray('posts.json', function() { return SEED_POSTS; }, function(v) { SEED_POSTS = v; try { localStorage.setItem('m2_posts_cache', JSON.stringify(v)); } catch(e){} }, _postKey);
+}
+function getCrops() { try { return JSON.parse(localStorage.getItem('m2_crops') || '{}'); } catch(e) { return {}; } }
 function saveCrop(id, dataUrl) {
   try {
     var c = getCrops();
     c[id] = dataUrl;
-    localStorage.setItem('lb_crops', JSON.stringify(c));
+    localStorage.setItem('m2_crops', JSON.stringify(c));
   } catch(e) {
     // localStorage full — try clearing old crops first
     try {
       var c2 = {}; c2[id] = dataUrl;
-      localStorage.setItem('lb_crops', JSON.stringify(c2));
+      localStorage.setItem('m2_crops', JSON.stringify(c2));
     } catch(e2) { console.warn('saveCrop: localStorage full', e2); }
   }
 }
@@ -1009,7 +1334,7 @@ var boardsReady = false;
 // than silently picking a winner — see the confirm() below.
 async function loadAllBoards() {
   try {
-    var cached = localStorage.getItem('lb_boards_cache') || localStorage.getItem('lb_boards');
+    var cached = localStorage.getItem('m2_boards_cache');
     if (cached) BOARDS = JSON.parse(cached);
   } catch(e) { /* ignore corrupt cache */ }
 
@@ -1017,7 +1342,7 @@ async function loadAllBoards() {
   var headers = { 'Accept': 'application/vnd.github.v3+json' };
   if (token) headers['Authorization'] = 'token ' + token;
   try {
-    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/boards.json', { headers: headers, cache: 'no-store' });
+    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/boards.json', { headers: headers, cache: 'no-store' });
     var remoteData = null;
     if (res.ok) {
       var meta = await res.json();
@@ -1032,30 +1357,14 @@ async function loadAllBoards() {
         jsonStr = decodeURIComponent(escape(atob(bBlob.content.replace(/\n/g, ''))));
       }
       remoteData = JSON.parse(jsonStr);
+      if (Array.isArray(remoteData)) ghSetBase('boards.json', meta.sha, remoteData, _boardKey);
+    } else if (res.status === 404) {
+      ghSetBase('boards.json', null, [], _boardKey);
     }
-    // Treat "doesn't exist" and "exists but empty" the same way for migration
-    // purposes — an empty remote is functionally un-synced from the user's
-    // point of view, and silently adopting it would wipe a device's real
-    // local boards without ever asking.
-    if (res.status === 404 || (Array.isArray(remoteData) && remoteData.length === 0)) {
-      var localBoards = [];
-      try { localBoards = JSON.parse(localStorage.getItem('lb_boards') || localStorage.getItem('lb_boards_cache') || '[]'); } catch(e) {}
-      if (localBoards.length && token) {
-        var msg = 'Boards have never been synced across devices before. This device has ' + localBoards.length + ' board(s) saved locally.\n\nMake these the permanent, cross-device version now?\n\nIf you have different or additional boards on another device, cancel and open this update there first instead — otherwise those boards will need to be recreated by hand.';
-        if (confirm(msg)) {
-          BOARDS = localBoards;
-          await syncBoardsToGitHub();
-        } else if (Array.isArray(remoteData)) {
-          BOARDS = remoteData;
-          localStorage.setItem('lb_boards_cache', JSON.stringify(BOARDS));
-        }
-      } else if (Array.isArray(remoteData)) {
-        BOARDS = remoteData;
-        localStorage.setItem('lb_boards_cache', JSON.stringify(BOARDS));
-      }
-    } else if (Array.isArray(remoteData)) {
+    if (res.status === 404) remoteData = [];
+    if (Array.isArray(remoteData)) {
       BOARDS = remoteData;
-      localStorage.setItem('lb_boards_cache', JSON.stringify(BOARDS));
+      localStorage.setItem('m2_boards_cache', JSON.stringify(BOARDS));
     }
   } catch(e) {
     console.warn('Could not fetch boards.json from GitHub — using local cache (may be stale)', e);
@@ -1065,44 +1374,8 @@ async function loadAllBoards() {
 
 function syncBoardsToGitHub() { return ghSerialize(function() { return _syncBoardsRaw(0); }); }
 async function _syncBoardsRaw(_attempt) {
-  _attempt = _attempt || 0;
-  localStorage.setItem('lb_boards_cache', JSON.stringify(BOARDS));
-  var token = getGhToken();
-  if (!token) return { ok: false, reason: 'No GitHub token set (Settings) — this change is only saved on this device.' };
-  try {
-    var getRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/boards.json', {
-      headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
-      cache: 'no-store'
-    });
-    var sha = null;
-    if (getRes.ok) {
-      var meta = await getRes.json();
-      sha = meta.sha;
-    } else if (getRes.status !== 404) {
-      throw new Error('Could not read current boards.json (HTTP ' + getRes.status + ')');
-    }
-    var jsonStr = JSON.stringify(BOARDS);
-    var b64 = btoa(unescape(encodeURIComponent(jsonStr)));
-    var payload = { message: 'Update boards.json', content: b64 };
-    if (sha) payload.sha = sha;
-    var putRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/boards.json', {
-      method: 'PUT',
-      headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (!putRes.ok) {
-      if (putRes.status === 409 && _attempt < 3) {
-        await lbDelay(ghBackoff(_attempt));
-        return _syncBoardsRaw(_attempt + 1);
-      }
-      var errBody = await putRes.json().catch(function(){ return {}; });
-      throw new Error('GitHub rejected the save (HTTP ' + putRes.status + '): ' + (errBody.message || 'unknown error'));
-    }
-    return { ok: true };
-  } catch(e) {
-    console.error('boards.json sync failed', e);
-    return { ok: false, reason: e.message };
-  }
+  try { localStorage.setItem('m2_boards_cache', JSON.stringify(BOARDS)); } catch(e) {}
+  return ghSafeWriteArray('boards.json', function() { return BOARDS; }, function(v) { BOARDS = v; try { localStorage.setItem('m2_boards_cache', JSON.stringify(v)); } catch(e){} }, _boardKey);
 }
 
 function getBoards() { return BOARDS; }
@@ -1126,15 +1399,15 @@ var TRASH_TTL_MS = 7 * 24 * 3600 * 1000;
 
 async function loadTrashFromGitHub() {
   try {
-    var cached = localStorage.getItem('lb_trash_cache');
+    var cached = localStorage.getItem('m2_trash_cache');
     if (cached) TRASH = JSON.parse(cached);
   } catch(e) {}
   try {
     var token = getGhToken();
     var headers = { 'Accept': 'application/vnd.github.v3+json' };
     if (token) headers['Authorization'] = 'token ' + token;
-    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/trash.json', { headers: headers, cache: 'no-store' });
-    if (res.status === 404) { TRASH = []; trashReady = true; return; }
+    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/trash.json', { headers: headers, cache: 'no-store' });
+    if (res.status === 404) { TRASH = []; ghSetBase('trash.json', null, [], _trashKey); trashReady = true; return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     var meta = await res.json();
     var jsonStr;
@@ -1146,8 +1419,8 @@ async function loadTrashFromGitHub() {
       jsonStr = decodeURIComponent(escape(atob(blob.content.replace(/\n/g, ''))));
     }
     var data = JSON.parse(jsonStr);
-    if (Array.isArray(data)) TRASH = data;
-    try { localStorage.setItem('lb_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
+    if (Array.isArray(data)) { TRASH = data; ghSetBase('trash.json', meta.sha, data, _trashKey); }
+    try { localStorage.setItem('m2_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
   } catch(e) {
     console.warn('Could not fetch trash.json — using local cache', e);
   }
@@ -1156,39 +1429,8 @@ async function loadTrashFromGitHub() {
 
 function syncTrashToGitHub() { return ghSerialize(function() { return _syncTrashRaw(0); }); }
 async function _syncTrashRaw(_attempt) {
-  _attempt = _attempt || 0;
-  try { localStorage.setItem('lb_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
-  var token = getGhToken();
-  if (!token) return { ok: false, reason: 'No GitHub token set (Settings) — this change is only saved on this device.' };
-  try {
-    var getRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/trash.json', {
-      headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
-      cache: 'no-store'
-    });
-    var sha = null;
-    if (getRes.ok) { var meta = await getRes.json(); sha = meta.sha; }
-    else if (getRes.status !== 404) throw new Error('Could not read current trash.json (HTTP ' + getRes.status + ')');
-    var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(TRASH))));
-    var payload = { message: 'Update trash.json', content: b64 };
-    if (sha) payload.sha = sha;
-    var putRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/trash.json', {
-      method: 'PUT',
-      headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (!putRes.ok) {
-      if (putRes.status === 409 && _attempt < 3) {
-        await lbDelay(ghBackoff(_attempt));
-        return _syncTrashRaw(_attempt + 1);
-      }
-      var errBody = await putRes.json().catch(function(){ return {}; });
-      throw new Error('GitHub rejected the save (HTTP ' + putRes.status + '): ' + (errBody.message || 'unknown error'));
-    }
-    return { ok: true };
-  } catch(e) {
-    console.error('trash.json sync failed', e);
-    return { ok: false, reason: e.message };
-  }
+  try { localStorage.setItem('m2_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
+  return ghSafeWriteArray('trash.json', function() { return TRASH; }, function(v) { TRASH = v; try { localStorage.setItem('m2_trash_cache', JSON.stringify(v)); } catch(e){} }, _trashKey);
 }
 
 // The one true delete path. Removes the post from the collection and all
@@ -1203,7 +1445,7 @@ function trashPost(postId) {
   BOARDS = boards;
   deleteCrop(postId);
   TRASH.push({ post: post, boardIds: boardIds, deletedAt: Date.now() });
-  try { localStorage.setItem('lb_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
+  try { localStorage.setItem('m2_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
   // Serialized writes: posts.json (source of truth) → boards.json → trash.json.
   // The image file is intentionally NOT touched — it lives on until the trash
   // entry expires, keeping the Deleted tab thumbnail alive and restore trivial.
@@ -1269,12 +1511,17 @@ function purgeExpiredTrash() {
   var now = Date.now();
   var expired = TRASH.filter(function(t) { return now - (t.deletedAt || 0) > TRASH_TTL_MS; });
   if (!expired.length) return Promise.resolve();
+  var previous = TRASH;
   TRASH = TRASH.filter(function(t) { return now - (t.deletedAt || 0) <= TRASH_TTL_MS; });
-  var chain = Promise.resolve();
-  expired.forEach(function(t) {
-    chain = chain.then(function() { return deleteImageFileFromGitHub(t.post); });
-  });
-  return chain.then(function() { return syncTrashToGitHub(); }).then(function() {
+  // Record the purge first; delete image files only once trash.json saved.
+  return syncTrashToGitHub().then(function(r) {
+    if (!r || !r.ok) { TRASH = previous; return; }
+    var chain = Promise.resolve();
+    expired.forEach(function(t) {
+      chain = chain.then(function() { return deleteImageFileFromGitHub(t.post); });
+    });
+    return chain;
+  }).then(function() {
     if (document.getElementById('deletedPage').style.display !== 'none') renderDeleted();
   });
 }
@@ -1300,7 +1547,7 @@ async function loadCanvasFromGitHub() {
   var headers = { 'Accept': 'application/vnd.github.v3+json' };
   if (token) headers['Authorization'] = 'token ' + token;
   try {
-    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/canvas.json', {
+    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/canvas.json', {
       headers: headers, cache: 'no-store'
     });
     if (res.ok) {
@@ -1311,12 +1558,12 @@ async function loadCanvasFromGitHub() {
       var blob = await bRes.json();
       var decoded = JSON.parse(atob(blob.content.replace(/\s/g, '')));
       CANVAS_DATA = decoded || {};
-      localStorage.setItem('lb_canvas_cache', JSON.stringify(CANVAS_DATA));
+      localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA));
     } else if (res.status === 404) {
       CANVAS_DATA = {};
     }
   } catch(e) {
-    var cached = localStorage.getItem('lb_canvas_cache');
+    var cached = localStorage.getItem('m2_canvas_cache');
     if (cached) try { CANVAS_DATA = JSON.parse(cached); } catch(e2) {}
     console.warn('canvas.json load failed, using cache', e);
   }
@@ -1326,11 +1573,11 @@ function syncCanvasToGitHub() { return ghSerialize(function() { return _syncCanv
 async function _syncCanvasRaw(_attempt) {
   _attempt = _attempt || 0;
   if (VIEW_ONLY) return { ok: false, reason: 'View-only mode' };
-  localStorage.setItem('lb_canvas_cache', JSON.stringify(CANVAS_DATA));
+  localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA));
   var token = getGhToken();
   if (!token) return { ok: false, reason: 'No GitHub token' };
   try {
-    var getRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/canvas.json', {
+    var getRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/canvas.json', {
       headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
       cache: 'no-store'
     });
@@ -1340,7 +1587,7 @@ async function _syncCanvasRaw(_attempt) {
     var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(CANVAS_DATA))));
     var payload = { message: 'Update canvas.json', content: b64 };
     if (sha) payload.sha = sha;
-    var putRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/canvas.json', {
+    var putRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/canvas.json', {
       method: 'PUT',
       headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -1984,9 +2231,9 @@ function renderDeleted() {
     var cell = document.createElement('div');
     cell.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
     var img = document.createElement('img');
-    img.src = bustUrl(t.post);
-    img.alt = '';
     img.loading = 'lazy';
+    img.alt = '';
+    img.src = bustUrl(t.post);
     img.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;background:var(--chip);display:block;';
     cell.appendChild(img);
     var meta = document.createElement('div');
@@ -2055,24 +2302,25 @@ document.getElementById('searchInput').addEventListener('input', function(e) {
 });
 
 function match(p, term) {
-  var hay = [p.username, p.caption || ''].concat(p.hashtags || []).concat(p.visual_tags || []).join(' ').toLowerCase();
+  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.hashtags || []).concat(p.visual_tags || []).join(' ').toLowerCase();
   return term.split(/\s+/).every(function(t) { return hay.indexOf(t) >= 0; });
 }
 function getFiltered() {
   return getAllPosts().filter(function(p) {
     if (activeUser !== 'all' && p.username !== activeUser) return false;
+    if (activeLens !== 'all' && p.purpose !== activeLens) return false;
     return !activeSearch || match(p, activeSearch);
   });
 }
 
 // INTERACTION LOG for randomized feed
-function getLog() { try { return JSON.parse(localStorage.getItem('lb_log') || '{}'); } catch(e) { return {}; } }
+function getLog() { try { return JSON.parse(localStorage.getItem('m2_log') || '{}'); } catch(e) { return {}; } }
 function logInteraction(id, type) {
   var log = getLog();
   log[id] = log[id] || {};
   log[id][type] = Date.now();
   log[id].score = (log[id].score || 0) + (type === 'open' ? 1 : type === 'board' ? 3 : type === 'upload' ? 5 : 0);
-  localStorage.setItem('lb_log', JSON.stringify(log));
+  localStorage.setItem('m2_log', JSON.stringify(log));
 }
 var _sessionOrder = null; // stable shuffle cache for this session
 function getWeightedShuffled(posts) {
@@ -2108,12 +2356,14 @@ function renderGrid() {
   var filtered = getFiltered();
   grid.innerHTML = '';
   empty.classList.toggle('show', filtered.length === 0);
-  if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0) {
+  if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0 && GH_BASE['posts.json']) {
+    empty.textContent = 'Nothing here yet. Tap + Add to save your first photo.';
+  } else if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0) {
     empty.textContent = 'Could not load your photos. Check your connection, or add your GitHub token in Settings (double-tap the logo) and reload.';
   } else if (filtered.length === 0) {
     empty.textContent = 'No results';
   }
-  var ordered = (activeUser === 'all' && !activeSearch) ? getWeightedShuffled(filtered) : filtered;
+  var ordered = (activeUser === 'all' && !activeSearch && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
   ordered.forEach(function(p) { grid.appendChild(makeCard(p, function() { openLb(p.id); })); });
 
   // If a board is open, refresh it too so crops show there
@@ -2133,14 +2383,15 @@ function renderGrid() {
   }
 }
 
-function bustUrl(post) { return post.image ? post.image + '?v=' + post.id : ''; }
+function bustUrl(post) { if (LOCAL_IMG[post.id]) return LOCAL_IMG[post.id]; return post.image ? post.image + '?v=' + post.id : ''; }
 function makeCard(post, onClick) {
   var card = document.createElement('div');
   card.className = 'card';
   var img = document.createElement('img');
-  img.src = getCrop(post.id) || bustUrl(post);
-  img.alt = '';
   img.loading = 'lazy';
+  img.decoding = 'async';
+  img.alt = post.description || '';
+  img.src = getCrop(post.id) || bustUrl(post);
   // Fade each image in on load instead of letting it pop — the pop across a
   // whole grid of lazy images read as the page "flashing" on open.
   if (img.complete && img.naturalWidth) img.classList.add('ld');
@@ -2158,7 +2409,7 @@ function makeCard(post, onClick) {
   label.className = 'card-label';
   var userSpan = document.createElement('span');
   userSpan.className = 'card-label-user';
-  userSpan.textContent = '@' + post.username;
+  userSpan.textContent = post.username === 'unknown' ? (post.purpose || '') : '@' + post.username;
   label.appendChild(userSpan);
   if (post.caption) {
     var capSpan = document.createElement('span');
@@ -2194,10 +2445,12 @@ function openLb(id) {
   }
 
   var userEl = document.getElementById('lbUser');
-  userEl.textContent = '@' + post.username;
+  userEl.textContent = post.username === 'unknown' ? '' : '@' + post.username;
   userEl.onclick = function() { closeLb(); setUser(post.username); };
-  document.getElementById('lbCaption').textContent = post.caption || '';
-  document.getElementById('lbDate').textContent = (post.post_date || '').toUpperCase();
+  document.getElementById('lbCaption').textContent = post.caption || post.description || '';
+  document.getElementById('lbDate').textContent = infoLine(post);
+  document.getElementById('lbImg').alt = post.description || '';
+  renderLbPurpose(post);
 
   var tagsEl = document.getElementById('lbTags');
   tagsEl.innerHTML = '';
@@ -2223,7 +2476,7 @@ function openLb(id) {
     if (p) {
       p.notes = notesEl.value;
       syncPostsToGitHub().then(function(r) {
-        if (!r.ok) console.warn('Note not permanently saved:', r.reason);
+        if (!r.ok) alert('This note did not save to GitHub:\n\n' + r.reason);
       });
     }
   };
@@ -2244,7 +2497,7 @@ function openLb(id) {
   var userStrip = document.getElementById('lbUserStrip');
   userStrip.innerHTML = '';
   var byUser = getAllPosts().filter(function(p) { return p.username === post.username && p.id !== id; });
-  if (byUser.length) {
+  if (byUser.length && post.username !== 'unknown') {
     userSection.style.display = '';
     document.getElementById('lbUserLabel').textContent = 'More from @' + post.username;
     byUser.slice(0, 10).forEach(function(p) { userStrip.appendChild(makeThumb(bustUrl(p), function() { openLb(p.id); })); });
@@ -2348,7 +2601,7 @@ function renderBoards() {
     }
     var info = document.createElement('div');
     info.className = 'board-info';
-    info.innerHTML = '<div class="board-name">' + board.name + '</div><div class="board-count">' + posts.length + ' image' + (posts.length !== 1 ? 's' : '') + '</div>';
+    info.innerHTML = '<div class="board-name">' + escHtml(board.name) + '</div><div class="board-count">' + posts.length + ' image' + (posts.length !== 1 ? 's' : '') + '</div>';
     card.appendChild(info);
     grid.appendChild(card);
   });
@@ -2569,7 +2822,7 @@ function createBoardFromPicker() {
 
 // UPLOAD
 var pendingFiles = [];
-function openUpload() { document.getElementById('uploadModal').classList.add('open'); }
+function openUpload() { renderUploadPurpose(); document.getElementById('uploadModal').classList.add('open'); }
 function closeUpload() {
   document.getElementById('uploadModal').classList.remove('open');
   pendingFiles = []; scrapedData = [];
@@ -2577,6 +2830,7 @@ function closeUpload() {
   document.getElementById('fileInput').value = '';
   document.getElementById('upUser').value = '';
   document.getElementById('upTags').value = '';
+  document.getElementById('upNote').value = ''; uploadPurpose = ''; renderUploadPurpose(); pendingMeta = [];
   document.getElementById('saveBtn').disabled = true;
   document.getElementById('uploadStatus').textContent = '';
   document.getElementById('scrapedResults').style.display = 'none';
@@ -3017,41 +3271,30 @@ async function scrapePostInfo(file, b64) {
   var geminiKey = getGeminiKey();
   if (!geminiKey) return null;
   lastGeminiError = null;
-  var prompt = `You are analysing an Instagram screenshot for a personal fashion and art inspiration archive.
+  var known = topTags(150);
+  var prompt = `You are cataloguing one image for a private visual archive. It may be a camera photo, an artwork, a web image or a screenshot. Never assume it came from social media.
 
-TASK: Extract structured metadata AND generate rich visual tags.
+Return ONLY a raw JSON object:
+{"username": null, "caption": null, "date": null, "hashtags": [], "visual_tags": [], "purpose": "", "description": "", "image_text": ""}
 
-INSTAGRAM UI LAYOUT (use this to locate data):
-- Username: appears near the top of the post, after a circular profile photo, usually in bold. May also appear in the caption as @mention.
-- Caption: the text block below the image/media. May be long — extract the full first sentence or up to ~120 chars. Strip trailing hashtags into the hashtags field.
-- Date: shown below the like count, e.g. "May 7" or "2 weeks ago" or "November 5, 2024". Convert relative dates to approximate if possible.
-- Hashtags: any #words in the caption or below it.
+- username, caption, date, hashtags: fill these ONLY if a social media post's interface is visible in the image. Otherwise null or [].
+- visual_tags: 8 to 14 specific lowercase tags for what is visible: subject, clothing, objects, setting, dominant colors, mood, medium, composition. Use singular nouns and no near-duplicates.
+- purpose: exactly one of "Inspiration" (art, fashion, design or visual reference), "Life" (personal everyday photo), "My Work" (only if clearly the owner's own work in progress), "Reference" (information to remember: flyer, receipt, menu, text).
+- description: one plain sentence describing the image.
+- image_text: readable words in the image, up to 300 characters, excluding app interface text. Empty string if none.
+` + (known.length ? 'Reuse these existing tags whenever they fit before inventing new ones: ' + known.join(', ') : '');
 
-VISUAL TAGS — generate 10-15 tags describing what you SEE in the IMAGE (not the UI). Focus on:
-- Clothing items (be specific: "white mesh top", "baggy cargo pants", "knee-high boots")
-- Hair colour/style ("platinum blonde", "waist-length dark hair", "buzz cut")
-- Colours dominant in the image ("red dominant", "monochrome", "warm golden tones")  
-- Setting/location ("rooftop NYC", "warehouse", "studio white background", "outdoor street")
-- Mood/aesthetic ("editorial", "candid", "grungy", "Y2K", "punk", "soft girl", "dark academia")
-- Body/pose ("overhead shot", "mirror selfie", "group of three", "lying down")
-- Props or notable objects ("cigarette", "American flag", "body paint", "dollar bills")
-- Photo style ("film grain", "double panel collage", "glitch art", "photo grid")
-
-Return ONLY a raw JSON object, no markdown, no explanation:
-{"username": "@handle or null", "caption": "caption text or null", "date": "date string or null", "hashtags": ["#tag1","#tag2"], "visual_tags": ["tag1","tag2",...], "is_social_screenshot": true}`;
-
-  // gemini-2.0-flash was fully retired by Google on 2026-06-01 — every call to
-  // it now 404s. gemini-2.5-flash is the current stable replacement.
+  var ctl = new AbortController(), timer = setTimeout(function() { ctl.abort(); }, 30000);
   try {
-    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + geminiKey, {
-      method: 'POST',
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + geminiKey, {
+      method: 'POST', signal: ctl.signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [
           { text: prompt },
           { inline_data: { mime_type: file.type || 'image/jpeg', data: b64 } }
         ]}],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 1024 }
+        generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: 'application/json' }
       })
     });
     var data = await res.json();
@@ -3067,14 +3310,17 @@ Return ONLY a raw JSON object, no markdown, no explanation:
     if (m) {
       var parsed = JSON.parse(m[0]);
       // Clean username
+      ['username', 'caption', 'date'].forEach(function(k) { if (parsed[k] === 'null' || typeof parsed[k] !== 'string') parsed[k] = null; });
       if (parsed.username) parsed.username = parsed.username.replace(/^@/, '');
+      parsed.visual_tags = normTags(parsed.visual_tags);
+      if (PURPOSES.indexOf(parsed.purpose) < 0) parsed.purpose = '';
       return parsed;
     }
     lastGeminiError = 'Gemini returned no parseable JSON (response may have been blocked or empty)';
   } catch(e) {
-    lastGeminiError = 'Gemini request failed: ' + e.message;
+    lastGeminiError = 'Gemini request failed: ' + (e.name === 'AbortError' ? 'timed out' : e.message);
     console.warn('Gemini scrape error', e);
-  }
+  } finally { clearTimeout(timer); }
   return null;
 }
 
@@ -3166,23 +3412,15 @@ function saveSettings() {
   }
 }
 
-function isDuplicate(file) {
-  return new Promise(function(resolve) {
-    var r = new FileReader();
-    r.onload = function() {
-      var fingerprint = r.result.slice(0, 200);
-      var existing = getAllPosts().map(function(p) { return p.fingerprint || ''; });
-      resolve(existing.indexOf(fingerprint) >= 0);
-    };
-    r.onerror = function() { resolve(false); };
-    r.readAsDataURL(file);
-  });
-}
-
+var pendingMeta = []; // per-file hash, date taken, source
 async function saveUpload() {
   var status = document.getElementById('uploadStatus');
   var token = getGhToken();
   if (!pendingFiles.length) return;
+  if (!token) { status.textContent = 'Add your GitHub token in Settings first (double-tap the Moody logo). Nothing was saved.'; return; }
+  // Work from a copy so closing the window mid-save cannot drop photos.
+  var batch = pendingFiles.slice(), infos = scrapedData.slice(), metas = pendingMeta.slice();
+  var note = document.getElementById('upNote').value.trim(), chosen = uploadPurpose;
   status.textContent = 'Saving…';
   document.getElementById('saveBtn').disabled = true;
   var extraTags = (document.getElementById('upTags').value || '').split(',').map(function(t) { return t.trim(); }).filter(Boolean);
@@ -3192,7 +3430,7 @@ async function saveUpload() {
   // list — never trust a purely local counter, since it's meaningless across
   // devices/sessions and silently collides with real existing IDs (this is
   // the confirmed root cause behind the 061-078 corruption).
-  var localMax = SEED_POSTS.reduce(function(m, p) { return Math.max(m, parseInt(p.id, 10) || 0); }, 120);
+  var localMax = SEED_POSTS.reduce(function(m, p) { return Math.max(m, parseInt(p.id, 10) || 0); }, 1999); // old archive used ids below 2000
   var idCursor = localMax + 1;
   if (token) {
     try {
@@ -3219,25 +3457,13 @@ async function saveUpload() {
   var errors = 0;
   var errorDetails = [];
   var newPosts = [];
-  for (var i = 0; i < pendingFiles.length; i++) {
-    var f = pendingFiles[i];
-    var info = scrapedData[i] || {};
-    var ext = f.type === 'image/png' ? 'png' : 'jpg';
-    var b64 = await fileToB64(f);
-    var username = (info.username || manualUser || 'unknown').replace(/^@/, '');
-
-    if (!token) {
-      // No token — nothing to push, nothing to collide with, just assign locally.
-      var localId = String(idCursor++).padStart(3, '0');
-      newPosts.push({
-        id: localId, username: username, caption: info.caption || '', hashtags: [],
-        post_date: info.date || '', post_key: username + '_' + localId,
-        visual_tags: (info.visual_tags || []).concat(extraTags),
-        set_members: [], notes: '', fingerprint: b64.slice(0, 200),
-        image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + localId + '.' + ext
-      });
-      continue;
-    }
+  for (var i = 0; i < batch.length; i++) {
+    status.textContent = 'Saving ' + (i + 1) + ' of ' + batch.length + '…';
+    var info = infos[i] || {}, fm = metas[i] || {};
+    var ext = 'jpg', f, b64;
+    try { f = await cleanImage(batch[i]); b64 = await fileToB64(f); }
+    catch(e) { errors++; errorDetails.push('photo ' + (i + 1) + ': ' + e.message); continue; }
+    var username = (manualUser || info.username || 'unknown').replace(/^@/, '');
 
     // Try the current cursor id; if it turns out to be taken (a genuine race
     // with another device/session uploading concurrently), advance and retry
@@ -3290,11 +3516,15 @@ async function saveUpload() {
       }
       continue;
     }
+    LOCAL_IMG[id] = URL.createObjectURL(f);
     newPosts.push({
-      id: id, username: username, caption: info.caption || '', hashtags: [],
+      id: id, username: username, caption: info.caption || '', hashtags: info.hashtags || [],
       post_date: info.date || '', post_key: username + '_' + id,
-      visual_tags: (info.visual_tags || []).concat(extraTags),
-      set_members: [], notes: '', fingerprint: b64.slice(0, 200),
+      visual_tags: normTags(extraTags.concat(info.visual_tags || [])),
+      purpose: chosen || info.purpose || '', purpose_confirmed: !!chosen,
+      description: info.description || '', image_text: info.image_text || '',
+      added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
+      set_members: [], notes: note, fingerprint: fm.hash || '',
       image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + id + '.' + ext
     });
   }
@@ -3307,20 +3537,21 @@ async function saveUpload() {
     status.textContent = 'Saving metadata permanently…';
     var syncResult = await syncPostsToGitHub();
     if (!syncResult.ok) {
-      status.textContent = (pendingFiles.length - errors) + ' saved, but metadata failed to sync permanently: ' + syncResult.reason;
+      status.textContent = (batch.length - errors) + ' saved, but metadata failed to sync permanently: ' + syncResult.reason;
       alert('Photo(s) uploaded, but the captions/tags could not be saved permanently to GitHub:\n\n' + syncResult.reason + '\n\nThey are only stored on this device for now — try again, or check your GitHub token in Settings.');
       setTimeout(closeUpload, 3200);
       pendingFiles = []; scrapedData = [];
       return;
     }
   }
-  status.textContent = errors ? (pendingFiles.length - errors) + ' saved, ' + errors + ' failed: ' + errorDetails.join('; ') : pendingFiles.length + ' saved and synced!';
+  status.textContent = errors ? (batch.length - errors) + ' saved, ' + errors + ' failed: ' + errorDetails.join('; ')   : batch.length + ' saved and synced!';
   pendingFiles = []; scrapedData = [];
-  setTimeout(closeUpload, 2200);
+  if (!errors) setTimeout(closeUpload, 1200);
 }
 
 function handleFiles(files) {
   var raw = Array.from(files).filter(function(f) { return f.type.indexOf('image/') === 0; });
+  if (!raw.length) return;
   scrapedData = [];
   var prev = document.getElementById('dropPreviews');
   prev.innerHTML = '';
@@ -3330,9 +3561,13 @@ function handleFiles(files) {
   document.getElementById('scrapeStatus').textContent = 'Checking for duplicates…';
   document.getElementById('scrapedResults').style.display = '';
 
-  Promise.all(raw.map(isDuplicate)).then(function(dupeFlags) {
-    var skipped = dupeFlags.filter(Boolean).length;
-    pendingFiles = raw.filter(function(_, i) { return !dupeFlags[i]; });
+  Promise.all(raw.map(readFileMeta)).then(function(metas) {
+    var seen = {};
+    getAllPosts().forEach(function(p) { if (p.fingerprint) seen[p.fingerprint] = true; });
+    var keep = metas.map(function(m) { if (seen[m.hash]) return false; seen[m.hash] = true; return true; });
+    var skipped = keep.filter(function(k) { return !k; }).length;
+    pendingFiles = raw.filter(function(_, i) { return keep[i]; });
+    pendingMeta = metas.filter(function(_, i) { return keep[i]; });
     if (!pendingFiles.length) {
       document.getElementById('scrapeStatus').textContent = skipped + ' duplicate' + (skipped > 1 ? 's' : '') + ' skipped — nothing new to add.';
       return;
@@ -3345,7 +3580,6 @@ function handleFiles(files) {
       img.src = URL.createObjectURL(f);
       prev.appendChild(img);
     });
-    document.getElementById('saveBtn').disabled = false;
 
     var geminiKey = getGeminiKey();
 
@@ -3360,7 +3594,7 @@ function handleFiles(files) {
       cropQueueIndex = 0;
       var cropPromises = analyses.map(function(item, i) {
         return new Promise(function(res) {
-          if (item.skip || (item.top === 0 && item.bottom === item.h)) {
+          if (item.skip || pendingMeta[i].source === 'camera' || (item.top === 0 && item.bottom === item.h)) {
             res(origFiles[i]); // no crop needed
           } else {
             cropQueue.push(item);
@@ -3379,11 +3613,12 @@ function handleFiles(files) {
           if (prev.children[i]) prev.children[i].src = URL.createObjectURL(cf);
         });
         // origB64s: use original (full screenshot) for scraping so Gemini sees the UI chrome
-        return Promise.all(origFiles.map(fileToB64));
+        return geminiKey ? Promise.all(origFiles.map(function(f) { return cleanImage(f).then(fileToB64, function() { return null; }); })) : [];
       });
     }).then(function(b64s) {
       if (!geminiKey) {
-        document.getElementById('scrapedResults').style.display = 'none';
+        document.getElementById('scrapeStatus').textContent = pendingFiles.length + ' ready. Add a Gemini key in Settings for auto tags.';
+        document.getElementById('saveBtn').disabled = !pendingFiles.length;
         return;
       }
       // Step 2: scrape sequentially with pacing — firing all requests at once
@@ -3400,7 +3635,7 @@ function handleFiles(files) {
         }
         var i = idx++;
         document.getElementById('scrapeStatus').textContent = 'Reading post info… (' + i + '/' + pendingFiles.length + (scrapeErrors ? ', ' + scrapeErrors + ' failed' : '') + ')';
-        return scrapePostInfo(pendingFiles[i], b64s[i]).then(function(info) {
+        return (b64s[i] ? scrapePostInfo({ type: 'image/jpeg' }, b64s[i]) : Promise.resolve(null)).then(function(info) {
           if (!info) { scrapeErrors++; console.warn('Tagging failed for photo ' + i + ':', lastGeminiError); }
           scrapedData[i] = info;
           return new Promise(function(res) { setTimeout(res, 350); }); // pace calls
@@ -3414,6 +3649,7 @@ function handleFiles(files) {
       });
     }).then(function(infos) {
       if (!infos) return;
+      document.getElementById('saveBtn').disabled = !pendingFiles.length;
       if (!document.getElementById('scrapeStatus').textContent.includes('failed')) {
         document.getElementById('scrapeStatus').textContent = pendingFiles.length + ' photo' + (pendingFiles.length > 1 ? 's' : '') + ' ready';
       }
@@ -3430,13 +3666,13 @@ function handleFiles(files) {
         row.appendChild(thumb);
         var meta = document.createElement('div');
         meta.style.cssText = 'flex:1;min-width:0;';
-        var uname = info.username ? '@' + info.username.replace(/^@/,'') : 'unknown';
+        var uname = info.username ? '@' + info.username.replace(/^@/,'') : (info.purpose || 'Untagged');
         var dateStr = info.date || '';
         var hashStr = (info.hashtags || []).slice(0, 5).join(' ');
-        meta.innerHTML = '<div class="scraped-card-header"><span class="scraped-card-user">' + uname + '</span>' +
-          (dateStr ? '<span style="font-size:9px;color:#bbb;margin-left:8px;letter-spacing:0.08em;">' + dateStr + '</span>' : '') + '</div>' +
-          '<div class="scraped-card-caption">' + (info.caption || '') + '</div>' +
-          (hashStr ? '<div style="font-size:9px;color:#aaa;margin-top:3px;">' + hashStr + '</div>' : '');
+        meta.innerHTML = '<div class="scraped-card-header"><span class="scraped-card-user">' + escHtml(uname) + '</span>' +
+          (dateStr ? '<span style="font-size:9px;color:#bbb;margin-left:8px;letter-spacing:0.08em;">' + escHtml(dateStr) + '</span>' : '') + '</div>' +
+          '<div class="scraped-card-caption">' + escHtml(info.caption || info.description || '') + '</div>' +
+          (hashStr ? '<div style="font-size:9px;color:#aaa;margin-top:3px;">' + escHtml(hashStr) + '</div>' : '');
         if (info.visual_tags && info.visual_tags.length) {
           var tagDiv = document.createElement('div');
           tagDiv.className = 'scraped-card-tags';
@@ -3453,6 +3689,9 @@ function handleFiles(files) {
         cards.appendChild(card);
       });
     });
+  }).catch(function(e) {
+    console.error('preparing photos failed', e);
+    document.getElementById('scrapeStatus').textContent = 'Could not read these photos: ' + e.message;
   });
 }
 
@@ -3532,7 +3771,7 @@ function _deleteImageFileRaw(post, _attempt) {
 function deleteCrop(id) {
   try {
     var c = getCrops();
-    if (c[id] !== undefined) { delete c[id]; localStorage.setItem('lb_crops', JSON.stringify(c)); }
+    if (c[id] !== undefined) { delete c[id]; localStorage.setItem('m2_crops', JSON.stringify(c)); }
   } catch(e) {}
 }
 
@@ -3762,7 +4001,8 @@ function saveRetag() {
   var newUser = document.getElementById('retagUser').value.trim().replace(/^@/,'') || 'unknown';
   var newCaption = document.getElementById('retagCaption').value.trim();
   var newDate = document.getElementById('retagDate').value.trim();
-  var newTags = document.getElementById('retagTags').value.split(',').map(function(t) { return t.trim(); }).filter(Boolean);
+  var newTags = document.getElementById('retagTags').value.split(',');
+  newTags = normTags(newTags);
   var id = retagPostId;
 
   var p = SEED_POSTS.find(function(p) { return p.id === id; });
@@ -3775,9 +4015,9 @@ function saveRetag() {
 
   // Update open lightbox display
   if (document.getElementById('lb').classList.contains('open') && currentId === id) {
-    document.getElementById('lbUser').textContent = '@' + newUser;
+    document.getElementById('lbUser').textContent = newUser === 'unknown' ? '' : '@' + newUser;
     document.getElementById('lbCaption').textContent = newCaption;
-    document.getElementById('lbDate').textContent = newDate.toUpperCase();
+    document.getElementById('lbDate').textContent = infoLine(p || {});
     var tagsEl = document.getElementById('lbTags');
     tagsEl.innerHTML = '';
     newTags.forEach(function(tag) {
@@ -3807,7 +4047,7 @@ function bulkRetag() {
   var geminiKey = getGeminiKey();
   if (!geminiKey) { alert('Add a Gemini API key in Settings first.'); return; }
   var posts = getAllPosts().filter(function(p) {
-    return p.username === 'unknown' || !p.username || (p.visual_tags || []).length === 0;
+    return (p.visual_tags || []).length === 0;
   });
   if (!posts.length) { alert('No untagged photos found.'); return; }
   if (!confirm('Re-tag ' + posts.length + ' untagged photo(s) using Gemini? This may take a while — you can leave this tab open in the background.')) return;
@@ -3850,6 +4090,9 @@ function bulkRetag() {
           if (info.caption && info.caption !== 'null') p.caption = info.caption;
           if (info.date && info.date !== 'null') p.post_date = info.date;
           if (info.visual_tags && info.visual_tags.length) p.visual_tags = info.visual_tags;
+          if (!p.purpose) p.purpose = info.purpose || '';
+          if (!p.description) p.description = info.description || '';
+          if (!p.image_text) p.image_text = info.image_text || '';
         }
         done++;
       } else { failed++; }
@@ -3876,20 +4119,20 @@ var sortQueue = [];
 var sortIndex = 0;
 
 // Sort filter: 'unsorted' (default) = only photos not yet in any board; 'all' = everything.
-function getSortFilter() { return localStorage.getItem('lb_sort_filter') || 'unsorted'; }
+function getSortFilter() { return localStorage.getItem('m2_sort_filter') || 'unsorted'; }
 function setSortFilter(f) {
   if (f === getSortFilter()) return;
-  localStorage.setItem('lb_sort_filter', f);
-  localStorage.removeItem('lb_sort_state'); // filter change = fresh queue
+  localStorage.setItem('m2_sort_filter', f);
+  localStorage.removeItem('m2_sort_state'); // filter change = fresh queue
   initSort();
 }
 function reshuffleSort() {
-  localStorage.removeItem('lb_sort_state');
+  localStorage.removeItem('m2_sort_state');
   initSort();
 }
 function saveSortState() {
   try {
-    localStorage.setItem('lb_sort_state', JSON.stringify({
+    localStorage.setItem('m2_sort_state', JSON.stringify({
       filter: getSortFilter(),
       ids: sortQueue.map(function(p) { return p.id; }),
       index: sortIndex
@@ -3900,7 +4143,7 @@ function buildSortQueue() {
   var all = getAllPosts();
   var boarded = {};
   getBoards().forEach(function(b) { (b.postIds || []).forEach(function(pid) { boarded[pid] = true; }); });
-  var pool = getSortFilter() === 'unsorted' ? all.filter(function(p) { return !boarded[p.id]; }) : all;
+  var pool = getSortFilter() === 'unsorted' ? all.filter(function(p) { return !boarded[p.id] && !p.purpose_confirmed; }) : all;
   var log = getLog();
   var unsorted = pool.filter(function(p) { return !boarded[p.id] && !log[p.id]; });
   var light = pool.filter(function(p) { return !boarded[p.id] && log[p.id]; });
@@ -3919,7 +4162,7 @@ function initSort() {
   // position — as long as the filter matches. Posts deleted since are dropped.
   var resumed = false;
   try {
-    var saved = JSON.parse(localStorage.getItem('lb_sort_state') || 'null');
+    var saved = JSON.parse(localStorage.getItem('m2_sort_state') || 'null');
     if (saved && saved.filter === getSortFilter() && Array.isArray(saved.ids) && saved.ids.length) {
       var byId = {};
       getAllPosts().forEach(function(p) { byId[p.id] = p; });
@@ -3935,6 +4178,11 @@ function initSort() {
         q.push(p);
       });
       idx = Math.max(0, Math.min(idx, q.length));
+      // Drop photos already sorted elsewhere and add anything uploaded since.
+      var pool = buildSortQueue(), inPool = {}, known = {};
+      pool.forEach(function(p) { inPool[p.id] = true; });
+      saved.ids.forEach(function(pid) { known[pid] = true; });
+      q = q.filter(function(p, i) { return i < idx || inPool[p.id]; }).concat(pool.filter(function(p) { return !known[p.id]; }));
       if (q.length && idx < q.length) {
         sortQueue = q;
         sortIndex = idx;
@@ -3974,6 +4222,7 @@ function showSortCard() {
   if (sortIndex >= sortQueue.length) {
     card.style.display = 'none';
     done.style.display = 'block';
+    document.getElementById('sortPurpose').innerHTML = '';
     document.getElementById('sortProgress').textContent = '';
     return;
   }
@@ -3984,8 +4233,9 @@ function showSortCard() {
   card.style.opacity = '1';
   var post = sortQueue[sortIndex];
   document.getElementById('sortImg').src = bustUrl(post);
-  document.getElementById('sortUser').textContent = '@' + post.username;
-  document.getElementById('sortCaption').textContent = post.caption || '';
+  document.getElementById('sortUser').textContent = post.username === 'unknown' ? '' : '@' + post.username;
+  document.getElementById('sortCaption').textContent = post.caption || post.description || '';
+  renderPurposeChips(document.getElementById('sortPurpose'), post.purpose, post.purpose_confirmed, sortSetPurpose);
   document.getElementById('sortProgress').textContent = (sortIndex + 1) + ' / ' + sortQueue.length;
   preloadSortImages();
 }
@@ -4017,7 +4267,10 @@ function sortSave() {
   card.style.opacity = '1';
   openBoardPicker({
     postId: post.id,
-    onDone: function() { sortAnimateAndAdvance(1, null); },
+    onDone: function(added) {
+      if (added && post.purpose && !post.purpose_confirmed) setPurpose(post.id, post.purpose);
+      sortAnimateAndAdvance(1, null);
+    },
     onCancel: function() { /* photo stays put, unsaved and unskipped */ }
   });
 }
@@ -4132,7 +4385,7 @@ If not sensitive, return: {"is_sensitive": false, "boxes": []}
 Be conservative — only flag genuinely explicit content, not suggestive or artistic nudity in a fashion context.`;
 
   try {
-    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + geminiKey, {
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + geminiKey, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -4228,17 +4481,19 @@ async function startCensorAudit() {
 // Lock screen
 (function() {
   var unlocked = localStorage.getItem('lb_unlocked') === '1';
+  // Shared board links open straight into view-only mode for visitors.
+  if (new URLSearchParams(window.location.search).has('board') && !localStorage.getItem('lb_gh_token')) unlocked = true;
   function boot() {
     // Instant paint from whatever was cached last session...
     try {
-      var cached = localStorage.getItem('lb_posts_cache');
+      var cached = localStorage.getItem('m2_posts_cache');
       if (cached) SEED_POSTS = JSON.parse(cached);
     } catch(e) {}
     try {
-      var cachedBoards = localStorage.getItem('lb_boards_cache') || localStorage.getItem('lb_boards');
+      var cachedBoards = localStorage.getItem('m2_boards_cache');
       if (cachedBoards) BOARDS = JSON.parse(cachedBoards);
     } catch(e) {}
-    buildPills(); renderGrid();
+    renderLensPills(); buildPills(); renderGrid();
     // ...then fetch the canonical, up-to-date lists from GitHub and re-render
     // ONLY if something actually changed. Unconditionally re-rendering after
     // the fetch was what made the home grid visibly flash and re-pop its
@@ -4246,7 +4501,7 @@ async function startCensorAudit() {
     function postsSig() { return SEED_POSTS.length + ':' + SEED_POSTS.map(function(p) { return p.id; }).join(','); }
     var sigBefore = postsSig();
     loadAllPosts().then(function() {
-      if (postsSig() !== sigBefore) { buildPills(); renderGrid(); }
+      if (postsSig() !== sigBefore || !SEED_POSTS.length) { buildPills(); renderGrid(); }
     });
     loadAllBoards().then(function() {
       if (document.getElementById('boardsPage').style.display !== 'none') renderBoards();
@@ -4255,12 +4510,13 @@ async function startCensorAudit() {
     loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
     initCanvasViewport();
     detectViewOnly();
+    if (VIEW_ONLY) document.getElementById('noteBtn').style.display = 'none'; else loadNotes();
   }
   if (!unlocked) {
     var overlay = document.createElement('div');
     overlay.id = 'lockOverlay';
     overlay.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:Helvetica Neue,Helvetica,Arial,sans-serif;';
-    overlay.innerHTML = '<div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:8px;">Lookbook</div>' +
+    overlay.innerHTML = '<div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:8px;">Moody</div>' +
       '<input id="pwInput" type="password" placeholder="password" style="border:none;border-bottom:1px solid #e8e8e8;font-size:13px;padding:6px 0;outline:none;text-align:center;width:180px;font-family:inherit;" autofocus>' +
       '<div id="pwError" style="font-size:11px;color:#999;min-height:16px;font-style:italic;"></div>';
     document.body.appendChild(overlay);
@@ -4307,8 +4563,8 @@ function _hamming(a, b) {
   for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) n++;
   return n;
 }
-function _getHashCache() { try { return JSON.parse(localStorage.getItem('lb_img_hashes') || '{}'); } catch(e) { return {}; } }
-function _getDupeIgnores() { try { return JSON.parse(localStorage.getItem('lb_dupe_ignore') || '{}'); } catch(e) { return {}; } }
+function _getHashCache() { try { return JSON.parse(localStorage.getItem('m2_img_hashes') || '{}'); } catch(e) { return {}; } }
+function _getDupeIgnores() { try { return JSON.parse(localStorage.getItem('m2_dupe_ignore') || '{}'); } catch(e) { return {}; } }
 
 async function startDupeScan() {
   var btn = document.getElementById('dupeScanBtn');
@@ -4335,7 +4591,7 @@ async function startDupeScan() {
     await Promise.all(todo.slice(i, i + 6).map(hashOne));
     done = Math.min(i + 6, todo.length);
     status.textContent = 'Hashing ' + done + ' / ' + todo.length + (failed ? ' (' + failed + ' failed)' : '');
-    try { localStorage.setItem('lb_img_hashes', JSON.stringify(cache)); } catch(e) {}
+    try { localStorage.setItem('m2_img_hashes', JSON.stringify(cache)); } catch(e) {}
   }
   // Pairwise compare
   var ignores = _getDupeIgnores();
@@ -4410,7 +4666,7 @@ function renderDupePairs() {
       var ig = _getDupeIgnores();
       var key = pr.a < pr.b ? pr.a + '|' + pr.b : pr.b + '|' + pr.a;
       ig[key] = 1;
-      try { localStorage.setItem('lb_dupe_ignore', JSON.stringify(ig)); } catch(e) {}
+      try { localStorage.setItem('m2_dupe_ignore', JSON.stringify(ig)); } catch(e) {}
       _dupePairs = _dupePairs.filter(function(x) { return x !== pr; });
       renderDupePairs();
     };
@@ -4447,76 +4703,7 @@ function mergeDupePosts(keepId, dropId) {
   return trashPost(dropId); // removes dropId from boards + syncs posts/boards/trash serially
 }
 
-// ── IDLE BACKGROUND CENSOR AUDIT ─────────────────────────────────────────────
-var _idleAuditTimer = null;
-var _idleAuditRunning = false;
-var _lastUserActivity = Date.now();
-var IDLE_THRESHOLD_MS = 3 * 60 * 1000; // 3 minutes
-
-function _resetIdleTimer() {
-  _lastUserActivity = Date.now();
-  if (_idleAuditRunning) {
-    _idleAuditRunning = false; // signal running batch loop to stop
-  }
-  clearTimeout(_idleAuditTimer);
-  _idleAuditTimer = setTimeout(_maybeStartIdleAudit, IDLE_THRESHOLD_MS);
-}
-
-function _maybeStartIdleAudit() {
-  if (!getGeminiKey()) return; // no key, nothing to do
-  if (_idleAuditRunning) return;
-  var toAudit = SEED_POSTS.filter(function(p) { return !p.censor_boxes || !p.censor_boxes.length; });
-  if (!toAudit.length) return;
-  _runIdleAudit(toAudit);
-}
-
-async function _runIdleAudit(toAudit) {
-  _idleAuditRunning = true;
-  var statusEl = document.getElementById('idleAuditStatus');
-  var flagged = 0;
-  for (var i = 0; i < toAudit.length; i += 3) {
-    if (!_idleAuditRunning) break; // user became active
-    var batch = toAudit.slice(i, i + 3);
-    await Promise.all(batch.map(async function(post) {
-      if (!_idleAuditRunning) return;
-      var result = await detectSensitiveAreas(post.id);
-      if (result && result.is_sensitive && result.boxes && result.boxes.length) {
-        post.censor_boxes = result.boxes;
-        flagged++;
-      }
-    }));
-    if (flagged > 0) {
-      await syncPostsToGitHub();
-      flagged = 0;
-    }
-    if (statusEl) statusEl.textContent = 'Background audit: ' + (i + batch.length) + ' / ' + toAudit.length + ' checked';
-    await new Promise(function(r) { setTimeout(r, 1200); });
-  }
-  _idleAuditRunning = false;
-  if (statusEl) statusEl.textContent = '';
-  // Reschedule in case more unaudited posts appear later
-  _idleAuditTimer = setTimeout(_maybeStartIdleAudit, IDLE_THRESHOLD_MS);
-}
-
-// Track user activity
-['touchstart','mousedown','keydown','scroll'].forEach(function(evt) {
-  document.addEventListener(evt, _resetIdleTimer, { passive: true });
-});
-// Pause when tab is hidden, resume when visible
-document.addEventListener('visibilitychange', function() {
-  if (document.hidden) {
-    _idleAuditRunning = false;
-    clearTimeout(_idleAuditTimer);
-  } else {
-    _resetIdleTimer();
-  }
-});
-// Kick off the initial idle countdown after boot
-setTimeout(function() { _idleAuditTimer = setTimeout(_maybeStartIdleAudit, IDLE_THRESHOLD_MS); }, 5000);
 </script>
-
-<!-- Idle audit status indicator -->
-<div id="idleAuditStatus" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:#999;letter-spacing:0.08em;pointer-events:none;z-index:400;"></div>
 
 </body>
 </html>
