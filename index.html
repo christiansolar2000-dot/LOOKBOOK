@@ -544,6 +544,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .swatch { width: 44px; height: 44px; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .swatch::before { content: ''; width: 28px; height: 28px; border-radius: 50%; background: var(--sw); border: 1px solid rgba(0,0,0,0.25); }
 .swatch.active::before { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+#toast { position:fixed; left:14px; right:110px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:890; background:var(--ink); color:var(--bg); font-size:12px; line-height:1.4; padding:13px 14px; }
 .lens-row { display:flex; gap:6px; flex-wrap:wrap; }
 .lens { font-size:11px; letter-spacing:0.04em; font-family:var(--f); padding:0 14px; min-height:36px; border:1px solid var(--faint); background:var(--bg); color:var(--muted); cursor:pointer; }
 .lens.active { background:var(--ink); border-color:var(--ink); color:var(--bg); }
@@ -792,6 +793,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
   </div>
 </div>
 
+<div id="toast" role="status" style="display:none"></div>
 <button id="noteBtn" onclick="openNotes()">Note</button>
 <div class="modal-bg" id="noteModal">
   <div class="modal" style="max-width:420px">
@@ -832,7 +834,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
   <div class="modal" id="settingsModalInner">
     <div class="modal-title">Settings</div>
     <button class="modal-close" onclick="document.getElementById('settingsModal').classList.remove('open')">×</button>
-    <p class="setting-note">Enter your GitHub token to enable cross-device photo uploads. Optionally add a Gemini key for auto-tagging.</p>
+    <p class="setting-note">Your GitHub key opens the private photo storage. The Gemini key adds automatic tags.</p>
     <div class="field">
       <label>GitHub Token</label>
       <input id="ghTokenInput" type="password" placeholder="ghp_…">
@@ -856,7 +858,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 
 <script>
 const GH_USER = 'christiansolar2000-dot';
-const GH_REPO = 'lookbook';
+const GH_REPO = 'moody-data'; // private. The app code stays in the public repo.
 
 function getGhToken() { return localStorage.getItem('lb_gh_token') || ''; }
 
@@ -1015,6 +1017,109 @@ function infoLine(p) {
 // ── V2 ADDITIONS (2026-12-16): previews, paste, color, linked words, meaning, Lately ──
 function ghUrl(path) { return 'https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/' + path; }
 function ghHeaders() { var t = getGhToken(), h = { 'Accept': 'application/vnd.github.v3+json' }; if (t) h['Authorization'] = 'token ' + t; return h; }
+
+// ── PRIVATE STORAGE (2026-12-16) ─────────────────────────────────────────────
+// Code is in the public repo; photos and data are in the private repo GH_REPO.
+// Nothing loads or saves until this device's key opens it AND GitHub says it is private.
+var STORE_OK = false, STORE_MSG = '';
+var REPO_API = 'https://api.github.com/repos/' + GH_USER + '/' + GH_REPO;
+async function shareKeyWithWorker() {
+  var c = await caches.open('moody-key'), t = getGhToken();
+  if (t) await c.put('key', new Response(t)); else await c.delete('key');
+  if (!('serviceWorker' in navigator)) throw new Error('This browser cannot show private photos. Use a normal (not private) tab.');
+  await navigator.serviceWorker.register('sw.js');
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) await Promise.race([
+    new Promise(function(r) { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); }),
+    new Promise(function(r) { setTimeout(r, 3000); })
+  ]);
+}
+async function forgetDevice() {
+  try { await caches.delete('moody-key'); await caches.delete('moody-img'); } catch(e) {}
+  ['posts', 'boards', 'trash', 'canvas', 'notes'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
+  location.reload();
+}
+async function prepareStore() {
+  if (!getGhToken()) {
+    STORE_MSG = new URLSearchParams(location.search).has('board') ? 'This board is private.' : 'Add your GitHub key to open Moody: double-tap the logo.';
+    return false;
+  }
+  try { await shareKeyWithWorker(); } catch(e) { console.warn('image worker', e); }
+  try {
+    var r = await fetch(REPO_API, { headers: ghHeaders(), cache: 'no-store' });
+    if (r.status === 401) { STORE_MSG = 'GitHub no longer accepts this key. Add a new one in Settings (double-tap the logo).'; return false; }
+    if (r.status === 404 || r.status === 403) { STORE_MSG = 'This key cannot open ' + GH_REPO + '. Give it access on GitHub, or add a new key in Settings (double-tap the logo).'; return false; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if ((await r.json()).private !== true) { STORE_MSG = GH_REPO + ' is public, so saving is off. Make it private on GitHub, then reload.'; return false; }
+    // First run: create the empty data files. Existing files are never touched.
+    var l = await fetch(ghUrl('data'), { headers: ghHeaders(), cache: 'no-store' }), have = {};
+    if (l.ok) (await l.json()).forEach(function(f) { have[f.name] = true; });
+    else if (l.status !== 404) throw new Error('HTTP ' + l.status);
+    var want = { 'posts.json': '[]', 'boards.json': '[]', 'trash.json': '[]', 'notes.json': '[]', 'vectors.json': '[]', 'canvas.json': '{}' };
+    for (var name in want) {
+      if (have[name]) continue;
+      var p = await fetch(ghUrl('data/' + name), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Create ' + name, content: btoa(want[name]) }) });
+      if (p.status === 403 || p.status === 404) { STORE_MSG = 'This key can read ' + GH_REPO + ' but not save to it. Its Contents permission must be Read and write.'; return false; }
+      if (!p.ok && p.status !== 409 && p.status !== 422) throw new Error('HTTP ' + p.status);
+    }
+    STORE_OK = true; STORE_MSG = '';
+    return true;
+  } catch(e) {
+    STORE_MSG = 'Could not reach GitHub. Showing what is saved on this device. Reload to try again.';
+    console.warn('store check failed', e);
+    return false;
+  }
+}
+
+// SHARE INBOX: the iPhone Shortcut drops images in inbox/. They are tagged, saved and
+// queued for Sort here, and leave the inbox only once they are safely saved.
+var _inboxBusy = false, _inboxAt = 0;
+function toast(text, ms) {
+  var t = document.getElementById('toast');
+  t.textContent = text; t.style.display = text ? 'block' : 'none';
+  clearTimeout(t._t); if (ms) t._t = setTimeout(function() { t.style.display = 'none'; }, ms);
+}
+async function importInbox() {
+  if (!STORE_OK || _inboxBusy || VIEW_ONLY || !GH_BASE['posts.json']) return;
+  _inboxBusy = true; _inboxAt = Date.now();
+  try {
+    var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
+    if (!l.ok) return; // no inbox yet
+    var items = (await l.json()).filter(function(f) { return f.type === 'file' && /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name); }).slice(0, 20);
+    if (!items.length) return;
+    toast('Adding ' + items.length + ' shared…');
+    var seen = {}, files = [], infos = [], metas = [], from = [], done = [], bad = 0;
+    getAllPosts().forEach(function(p) { if (p.fingerprint) seen[p.fingerprint] = true; });
+    for (var i = 0; i < items.length; i++) {
+      try {
+        var r = await fetch(ghUrl('inbox/' + encodeURIComponent(items[i].name)), { headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var ext = items[i].name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
+        var f = new File([await r.arrayBuffer()], items[i].name, { type: 'image/' + ext }), m = await readFileMeta(f);
+        if (seen[m.hash]) { done.push(items[i]); continue; }
+        var clean = await cleanImage(f);
+        m.source = m.source === 'camera' ? 'camera' : 'shared';
+        infos.push((getGeminiKey() ? await scrapePostInfo({ type: 'image/jpeg' }, await fileToB64(clean)) : null) || {});
+        seen[m.hash] = true; files.push(f); metas.push(m); from.push(items[i]);
+      } catch(e) { bad++; console.warn('inbox item left in place', items[i].name, e); }
+    }
+    var res = { saved: [], ok: true };
+    if (files.length) {
+      res = await saveBatch(files, infos, metas, {}, function() {});
+      if (res.ok) res.saved.forEach(function(k) { done.push(from[k]); });
+      bad += files.length - res.saved.length;
+    }
+    for (var d = 0; d < done.length; d++) {
+      await fetch(ghUrl('inbox/' + encodeURIComponent(done[d].name)), { method: 'DELETE', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Imported from inbox', sha: done[d].sha }) });
+    }
+    if (!res.ok) toast('Shared photos could not be saved yet. They are still in the inbox.', 8000);
+    else toast((res.saved.length ? res.saved.length + ' shared ' + (res.saved.length === 1 ? 'photo' : 'photos') + ' added. Find ' + (res.saved.length === 1 ? 'it' : 'them') + ' in Sort.' : bad ? '' : 'Already in Moody.') + (bad ? ' ' + bad + ' could not be opened and stayed in the inbox.' : ''), 7000);
+  } catch(e) { console.warn('inbox check failed', e); toast(''); }
+  finally { _inboxBusy = false; }
+}
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState === 'visible' && Date.now() - _inboxAt > 20000) importInbox();
+});
 
 // PREVIEWS: a 480px copy for grids. Anything without one falls back to the full image.
 function thumbUrl(post) {
@@ -2447,6 +2552,7 @@ function setBoardMode(mode) {
 
 // Copy shareable board link
 function copyBoardLink() {
+  alert('Share links are off while your photos are private. They only open on devices with your key.');
   var board = getBoards().find(function(b) { return b.id === currentBoardId; });
   if (!board) return;
   var base = window.location.origin + window.location.pathname;
@@ -2682,7 +2788,7 @@ function renderGrid() {
   if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0 && GH_BASE['posts.json']) {
     empty.textContent = 'Nothing here yet. Tap + Add to save your first photo.';
   } else if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0) {
-    empty.textContent = 'Could not load your photos. Check your connection, or add your GitHub token in Settings (double-tap the logo) and reload.';
+    empty.textContent = STORE_MSG || 'Could not load your photos. Check your connection and reload.';
   } else if (filtered.length === 0) {
     empty.textContent = 'No results';
   }
@@ -3687,7 +3793,7 @@ function updateCredentialStatus() {
     clearBtn.onclick = function() {
       if (confirm('Remove the saved GitHub token from this device? Uploads, crops, and edits will only save locally until you add it again.')) {
         localStorage.removeItem('lb_gh_token');
-        updateCredentialStatus();
+        forgetDevice();
       }
     };
     ghEl.appendChild(clearBtn);
@@ -3738,24 +3844,21 @@ function saveSettings() {
     setTimeout(function() {
       document.getElementById('settingsStatus').textContent = '';
       document.getElementById('settingsModal').classList.remove('open');
+      if (t) location.reload();
     }, 1200);
   }
 }
 
 var pendingMeta = []; // per-file hash, date taken, source
-async function saveUpload() {
-  var status = document.getElementById('uploadStatus');
-  var token = getGhToken();
-  if (!pendingFiles.length) return;
-  if (!token) { status.textContent = 'Add your GitHub token in Settings first (double-tap the Moody logo). Nothing was saved.'; return; }
-  // Work from a copy so closing the window mid-save cannot drop photos.
-  var batch = pendingFiles.slice(), infos = scrapedData.slice(), metas = pendingMeta.slice();
-  var note = document.getElementById('upNote').value.trim(), chosen = uploadPurpose;
-  status.textContent = 'Saving…';
-  document.getElementById('saveBtn').disabled = true;
-  var extraTags = (document.getElementById('upTags').value || '').split(',').map(function(t) { return t.trim(); }).filter(Boolean);
-  var manualUser = (document.getElementById('upUser').value || '').trim().replace(/^@/, '');
-
+// One save at a time, so a manual upload and the share inbox never race for the same id.
+var _saveChain = Promise.resolve();
+function saveBatch(batch, infos, metas, opt, say) {
+  var run = _saveChain.then(function() { return _saveBatch(batch, infos, metas, opt, say); });
+  _saveChain = run.catch(function() {});
+  return run;
+}
+async function _saveBatch(batch, infos, metas, opt, say) {
+  var token = getGhToken(), saved = [];
   // Determine the true next ID from the actual repo state and current posts
   // list — never trust a purely local counter, since it's meaningless across
   // devices/sessions and silently collides with real existing IDs (this is
@@ -3764,7 +3867,7 @@ async function saveUpload() {
   var idCursor = localMax + 1;
   if (token) {
     try {
-      status.textContent = 'Checking existing IDs…';
+      say('Checking existing IDs…');
       var listRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/images', {
         headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
         cache: 'no-store'
@@ -3782,18 +3885,17 @@ async function saveUpload() {
       console.warn('Could not verify next ID against GitHub, falling back to local count', e);
     }
   }
-  status.textContent = 'Saving…';
 
   var errors = 0;
   var errorDetails = [];
   var newPosts = [];
   for (var i = 0; i < batch.length; i++) {
-    status.textContent = 'Saving ' + (i + 1) + ' of ' + batch.length + '…';
+    say('Saving ' + (i + 1) + ' of ' + batch.length + '…');
     var info = infos[i] || {}, fm = metas[i] || {};
     var ext = 'jpg', f, b64;
     try { f = await cleanImage(batch[i]); b64 = await fileToB64(f); }
     catch(e) { errors++; errorDetails.push('photo ' + (i + 1) + ': ' + e.message); continue; }
-    var username = (manualUser || info.username || 'unknown').replace(/^@/, '');
+    var username = (opt.user || info.username || 'unknown').replace(/^@/, '');
 
     // Try the current cursor id; if it turns out to be taken (a genuine race
     // with another device/session uploading concurrently), advance and retry
@@ -3848,14 +3950,15 @@ async function saveUpload() {
     }
     LOCAL_IMG[id] = URL.createObjectURL(f);
     var extra = await photoExtras(f), thumb = await putThumb(id, extra.thumb);
+    saved.push(i);
     newPosts.push({
       id: id, username: username, caption: info.caption || '', hashtags: info.hashtags || [],
       post_date: info.date || '', post_key: username + '_' + id,
-      visual_tags: normTags(extraTags.concat(info.visual_tags || [])),
-      purpose: chosen || info.purpose || '', purpose_confirmed: !!chosen,
+      visual_tags: normTags((opt.tags || []).concat(info.visual_tags || [])),
+      purpose: opt.purpose || info.purpose || '', purpose_confirmed: !!opt.purpose,
       description: info.description || '', image_text: info.image_text || '', linked: normTags(info.linked), colors: extra.colors, thumb: thumb,
       added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
-      set_members: [], notes: note, fingerprint: fm.hash || '',
+      set_members: [], notes: opt.note || '', fingerprint: fm.hash || '',
       image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + id + '.' + ext
     });
   }
@@ -3863,21 +3966,35 @@ async function saveUpload() {
   SEED_POSTS = SEED_POSTS.concat(newPosts);
   resetSessionOrder();
   buildPills(); renderGrid();
+  var sync = { ok: true };
+  if (newPosts.length) { say('Saving details…'); sync = await syncPostsToGitHub(); }
+  return { saved: saved, errors: errors, details: errorDetails, ok: sync.ok, reason: sync.reason };
+}
+async function saveUpload() {
+  var status = document.getElementById('uploadStatus');
+  var token = getGhToken();
+  if (!pendingFiles.length) return;
+  if (!STORE_OK) { status.textContent = (STORE_MSG || 'Still connecting. Try again in a moment.') + ' Nothing was saved.'; return; }
+  if (!token) { status.textContent = 'Add your GitHub token in Settings first (double-tap the Moody logo). Nothing was saved.'; return; }
+  // Work from a copy so closing the window mid-save cannot drop photos.
+  var batch = pendingFiles.slice(), infos = scrapedData.slice(), metas = pendingMeta.slice();
+  var note = document.getElementById('upNote').value.trim(), chosen = uploadPurpose;
+  status.textContent = 'Saving…';
+  document.getElementById('saveBtn').disabled = true;
+  var extraTags = (document.getElementById('upTags').value || '').split(',').map(function(t) { return t.trim(); }).filter(Boolean);
+  var manualUser = (document.getElementById('upUser').value || '').trim().replace(/^@/, '');
 
-  if (newPosts.length) {
-    status.textContent = 'Saving metadata permanently…';
-    var syncResult = await syncPostsToGitHub();
-    if (!syncResult.ok) {
-      status.textContent = (batch.length - errors) + ' saved, but metadata failed to sync permanently: ' + syncResult.reason;
-      alert('Photo(s) uploaded, but the captions/tags could not be saved permanently to GitHub:\n\n' + syncResult.reason + '\n\nThey are only stored on this device for now — try again, or check your GitHub token in Settings.');
+  var res = await saveBatch(batch, infos, metas, { user: manualUser, tags: extraTags, purpose: chosen, note: note }, function(t) { status.textContent = t; });
+    if (!res.ok) {
+      status.textContent = (batch.length - res.errors) + ' saved, but metadata failed to sync permanently: ' + res.reason;
+      alert('Photo(s) uploaded, but the captions/tags could not be saved permanently to GitHub:\n\n' + res.reason + '\n\nThey are only stored on this device for now — try again, or check your GitHub token in Settings.');
       setTimeout(closeUpload, 3200);
       pendingFiles = []; scrapedData = [];
       return;
     }
-  }
-  status.textContent = errors ? (batch.length - errors) + ' saved, ' + errors + ' failed: ' + errorDetails.join('; ')   : batch.length + ' saved and synced!';
+  status.textContent = res.errors ? (batch.length - res.errors) + ' saved, ' + res.errors + ' failed: ' + res.details.join('; ')   : batch.length + ' saved and synced!';
   pendingFiles = []; scrapedData = [];
-  if (!errors) setTimeout(closeUpload, 1200);
+  if (!res.errors) setTimeout(closeUpload, 1200);
 }
 
 function handleFiles(files) {
@@ -4833,17 +4950,23 @@ async function startCensorAudit() {
     // images on every open even when the data was identical to the cache.
     function postsSig() { return SEED_POSTS.length + ':' + SEED_POSTS.map(function(p) { return p.id; }).join(','); }
     var sigBefore = postsSig();
-    loadAllPosts().then(function() {
-      if (postsSig() !== sigBefore || !SEED_POSTS.length) { buildPills(); renderGrid(); }
-    });
-    loadAllBoards().then(function() {
-      if (document.getElementById('boardsPage').style.display !== 'none') renderBoards();
-    });
-    loadCanvasFromGitHub();
-    loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
     initCanvasViewport();
     detectViewOnly();
-    if (VIEW_ONLY) document.getElementById('noteBtn').style.display = 'none'; else { loadNotes(); loadVectors(); }
+    if (VIEW_ONLY) document.getElementById('noteBtn').style.display = 'none';
+    prepareStore().then(function(ok) {
+      if (!ok) { postsReady = true; renderGrid(); if (SEED_POSTS.length) toast(STORE_MSG, 9000); return; }
+      var postsDone = loadAllPosts();
+      postsDone.then(function() {
+        if (postsSig() !== sigBefore || !SEED_POSTS.length) { buildPills(); renderGrid(); }
+        importInbox();
+      });
+      loadAllBoards().then(function() {
+        if (document.getElementById('boardsPage').style.display !== 'none') renderBoards();
+      });
+      loadCanvasFromGitHub();
+      loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
+      loadNotes(); loadVectors();
+    });
   }
   if (!unlocked) {
     var overlay = document.createElement('div');
