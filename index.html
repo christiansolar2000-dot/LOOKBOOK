@@ -7,7 +7,10 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #fff; --ink: #111; --muted: #999; --faint: #e8e8e8; --chip: #f2f2f2;
+  --bg: #F0EEE9; --bg-elevated: #D5D5D8; --bg-hover: #EBE9E3;
+  --ink: #222222; --muted: #5C5652; --faint: #C8C6C4; --chip: #DBD2DB; --place: #E3E0DA;
+  --save: #D3E4F1; --save-b: #9BBFD9; --ok: #C8E4CA; --ok-b: #8DC490;
+  --skip: #F6EBC8; --skip-b: #DCC97A; --no: #ECD8DC; --no-b: #D4A8B0;
   --f: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 html { scroll-behavior: smooth; }
@@ -15,7 +18,7 @@ body { background: var(--bg); font-family: var(--f); color: var(--ink); min-heig
 
 nav {
   position: sticky; top: 0; z-index: 300;
-  background: #fff; border-bottom: 1px solid var(--faint);
+  background:var(--bg); border-bottom: 1px solid var(--faint);
   height: calc(56px + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   display: flex; align-items: center; padding-left: 20px; padding-right: 20px; gap: 0;
@@ -27,7 +30,7 @@ nav {
 }
 .nav-tab {
   font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
-  color: #666; background: none; border: none; cursor: pointer;
+  color:var(--muted); background: none; border: none; cursor: pointer;
   padding: 0 16px; height: 48px; transition: color 0.15s; font-family: var(--f);
   border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
@@ -39,7 +42,7 @@ nav {
   cursor: pointer; padding: 6px 14px; margin-left: 16px;
   transition: all 0.15s; font-family: var(--f);
 }
-.nav-add:hover { background: var(--ink); color: #fff; }
+.nav-add:hover { background: var(--ink); color:var(--bg); }
 
 #explorePage { display: block; }
 #boardsPage { display: none; }
@@ -62,7 +65,7 @@ nav {
   transition: all 0.15s; font-family: var(--f); white-space: nowrap;
 }
 .pill:hover { border-color: var(--muted); color: var(--ink); }
-.pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pill.active { background: var(--ink); color:var(--bg); border-color: var(--ink); }
 
 .grid { padding: 16px 20px; columns: 5 180px; column-gap: 8px; }
 .card {
@@ -73,7 +76,7 @@ nav {
 .card:hover img { opacity: 0.88; }
 .card-label {
   position: absolute; bottom: 0; left: 0; right: 0;
-  background: rgba(255,255,255,0.94); padding: 9px 10px 8px;
+  background:rgba(240,238,233,0.94); padding: 9px 10px 8px;
   opacity: 0; transition: opacity 0.2s;
 }
 .card-label-user {
@@ -81,7 +84,7 @@ nav {
   display: block; line-height: 1.2; margin-bottom: 1px;
 }
 .card-label-caption {
-  font-size: 10px; color: #555; font-style: italic;
+  font-size: 10px; color:var(--muted); font-style: italic;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   display: block; line-height: 1.3;
 }
@@ -90,18 +93,18 @@ nav {
 .empty.show { display: block; }
 
 /* LIGHTBOX */
-.lb { display: none; position: fixed; inset: 0; background: #fff; z-index: 500; overflow-y: auto; }
+.lb { display: none; position: fixed; inset: 0; background:var(--bg); z-index: 500; overflow-y: auto; }
 .lb.open { display: block; }
 .lb-inner { max-width: 800px; margin: 0 auto; padding-bottom: 80px; }
 .lb-close {
   position: fixed; top: 12px; right: 16px; font-size: 22px;
   width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,0.85); border-radius: 50%; border: none;
-  color: #444; cursor: pointer; z-index: 10;
+  background:rgba(240,238,233,0.94); border-radius: 50%; border: none;
+  color:var(--muted); cursor: pointer; z-index: 10;
 }
-.lb-close:hover { color: var(--ink); background: #eee; }
+.lb-close:hover { color: var(--ink); background:var(--place); }
 .lb-img-wrap { position: relative; }
-.lb-img { width: 100%; display: block; max-height: 52vh; object-fit: contain; background: #f2f2f2; }
+.lb-img { width: 100%; display: block; max-height: 52vh; object-fit: contain; background:var(--place); }
 .lb-meta {
   padding: 20px 24px 16px; border-bottom: 1px solid var(--faint);
   display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;
@@ -119,7 +122,7 @@ nav {
   color: var(--muted); cursor: pointer; border: none; font-family: var(--f);
   transition: all 0.15s;
 }
-.lb-tag:hover { background: var(--ink); color: #fff; }
+.lb-tag:hover { background: var(--ink); color:var(--bg); }
 .lb-notes-wrap { padding: 12px 24px; border-bottom: 1px solid var(--faint); }
 .lb-notes {
   width: 100%; border: none; border-bottom: 1px solid var(--faint);
@@ -127,7 +130,7 @@ nav {
   padding: 4px 0; outline: none; background: transparent; font-style: italic;
 }
 .lb-notes:focus { color: var(--ink); border-bottom-color: var(--ink); }
-.lb-notes::placeholder { color: #ccc; }
+.lb-notes::placeholder { color:var(--muted); }
 .lb-board-btn {
   display: inline-block; margin: 12px 24px 0;
   font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
@@ -178,7 +181,7 @@ nav {
 .back-btn:hover { color: var(--ink); }
 .board-detail-name { font-size: 14px; }
 .board-delete-btn { margin-left: auto; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; background: none; border: none; color: var(--muted); cursor: pointer; font-family: var(--f); transition: color 0.15s; }
-.board-delete-btn:hover { color: #c00; }
+.board-delete-btn:hover { background: var(--no); color: var(--ink); }
 
 /* BOARD MODE TOGGLE */
 .board-mode-tabs { display: flex; gap: 0; margin-left: auto; border: 1px solid var(--faint); }
@@ -187,7 +190,7 @@ nav {
   padding: 5px 14px; background: none; border: none; cursor: pointer;
   font-family: var(--f); color: var(--muted); transition: all 0.15s;
 }
-.board-mode-tab.active { background: var(--ink); color: #fff; }
+.board-mode-tab.active { background: var(--ink); color:var(--bg); }
 .board-mode-tab:hover:not(.active) { color: var(--ink); }
 
 /* BOARD HEADER ACTIONS */
@@ -206,7 +209,7 @@ nav {
   height: calc(100vh - 56px - env(safe-area-inset-top) - 57px);
   overflow: hidden;
   position: relative;
-  background: #f7f6f3;
+  background:var(--place);
 }
 #canvasViewport {
   flex: 1;
@@ -268,7 +271,7 @@ nav {
   top: -36px;
   left: 0;
   gap: 4px;
-  background: #fff;
+  background:var(--bg);
   border: 1px solid var(--faint);
   padding: 4px 6px;
   white-space: nowrap;
@@ -289,7 +292,7 @@ nav {
   position: absolute;
   width: 12px;
   height: 12px;
-  background: #fff;
+  background:var(--bg);
   border: 1.5px solid #111;
   z-index: 20;
   touch-action: none;
@@ -309,7 +312,7 @@ nav {
   display: flex;
   gap: 6px;
   z-index: 50;
-  background: rgba(255,255,255,0.95);
+  background:rgba(240,238,233,0.94);
   border: 1px solid var(--faint);
   padding: 6px 10px;
   box-shadow: 0 2px 12px rgba(0,0,0,0.08);
@@ -330,7 +333,7 @@ nav {
   font-size: 10px;
   letter-spacing: 0.1em;
   color: var(--muted);
-  background: rgba(255,255,255,0.9);
+  background:rgba(240,238,233,0.94);
   padding: 4px 10px;
   border: 1px solid var(--faint);
   z-index: 50;
@@ -340,7 +343,7 @@ nav {
 #canvasTray {
   height: 110px;
   border-top: 1px solid var(--faint);
-  background: #fff;
+  background:var(--bg);
   display: flex;
   align-items: center;
   overflow-x: auto;
@@ -371,7 +374,7 @@ nav {
 
 /* Text box styling on canvas */
 .canvas-text-bg {
-  background: rgba(255,255,255,0.92);
+  background:rgba(240,238,233,0.94);
   border: 1px solid var(--faint);
 }
 
@@ -379,7 +382,7 @@ nav {
 #viewOnlyBanner {
   display: none;
   background: #111;
-  color: #fff;
+  color:var(--bg);
   text-align: center;
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -390,7 +393,7 @@ nav {
 /* MODALS */
 .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 600; align-items: center; justify-content: center; }
 .modal-bg.open { display: flex; }
-.modal { background: #fff; padding: 28px; width: 92%; max-width: 460px; position: relative; max-height: 90vh; overflow-y: auto; }
+.modal { background:var(--bg); padding: 28px; width: 92%; max-width: 460px; position: relative; max-height: 90vh; overflow-y: auto; }
 .modal-title { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); margin-bottom: 20px; }
 .modal-close { position: absolute; top: 14px; right: 18px; font-size: 20px; background: none; border: none; color: var(--muted); cursor: pointer; line-height: 1; }
 .modal-close:hover { color: var(--ink); }
@@ -414,9 +417,9 @@ nav {
   padding: 5px 0; outline: none; background: transparent; transition: border-color 0.2s;
 }
 .field input:focus { border-bottom-color: var(--ink); }
-.field input::placeholder { color: #ccc; font-style: italic; }
+.field input::placeholder { color:var(--muted); font-style: italic; }
 .modal-save {
-  width: 100%; background: var(--ink); color: #fff; border: none;
+  width: 100%; background: var(--ink); color:var(--bg); border: none;
   padding: 12px; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
   font-family: var(--f); cursor: pointer; transition: opacity 0.15s; margin-top: 6px;
 }
@@ -427,13 +430,13 @@ nav {
 .board-pick-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--faint); cursor: pointer; }
 .board-pick-name { font-size: 12px; color: var(--muted); transition: color 0.15s; flex: 1; }
 .board-pick-item:hover .board-pick-name { color: var(--ink); }
-.board-pick-count { font-size: 10px; color: #ccc; }
+.board-pick-count { font-size: 10px; color:var(--muted); }
 .board-pick-check {
-  width: 16px; height: 16px; border: 1px solid #ddd; flex-shrink: 0;
+  width: 16px; height: 16px; border: 1px solid var(--faint); flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 10px; color: transparent; transition: all 0.15s;
 }
-.board-pick-item.checked .board-pick-check { background: var(--ink); border-color: var(--ink); color: #fff; }
+.board-pick-item.checked .board-pick-check { background: var(--ink); border-color: var(--ink); color:var(--bg); }
 .board-pick-item.checked .board-pick-name { color: var(--ink); }
 
 /* SETTINGS */
@@ -447,7 +450,7 @@ nav {
 .scraped-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .scraped-card-user { font-weight: 500; color: var(--ink); font-size: 11px; }
 .scraped-card-caption { color: var(--muted); font-size: 11px; line-height: 1.4; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.scraped-card-meta { font-size: 10px; color: #bbb; }
+.scraped-card-meta { font-size: 10px; color:var(--muted); }
 .scraped-card-tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
 .scraped-card-tag { font-size: 9px; padding: 2px 7px; background: var(--chip); color: var(--muted); }
 .scraped-card img { width: 48px; height: 56px; object-fit: cover; flex-shrink: 0; }
@@ -473,21 +476,21 @@ nav {
 /* DELETE CONFIRM */
 .confirm-modal { position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:900;display:none;align-items:center;justify-content:center; }
 .confirm-modal.open { display:flex; }
-.confirm-box { background:#fff;padding:28px;max-width:320px;width:90%;text-align:center; }
+.confirm-box { background:var(--bg);padding:28px;max-width:320px;width:90%;text-align:center; }
 .confirm-box p { font-size:13px;color:#111;margin-bottom:6px;line-height:1.5; }
-.confirm-box .confirm-sub { font-size:11px;color:#999;font-style:italic;margin-bottom:20px; }
+.confirm-box .confirm-sub { font-size:11px;color:var(--muted);font-style:italic;margin-bottom:20px; }
 .confirm-btns { display:flex;gap:10px;justify-content:center; }
 .confirm-btn { font-size:10px;letter-spacing:0.12em;text-transform:uppercase;padding:9px 20px;border:none;cursor:pointer;font-family:var(--f);transition:all 0.15s; }
 .confirm-btn-cancel { background:var(--chip);color:var(--muted); }
 .confirm-btn-cancel:hover { background:var(--faint); }
-.confirm-btn-delete { background:#c00;color:#fff; }
-.confirm-btn-delete:hover { background:#900; }
+.confirm-btn-delete { background:var(--no);color:var(--ink);border:1px solid var(--no-b); }
+.confirm-btn-delete:hover { background:var(--no-b); }
 
 /* SORT PAGE card drag */
 #sortCard { user-select:none; transition: transform 0.15s, opacity 0.15s; will-change: transform, opacity; }
 #sortCard.dragging { transition: none; }
-.sort-filter-pill { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; font-family:var(--f); background:#fff; border:1px solid var(--faint); color:var(--muted); padding:6px 14px; cursor:pointer; border-radius:999px; }
-.sort-filter-pill.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+.sort-filter-pill { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; font-family:var(--f); background:var(--bg); border:1px solid var(--faint); color:var(--muted); padding:6px 14px; cursor:pointer; border-radius:999px; }
+.sort-filter-pill.active { background:var(--ink); color:var(--bg); border-color:var(--ink); }
 .card img { opacity:0; transition:opacity 0.25s ease; }
 .card img.ld { opacity:1; }
 /* Reserve space before an image loads so lazy loading works (zero-height images all counted as on-screen). */
@@ -524,13 +527,30 @@ nav {
 .crop-counter { font-size:10px; color:rgba(255,255,255,0.5); margin-top:8px; letter-spacing:0.1em; }
 
 
+.modal { background: var(--bg-elevated); }
+.modal .drop-zone, .modal .scraped-card, .modal .field input { border-color: #9c9896; }
+.modal-save { background: var(--save); color: var(--ink); border: 1px solid var(--save-b); }
+.modal-save.alt { background: transparent; border-color: var(--muted); }
+.new-board-btn, #lb .lb-board-btn[onclick^="openBoardPicker"] { background: var(--save); border-color: var(--save-b); color: var(--ink); }
+.nav-add { background: var(--ok); border-color: var(--ok-b); }
+.modal-close, .lb-close { background: var(--no); border: 1px solid var(--no-b); color: var(--ink); border-radius: 50%; width: 40px; height: 40px; font-size: 18px; }
+.modal-close { top: 10px; right: 10px; }
+.lb-tag, .scraped-card-tag { color: var(--ink); }
+.nav-tab { color: var(--muted); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #555050; outline-offset: 2px; }
+#noteText { background: var(--bg); color: var(--ink); }
+.grid-heading { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 22px 20px 0; }
+#colorRow { gap: 4px; flex-wrap: wrap; padding: 10px 12px 0; }
+.swatch { width: 44px; height: 44px; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.swatch::before { content: ''; width: 28px; height: 28px; border-radius: 50%; background: var(--sw); border: 1px solid rgba(0,0,0,0.25); }
+.swatch.active::before { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
 .lens-row { display:flex; gap:6px; flex-wrap:wrap; }
-.lens { font-size:11px; letter-spacing:0.04em; font-family:var(--f); padding:0 14px; min-height:36px; border:1px solid #d8d8d8; background:#fff; color:#555; cursor:pointer; }
-.lens.active { background:var(--ink); border-color:var(--ink); color:#fff; }
+.lens { font-size:11px; letter-spacing:0.04em; font-family:var(--f); padding:0 14px; min-height:36px; border:1px solid var(--faint); background:var(--bg); color:var(--muted); cursor:pointer; }
+.lens.active { background:var(--ink); border-color:var(--ink); color:var(--bg); }
 .lens.suggested { border-color:var(--ink); color:var(--ink); border-style:dashed; }
-#noteBtn { position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:900; min-height:44px; padding:0 16px; border:1px solid var(--ink); background:#fff; color:var(--ink); font:600 11px var(--f); letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; }
+#noteBtn { position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:900; min-height:44px; padding:0 16px; border:1px solid var(--ink); background:var(--bg); color:var(--ink); font:600 11px var(--f); letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; }
 #noteModal { z-index:950; }
-#noteText { width:100%; min-height:80px; border:1px solid #d8d8d8; padding:10px; font:16px var(--f); resize:vertical; margin:10px 0; }
+#noteText { width:100%; min-height:80px; border:1px solid var(--faint); padding:10px; font:16px var(--f); resize:vertical; margin:10px 0; }
 #noteList { max-height:30vh; overflow:auto; margin-top:14px; }
 .note-row { font-size:12px; line-height:1.45; padding:8px 0; border-top:1px solid var(--faint); overflow-wrap:anywhere; }
 </style>
@@ -552,8 +572,10 @@ nav {
     <input id="searchInput" type="search" placeholder="Search tags, notes, text in images" autocomplete="off">
   </div>
   <div class="lens-row" id="lensPills" style="padding:14px 20px 0;"></div>
+  <div id="colorRow" style="display:none"></div>
   <div id="filterPills" style="display:none"></div>
   <div class="grid" id="grid"></div>
+  <div id="gridMore"></div>
   <div class="empty" id="empty">No results</div>
 </div>
 
@@ -605,32 +627,32 @@ nav {
 <div id="viewOnlyBanner">Viewing shared board — read only</div>
 
 
-<div id="sortPage" style="display:none; position:fixed; inset:0; background:#fff; z-index:350; flex-direction:column; align-items:center; justify-content:center;">
+<div id="sortPage" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:350; flex-direction:column; align-items:center; justify-content:center;">
   <div style="position:absolute; top:12px; left:0; right:0; display:flex; justify-content:center; gap:8px; align-items:center;">
     <button id="sortFilterUnsorted" class="sort-filter-pill" onclick="setSortFilter('unsorted')">Unsorted</button>
     <button id="sortFilterAll" class="sort-filter-pill" onclick="setSortFilter('all')">All</button>
-    <button onclick="reshuffleSort()" style="background:none;border:none;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#bbb;cursor:pointer;font-family:var(--f);padding:6px 8px;" title="Rebuild and reshuffle the queue">Reshuffle</button>
+    <button onclick="reshuffleSort()" style="background:none;border:none;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--f);padding:6px 8px;" title="Rebuild and reshuffle the queue">Reshuffle</button>
   </div>
   <div id="sortCard" style="position:relative; width:min(380px,90vw); touch-action:none;">
-    <div id="sortImgWrap" style="position:relative; width:100%; border-radius:0; overflow:hidden; background:#f2f2f2;">
+    <div id="sortImgWrap" style="position:relative; width:100%; border-radius:0; overflow:hidden; background:var(--place);">
       <img id="sortImg" src="" alt="" style="width:100%; display:block; max-height:46vh; object-fit:contain;">
     </div>
     <div id="sortMeta" style="padding:14px 0 6px;">
       <div id="sortUser" style="font-size:13px; font-weight:700; color:#111; letter-spacing:0.02em;"></div>
-      <div id="sortCaption" style="font-size:12px; color:#555; margin-top:2px; font-style:italic; line-height:1.4;"></div>
+      <div id="sortCaption" style="font-size:12px; color:var(--muted); margin-top:2px; font-style:italic; line-height:1.4;"></div>
     </div>
   </div>
   <div class="lens-row" id="sortPurpose" style="justify-content:center;margin-top:6px;padding:0 12px;"></div>
   <div style="display:flex; gap:32px; margin-top:18px; align-items:center;">
-    <button onclick="sortSkip()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid #e8e8e8;background:#fff;font-size:22px;cursor:pointer;color:#999;display:flex;align-items:center;justify-content:center;" title="Skip">✕</button>
-    <button onclick="sortDelete()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #fdd;background:#fff;font-size:16px;cursor:pointer;color:#c00;display:flex;align-items:center;justify-content:center;" title="Delete">🗑</button>
-    <button onclick="sortSave()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid #111;background:#111;font-size:22px;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;" title="Add to board">+</button>
+    <button onclick="sortSkip()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--skip-b);background:var(--skip);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Skip">✕</button>
+    <button onclick="sortDelete()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--no-b);background:var(--no);font-size:16px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Delete">🗑</button>
+    <button onclick="sortSave()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--ok-b);background:var(--ok);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Add to board">+</button>
   </div>
-  <div style="margin-top:14px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#bbb;">
+  <div style="margin-top:14px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);">
     <span id="sortProgress"></span>
   </div>
-  <div id="sortDoneMsg" style="display:none;padding:60px 20px;text-align:center;color:#999;font-size:13px;">All caught up. Nothing left to sort.</div>
-  <button onclick="showExplore()" style="position:absolute;top:14px;left:16px;background:none;border:none;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#999;cursor:pointer;font-family:var(--f);padding:4px 0;">← Back</button>
+  <div id="sortDoneMsg" style="display:none;padding:60px 20px;text-align:center;color:var(--muted);font-size:13px;">All caught up. Nothing left to sort.</div>
+  <button onclick="showExplore()" style="position:absolute;top:14px;left:16px;background:none;border:none;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--f);padding:4px 0;">← Back</button>
 </div>
 
 <!-- RECENTLY DELETED -->
@@ -666,7 +688,7 @@ nav {
     <button class="lb-board-btn" id="lbRetagBtn" onclick="retagFromLb()" style="margin:0;">Re-tag</button>
     <button class="lb-board-btn" id="lbCensorBtn" onclick="autoCensorFromLb()" style="margin:0;">Auto-censor</button>
     <button class="lb-board-btn" id="lbRemoveBoardBtn" onclick="removeFromBoardLb()" style="margin:0;display:none;">Remove from board</button>
-    <button class="lb-delete-btn" onclick="deleteFromLb()" style="margin-left:auto;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;background:none;border:1px solid #fdd;color:#c00;padding:6px 14px;cursor:pointer;font-family:var(--f);transition:all 0.15s;" onmouseover="this.style.background='#fdd'" onmouseout="this.style.background='none'">Delete photo</button>
+    <button class="lb-delete-btn" onclick="deleteFromLb()" style="margin-left:auto;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;background:var(--no);border:1px solid var(--no-b);color:var(--ink);padding:6px 14px;cursor:pointer;font-family:var(--f);transition:all 0.15s;" onmouseover="this.style.background='#fdd'" onmouseout="this.style.background='none'">Delete photo</button>
   </div>
     <div class="lb-section" id="lbSetSection" style="display:none">
       <div class="section-label">Series</div>
@@ -719,7 +741,7 @@ nav {
     <button class="modal-close" onclick="closeRetag()">×</button>
     <div id="retagStatus" class="modal-status" style="text-align:left;margin-bottom:12px;min-height:18px;"></div>
     <div id="retagPreview" style="display:flex;gap:12px;margin-bottom:16px;align-items:flex-start;">
-      <img id="retagThumb" src="" style="width:72px;height:88px;object-fit:cover;flex-shrink:0;background:#f2f2f2;">
+      <img id="retagThumb" src="" style="width:72px;height:88px;object-fit:cover;flex-shrink:0;background:var(--place);">
       <div style="flex:1;min-width:0;">
         <div class="field" style="margin-bottom:8px;">
           <label>@username</label>
@@ -753,6 +775,7 @@ nav {
       <input type="file" id="fileInput" accept="image/*" multiple>
       <div class="drop-hint">Tap to choose photos · drag & drop</div>
     </div>
+    <button class="modal-save alt" onclick="pasteFromButton()" style="margin:8px 0 0;">Paste image</button>
     <div class="drop-previews" id="dropPreviews"></div>
     <div id="scrapedResults" style="display:none">
       <div class="modal-status" id="scrapeStatus" style="text-align:left;margin-bottom:12px;"></div>
@@ -777,7 +800,7 @@ nav {
     <div class="setting-note" id="notePage" style="margin:0;"></div>
     <textarea id="noteText" aria-label="Test note" placeholder="What felt slow, confusing or annoying?"></textarea>
     <button class="modal-save" onclick="saveNote()">Save note</button>
-    <button class="modal-save" onclick="copyNotes()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Copy all notes</button>
+    <button class="modal-save" onclick="copyNotes()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Copy all notes</button>
     <div class="modal-status" id="noteStatus"></div>
     <div id="noteList"></div>
   </div>
@@ -790,7 +813,7 @@ nav {
     <button class="modal-close" onclick="boardPickerCancel()">×</button>
     <div class="board-pick-list" id="boardPickList"></div>
     <button class="modal-save" onclick="boardPickerDone()">Done</button>
-    <button class="modal-save" onclick="createBoardFromPicker()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">+ Create new board</button>
+    <button class="modal-save" onclick="createBoardFromPicker()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">+ Create new board</button>
   </div>
 </div>
 
@@ -821,9 +844,10 @@ nav {
       <div class="field-status" id="geminiStatus"></div>
     </div>
     <button class="modal-save" onclick="saveSettings()">Save</button>
-    <button class="modal-save" onclick="closeSettings(); bulkRetag();" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Tag untagged photos</button>
-    <button class="modal-save" id="auditCensorBtn" onclick="startCensorAudit()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Audit sensitive content</button>
-    <button class="modal-save" id="dupeScanBtn" onclick="startDupeScan()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--faint);">Find duplicates</button>
+    <button class="modal-save" onclick="closeSettings(); bulkRetag();" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Tag untagged photos</button>
+    <button class="modal-save" id="auditCensorBtn" onclick="startCensorAudit()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Audit sensitive content</button>
+    <button class="modal-save" id="dupeScanBtn" onclick="startDupeScan()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Find duplicates</button>
+    <button class="modal-save alt" id="latelyBtn" onclick="toggleLately()" style="margin-top:8px;"></button>
     <div id="dupeScanStatus" style="font-size:11px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div id="auditCensorStatus" style="font-size:11px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div class="modal-status" id="settingsStatus"></div>
@@ -988,6 +1012,285 @@ function infoLine(p) {
   return a.join(' · ');
 }
 
+// ── V2 ADDITIONS (2026-12-16): previews, paste, color, linked words, meaning, Lately ──
+function ghUrl(path) { return 'https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/' + path; }
+function ghHeaders() { var t = getGhToken(), h = { 'Accept': 'application/vnd.github.v3+json' }; if (t) h['Authorization'] = 'token ' + t; return h; }
+
+// PREVIEWS: a 480px copy for grids. Anything without one falls back to the full image.
+function thumbUrl(post) {
+  if (LOCAL_IMG[post.id]) return LOCAL_IMG[post.id];
+  return post.thumb ? post.thumb + '?v=' + (post.rev || post.id) : bustUrl(post);
+}
+function useThumb(img, post) {
+  img.addEventListener('error', function once() { img.removeEventListener('error', once); if (post.thumb) img.src = bustUrl(post); });
+  img.src = getCrop(post.id) || thumbUrl(post);
+}
+var COLOR_HEX = { red: '#b3261e', orange: '#d9772b', yellow: '#e3c23c', green: '#4f7d4a', blue: '#3c64a0', purple: '#75528f', pink: '#dd9cb0', brown: '#7a5638', black: '#1a1a1a', gray: '#8f8f8f', white: '#fafafa' };
+function colorName(r, g, b) {
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, d = mx - mn;
+  if (mx < 45) return 'black';
+  var s = d / 255 / (1 - Math.abs(2 * l - 1) || 1);
+  if (s < 0.14 || d < 18) return l > 0.86 ? 'white' : l < 0.16 ? 'black' : 'gray';
+  var h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60;
+  if (h < 15 || h >= 345) return l > 0.68 ? 'pink' : 'red';
+  if (h < 45) return l < 0.42 || s < 0.4 ? 'brown' : 'orange';
+  if (h < 68) return l < 0.28 ? 'brown' : 'yellow';
+  if (h < 168) return 'green';
+  if (h < 255) return 'blue';
+  if (h < 295) return 'purple';
+  return 'pink';
+}
+// One pass over the cleaned photo gives both the preview file and its main colors.
+function photoExtras(file) {
+  return new Promise(function(resolve) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onerror = function() { URL.revokeObjectURL(url); resolve({ thumb: null, colors: [] }); };
+    img.onload = function() {
+      var s = Math.min(1, 480 / img.naturalWidth), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var k = document.createElement('canvas'); k.width = k.height = 48;
+      var kx = k.getContext('2d'); kx.drawImage(c, 0, 0, 48, 48);
+      var px = kx.getImageData(0, 0, 48, 48).data, n = {}, total = 48 * 48;
+      for (var i = 0; i < px.length; i += 4) { var nm = colorName(px[i], px[i + 1], px[i + 2]); n[nm] = (n[nm] || 0) + 1; }
+      var colors = Object.keys(n).filter(function(x) { return n[x] / total >= 0.08; }).sort(function(a, b) { return n[b] - n[a]; }).slice(0, 4);
+      URL.revokeObjectURL(url);
+      c.toBlob(function(b) { resolve({ thumb: b, colors: colors }); }, 'image/jpeg', 0.75);
+    };
+    img.src = url;
+  });
+}
+// Writes or replaces a preview. A failure never blocks the photo itself.
+async function putThumb(id, blob) {
+  var token = getGhToken();
+  if (!blob || !token) return '';
+  try {
+    var path = 'thumbs/' + id + '.jpg', body = { message: 'Add preview ' + id, content: await fileToB64(blob) };
+    var cur = await fetch(ghUrl(path), { headers: ghHeaders(), cache: 'no-store' });
+    if (cur.ok) body.sha = (await cur.json()).sha;
+    var r = await fetch(ghUrl(path), { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/' + path;
+  } catch(e) { console.warn('preview not saved for', id, e); return ''; }
+}
+async function afterRecrop(id, dataUrl) {
+  var p = SEED_POSTS.find(function(x) { return x.id === id; });
+  if (!p) return;
+  var blob = await (await fetch(dataUrl)).blob(), ex = await photoExtras(blob);
+  LOCAL_IMG[id] = URL.createObjectURL(blob);
+  var t = await putThumb(id, ex.thumb);
+  p = SEED_POSTS.find(function(x) { return x.id === id; });
+  if (!p) return;
+  p.thumb = t; p.colors = ex.colors; p.rev = Date.now(); // no new preview: fall back to the full, recropped image
+  await syncPostsToGitHub();
+}
+
+// PASTE
+function pasteFiles(files) {
+  if (VIEW_ONLY) return;
+  openUpload();
+  if (pendingFiles.length) { document.getElementById('uploadStatus').textContent = 'Save these first, then paste the next one.'; return; }
+  handleFiles(files);
+}
+document.addEventListener('paste', function(e) {
+  if (document.getElementById('lockOverlay')) return;
+  var fs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(function(f) { return f.type.indexOf('image/') === 0; });
+  if (fs.length) { e.preventDefault(); pasteFiles(fs); }
+});
+async function pasteFromButton() {
+  var st = document.getElementById('uploadStatus');
+  st.textContent = '';
+  try {
+    var items = await navigator.clipboard.read(), fs = [];
+    for (var i = 0; i < items.length; i++) {
+      var t = items[i].types.find(function(x) { return x.indexOf('image/') === 0; });
+      if (t) fs.push(new File([await items[i].getType(t)], 'pasted.' + t.split('/')[1], { type: t }));
+    }
+    if (!fs.length) { st.textContent = 'No image on the clipboard. Copy an image first.'; return; }
+    pasteFiles(fs);
+  } catch(e) { st.textContent = 'The browser did not allow pasting. Copy the image and try again.'; }
+}
+
+// COLOR FILTER
+var activeColor = '', colorsOpen = false;
+function renderColorRow() {
+  var el = document.getElementById('colorRow');
+  el.style.display = colorsOpen ? 'flex' : 'none';
+  el.innerHTML = '';
+  Object.keys(COLOR_HEX).forEach(function(name) {
+    var b = document.createElement('button');
+    b.className = 'swatch' + (activeColor === name ? ' active' : '');
+    b.style.setProperty('--sw', COLOR_HEX[name]);
+    b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', activeColor === name); b.title = name;
+    b.onclick = function() { activeColor = activeColor === name ? '' : name; renderColorRow(); renderLensPills(); renderGrid(); };
+    el.appendChild(b);
+  });
+}
+
+// SEARCH BY MEANING: one small vector per photo, kept in data/vectors.json.
+var VECS = [], vecsReady = false, _vecTimer = null, _vecCache = {}, _queryCache = {};
+function vecText(p) {
+  return [p.description, p.caption, (p.visual_tags || []).join(', '), p.purpose, p.notes, (p.image_text || '').slice(0, 200)].filter(Boolean).join('. ');
+}
+function strHash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+function packVec(v) {
+  var m = v.reduce(function(a, x) { return Math.max(a, Math.abs(x)); }, 1e-9), s = '';
+  v.forEach(function(x) { s += String.fromCharCode(Math.round(x / m * 127) & 255); });
+  return btoa(s);
+}
+function unitVec(a) { var n = Math.sqrt(a.reduce(function(t, x) { return t + x * x; }, 0)) || 1; return a.map(function(x) { return x / n; }); }
+function vecOf(id) {
+  var e = _vecIndex[id];
+  if (!e) return null;
+  if (!_vecCache[e.v]) _vecCache[e.v] = unitVec(Array.from(atob(e.v), function(c) { var x = c.charCodeAt(0); return x > 127 ? x - 256 : x; }));
+  return _vecCache[e.v];
+}
+var _vecIndex = {};
+function indexVecs() { _vecIndex = {}; VECS.forEach(function(e) { _vecIndex[e.id] = e; }); }
+function dot(a, b) { var t = 0; for (var i = 0; i < a.length; i++) t += a[i] * b[i]; return t; }
+async function embedTexts(texts) {
+  var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:batchEmbedContents', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': getGeminiKey() },
+    body: JSON.stringify({ requests: texts.map(function(t) { return { model: 'models/gemini-embedding-2', content: { parts: [{ text: t }] }, output_dimensionality: 256 }; }) })
+  });
+  var d = await r.json();
+  if (!r.ok || !d.embeddings || d.embeddings.length !== texts.length) throw new Error('embedding failed (HTTP ' + r.status + ')' + (d.error ? ': ' + d.error.message : ''));
+  return d.embeddings.map(function(e) { return e.values; });
+}
+async function loadVectors() {
+  try {
+    var r = await fetch(ghUrl('data/vectors.json'), { headers: ghHeaders(), cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var meta = await r.json(), txt = meta.content && meta.content.trim() ? meta.content : null;
+    if (!txt) {
+      var b = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + meta.sha, { headers: ghHeaders(), cache: 'no-store' });
+      if (!b.ok) throw new Error('blob HTTP ' + b.status);
+      txt = (await b.json()).content;
+    }
+    VECS = JSON.parse(ghDecode(txt)); indexVecs();
+    ghSetBase('vectors.json', meta.sha, VECS, _postKey);
+    vecsReady = true; scheduleVectors();
+  } catch(e) { console.warn('meaning index not loaded', e); }
+}
+function scheduleVectors() { clearTimeout(_vecTimer); _vecTimer = setTimeout(updateVectors, 2500); }
+var _vecBusy = false;
+async function updateVectors() {
+  if (!vecsReady || !postsReady || !GH_BASE['posts.json'] || VIEW_ONLY || !getGhToken() || !getGeminiKey()) return;
+  if (_vecBusy) return scheduleVectors();
+  var live = {};
+  SEED_POSTS.forEach(function(p) { live[p.id] = true; });
+  var todo = SEED_POSTS.filter(function(p) { var t = vecText(p), e = _vecIndex[p.id]; return t && (!e || e.h !== strHash(t)); }).slice(0, 50);
+  var gone = VECS.some(function(e) { return !live[e.id]; });
+  if (!todo.length) return; // removed photos are cleaned out with the next real change
+  _vecBusy = true;
+  try {
+    var texts = todo.map(vecText);
+    var vs = await embedTexts(texts.map(function(t) { return 'title: none | text: ' + t; }));
+    var fresh = {};
+    todo.forEach(function(p, i) { fresh[p.id] = { id: p.id, h: strHash(texts[i]), v: packVec(vs[i]) }; });
+    VECS = VECS.filter(function(e) { return live[e.id] && !fresh[e.id]; }).concat(Object.keys(fresh).map(function(k) { return fresh[k]; }));
+    indexVecs();
+    var r = await ghSerialize(function() { return ghSafeWriteArray('vectors.json', function() { return VECS; }, function(v) { VECS = v; indexVecs(); }, _postKey); });
+    if (!r.ok) console.warn('meaning index not saved', r.reason);
+    else if (todo.length === 50) scheduleVectors();
+  } catch(e) { console.warn('meaning index update failed', e); }
+  _vecBusy = false;
+}
+
+// SEARCH SECTIONS: exact matches first, then linked words, then close in meaning.
+function words(s) { return String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
+function passesFilters(p) {
+  if (activeUser !== 'all' && p.username !== activeUser) return false;
+  if (activeColor && (p.colors || []).indexOf(activeColor) < 0) return false;
+  return activeLens === 'all' || activeLens === 'lately' || p.purpose === activeLens;
+}
+function linkedMatches(term, skip) {
+  var ts = words(term);
+  if (!ts.length) return [];
+  return getAllPosts().filter(function(p) {
+    if (skip[p.id] || !passesFilters(p)) return false;
+    var link = {}; (p.linked || []).forEach(function(w) { words(w).forEach(function(x) { link[x] = true; }); });
+    return ts.some(function(t) { return link[t]; }) && ts.every(function(t) { return link[t] || match(p, t); });
+  }).reverse();
+}
+function addSection(title, posts) {
+  var box = document.getElementById('gridMore');
+  var h = document.createElement('div'); h.className = 'grid-heading'; h.textContent = title; box.appendChild(h);
+  var g = document.createElement('div'); g.className = 'grid';
+  posts.forEach(function(p) { g.appendChild(makeCard(p, function() { openLb(p.id); })); });
+  box.appendChild(g);
+  document.getElementById('empty').classList.remove('show');
+}
+var _moreRun = 0, _meanTimer = null;
+function renderMore(direct) {
+  var run = ++_moreRun, term = activeSearch;
+  clearTimeout(_meanTimer);
+  document.getElementById('gridMore').innerHTML = '';
+  if (!term || term.length < 3) return;
+  var skip = {}; direct.forEach(function(p) { skip[p.id] = true; });
+  var linked = linkedMatches(term, skip);
+  if (linked.length) addSection('Linked to “' + term + '”', linked);
+  linked.forEach(function(p) { skip[p.id] = true; });
+  if (!getGeminiKey() || VECS.length < 5) return;
+  _meanTimer = setTimeout(async function() {
+    try {
+      if (!_queryCache[term]) _queryCache[term] = unitVec((await embedTexts(['task: search result | query: ' + term]))[0]);
+      if (run !== _moreRun) return;
+      rememberSearch(term);
+      var q = _queryCache[term], all = [];
+      getAllPosts().forEach(function(p) { var v = vecOf(p.id); if (v && v.length === q.length) all.push({ p: p, s: dot(q, v) }); });
+      if (all.length < 5) return;
+      // Keep only photos that stand out from the rest of the archive for this query.
+      var mean = all.reduce(function(t, x) { return t + x.s; }, 0) / all.length;
+      var sd = Math.sqrt(all.reduce(function(t, x) { return t + (x.s - mean) * (x.s - mean); }, 0) / all.length);
+      var close = all.filter(function(x) { return x.s > mean + 0.75 * sd && sd > 0.005 && !skip[x.p.id] && passesFilters(x.p); })
+        .sort(function(a, b) { return b.s - a.s; }).slice(0, 12).map(function(x) { return x.p; });
+      if (close.length) addSection('Close in meaning', close);
+    } catch(e) { console.warn('meaning search unavailable', e); }
+  }, 600);
+}
+
+// LATELY: suggestions from recent activity on this device. A lens you open, never a reorder of All.
+var LATELY_MIN = 8;
+function latelyOn() { return localStorage.getItem('m2_lately_off') !== '1'; }
+function toggleLately() {
+  localStorage.setItem('m2_lately_off', latelyOn() ? '1' : '0');
+  if (!latelyOn() && activeLens === 'lately') activeLens = 'all';
+  updateLatelyBtn(); renderLensPills(); renderGrid();
+}
+function updateLatelyBtn() { document.getElementById('latelyBtn').textContent = 'Lately suggestions: ' + (latelyOn() ? 'on' : 'off'); }
+function getSearches() { try { return JSON.parse(localStorage.getItem('m2_searches') || '[]'); } catch(e) { return []; } }
+function rememberSearch(t) {
+  var s = getSearches().filter(function(x) { return x !== t; }).concat(t).slice(-8);
+  try { localStorage.setItem('m2_searches', JSON.stringify(s)); } catch(e) {}
+}
+function latelyPosts(pool) {
+  var now = Date.now(), DAY = 864e5, log = getLog(), tagW = {}, colW = {}, seeds = {}, mix = null, opened = {};
+  getAllPosts().forEach(function(p) {
+    var e = log[p.id] || {}, act = Math.max(e.board || 0, e.keep || 0, e.open || 0), w = 0;
+    if (e.open && now - e.open < DAY) opened[p.id] = true;
+    if (act && now - act < 14 * DAY) w = (e.board ? 3 : e.keep ? 2 : 1) * (1 - (now - act) / (14 * DAY));
+    var age = now - Date.parse(p.added_at || 0);
+    if (age < 7 * DAY) w += 1 - age / (7 * DAY);
+    if (w <= 0) return;
+    seeds[p.id] = w;
+    (p.visual_tags || []).forEach(function(t) { tagW[t] = (tagW[t] || 0) + w; });
+    (p.colors || []).forEach(function(c) { colW[c] = (colW[c] || 0) + w; });
+    var v = vecOf(p.id);
+    if (v) { mix = mix || v.map(function() { return 0; }); v.forEach(function(x, i) { mix[i] += x * w; }); }
+  });
+  var total = Object.keys(seeds).reduce(function(t, k) { return t + seeds[k]; }, 0) || 1;
+  getSearches().forEach(function(s) { words(s).forEach(function(w) { tagW[w] = (tagW[w] || 0) + total * 0.2; }); });
+  if (mix) mix = unitVec(mix);
+  return pool.map(function(p) {
+    var own = seeds[p.id] || 0, s = 0, v = vecOf(p.id); // a photo does not count as evidence for itself
+    (p.visual_tags || []).forEach(function(t) { s += ((tagW[t] || 0) - own) / total; });
+    (p.colors || []).forEach(function(c) { s += 0.3 * ((colW[c] || 0) - own) / total; });
+    if (mix && v && v.length === mix.length) s += 2 * dot(mix, v);
+    return { p: p, s: opened[p.id] ? s * 0.4 : s };
+  }).sort(function(a, b) { return b.s - a.s; }).slice(0, 24).map(function(x) { return x.p; });
+}
+
 // PURPOSE: why the photo was saved. The AI suggests, a tap confirms.
 function renderPurposeChips(el, current, confirmed, onPick) {
   el.innerHTML = '';
@@ -1003,7 +1306,7 @@ function renderPurposeChips(el, current, confirmed, onPick) {
 function setPurpose(id, name) {
   var p = SEED_POSTS.find(function(x) { return x.id === id; });
   if (!p) return;
-  p.purpose = name; p.purpose_confirmed = true;
+  p.purpose = name; p.purpose_confirmed = true; logInteraction(id, 'keep');
   syncPostsToGitHub().then(function(r) {
     if (!r.ok) alert('Purpose was set here but did not save to GitHub:\n\n' + r.reason);
   });
@@ -1017,13 +1320,18 @@ var activeLens = 'all';
 function renderLensPills() {
   var el = document.getElementById('lensPills');
   el.innerHTML = '';
-  ['all'].concat(PURPOSES).forEach(function(name) {
+  (latelyOn() ? ['all', 'lately'] : ['all']).concat(PURPOSES).forEach(function(name) {
     var b = document.createElement('button');
     b.className = 'lens' + (activeLens === name ? ' active' : '');
-    b.textContent = name === 'all' ? 'All' : name;
+    b.textContent = name === 'all' ? 'All' : name === 'lately' ? 'Lately' : name;
     b.onclick = function() { activeLens = name; renderLensPills(); renderGrid(); };
     el.appendChild(b);
   });
+  var c = document.createElement('button');
+  c.className = 'lens' + (activeColor ? ' active' : ''); c.textContent = activeColor ? 'Color: ' + activeColor : 'Color';
+  c.setAttribute('aria-expanded', colorsOpen);
+  c.onclick = function() { colorsOpen = !colorsOpen; if (!colorsOpen && activeColor) { activeColor = ''; renderGrid(); } renderColorRow(); renderLensPills(); };
+  el.insertBefore(c, el.children[latelyOn() ? 2 : 1]);
 }
 var uploadPurpose = '';
 function renderUploadPurpose() {
@@ -1304,6 +1612,7 @@ function _trashKey(t) { return t.post ? t.post.id : t.deletedAt; }
 
 function syncPostsToGitHub() { return ghSerialize(function() { return _syncPostsRaw(0); }); }
 async function _syncPostsRaw(_attempt) {
+  scheduleVectors();
   try { localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS)); }
   catch(e) { try { localStorage.removeItem('m2_posts_cache'); } catch(e2){} }
   return ghSafeWriteArray('posts.json', function() { return SEED_POSTS; }, function(v) { SEED_POSTS = v; try { localStorage.setItem('m2_posts_cache', JSON.stringify(v)); } catch(e){} }, _postKey);
@@ -1542,64 +1851,78 @@ function detectViewOnly() {
   }
 }
 
+// Same protection as photos and boards: if another device saved since this one
+// loaded, the two versions are merged item by item before writing.
+var CANVAS_BASE = null; // { sha, boards: { boardId: { itemId: json } } }
+function setCanvasBase(sha, data) {
+  var b = {};
+  Object.keys(data).forEach(function(k) { b[k] = ghMapOf((data[k] || {}).items || [], _postKey); });
+  CANVAS_BASE = { sha: sha, boards: b };
+}
+async function fetchCanvas(headers) {
+  var res = await fetch(ghUrl('data/canvas.json'), { headers: headers, cache: 'no-store' });
+  if (res.status === 404) return { sha: null, data: {} };
+  if (!res.ok) throw new Error('Cannot read canvas.json (HTTP ' + res.status + ')');
+  var meta = await res.json(), txt = meta.content;
+  if (!txt || !txt.trim()) {
+    var b = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + meta.sha, { headers: headers, cache: 'no-store' });
+    if (!b.ok) throw new Error('Cannot read canvas.json (blob HTTP ' + b.status + ')');
+    txt = (await b.json()).content;
+  }
+  return { sha: meta.sha, data: JSON.parse(ghDecode(txt)) || {} };
+}
 async function loadCanvasFromGitHub() {
-  var token = getGhToken();
-  var headers = { 'Accept': 'application/vnd.github.v3+json' };
-  if (token) headers['Authorization'] = 'token ' + token;
   try {
-    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/canvas.json', {
-      headers: headers, cache: 'no-store'
-    });
-    if (res.ok) {
-      var meta = await res.json();
-      var bRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + meta.sha, {
-        headers: headers, cache: 'no-store'
-      });
-      var blob = await bRes.json();
-      var decoded = JSON.parse(atob(blob.content.replace(/\s/g, '')));
-      CANVAS_DATA = decoded || {};
-      localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA));
-    } else if (res.status === 404) {
-      CANVAS_DATA = {};
-    }
+    var r = await fetchCanvas(ghHeaders());
+    CANVAS_DATA = r.data; setCanvasBase(r.sha, r.data);
+    try { localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA)); } catch(e) {}
   } catch(e) {
-    var cached = localStorage.getItem('m2_canvas_cache');
-    if (cached) try { CANVAS_DATA = JSON.parse(cached); } catch(e2) {}
+    try { CANVAS_DATA = JSON.parse(localStorage.getItem('m2_canvas_cache') || '{}'); } catch(e2) {}
     console.warn('canvas.json load failed, using cache', e);
   }
+}
+function mergeCanvas(remote) {
+  var out = {};
+  Object.keys(Object.assign({}, remote, CANVAS_DATA)).forEach(function(k) {
+    var local = (CANVAS_DATA[k] || {}).items || [], far = (remote[k] || {}).items || [];
+    out[k] = Object.assign({}, remote[k], CANVAS_DATA[k], { items: ghMerge3(CANVAS_BASE.boards[k] || {}, local, far, _postKey) });
+  });
+  return out;
+}
+function refreshCanvasView() {
+  if (!cvState.boardId || currentBoardMode !== 'canvas' || cvState.dragItem || cvState.resizeItem) return;
+  var editing = document.activeElement && document.activeElement.classList.contains('canvas-text-content') ? document.activeElement.closest('.canvas-item') : null;
+  // Rebuild so text edited elsewhere shows up, but leave the box being typed in alone.
+  document.querySelectorAll('#canvasWorld .canvas-item').forEach(function(el) { if (el !== editing) el.remove(); });
+  renderCanvasItems();
 }
 
 function syncCanvasToGitHub() { return ghSerialize(function() { return _syncCanvasRaw(0); }); }
 async function _syncCanvasRaw(_attempt) {
   _attempt = _attempt || 0;
   if (VIEW_ONLY) return { ok: false, reason: 'View-only mode' };
-  localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA));
+  try { localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA)); } catch(e) {}
   var token = getGhToken();
   if (!token) return { ok: false, reason: 'No GitHub token' };
+  if (!CANVAS_BASE) return { ok: false, reason: 'The canvas never loaded from GitHub on this device, so saving is blocked to protect it. Reload and try again.' };
   try {
-    var getRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/canvas.json', {
-      headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
-      cache: 'no-store'
-    });
-    var sha = null;
-    if (getRes.ok) { var meta = await getRes.json(); sha = meta.sha; }
-    else if (getRes.status !== 404) throw new Error('Cannot read canvas.json (HTTP ' + getRes.status + ')');
-    var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(CANVAS_DATA))));
-    var payload = { message: 'Update canvas.json', content: b64 };
-    if (sha) payload.sha = sha;
-    var putRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/canvas.json', {
-      method: 'PUT',
-      headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    var cur = await fetchCanvas(ghHeaders());
+    if (cur.sha !== CANVAS_BASE.sha) {
+      CANVAS_DATA = mergeCanvas(cur.data);
+      setCanvasBase(cur.sha, cur.data);
+      refreshCanvasView();
+    }
+    var sent = JSON.stringify(CANVAS_DATA);
+    var payload = { message: 'Update canvas.json', content: btoa(unescape(encodeURIComponent(sent))) };
+    if (cur.sha) payload.sha = cur.sha;
+    var putRes = await fetch(ghUrl('data/canvas.json'), { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (!putRes.ok) {
-      if (putRes.status === 409 && _attempt < 3) {
-        await lbDelay(ghBackoff(_attempt));
-        return _syncCanvasRaw(_attempt + 1);
-      }
+      if (putRes.status === 409 && _attempt < 3) { await lbDelay(ghBackoff(_attempt)); return _syncCanvasRaw(_attempt + 1); }
       var err = await putRes.json().catch(function(){ return {}; });
       throw new Error('GitHub rejected canvas.json (HTTP ' + putRes.status + '): ' + (err.message || 'unknown'));
     }
+    var done = await putRes.json();
+    setCanvasBase(done.content && done.content.sha, JSON.parse(sent));
     return { ok: true };
   } catch(e) {
     console.error('canvas.json sync failed', e);
@@ -1614,7 +1937,8 @@ function getCanvasForBoard(boardId) {
 
 function saveCanvasForBoard(boardId) {
   return syncCanvasToGitHub().then(function(r) {
-    if (!r.ok) console.warn('Canvas not permanently synced:', r.reason);
+    document.getElementById('canvasZoomIndicator').title = r.ok ? '' : r.reason;
+    if (!r.ok) document.getElementById('canvasZoomIndicator').textContent = 'Not saved: ' + r.reason;
     return r;
   });
 }
@@ -1732,7 +2056,7 @@ function buildCanvasItemEl(item) {
   bwdBtn.onclick = function(e) { e.stopPropagation(); cvSendBackward(item.id); };
   var delBtn = document.createElement('button');
   delBtn.textContent = 'Remove';
-  delBtn.style.color = '#c00';
+  delBtn.style.background = 'var(--no)';
   delBtn.onclick = function(e) { e.stopPropagation(); cvRemoveItem(item.id); };
   tb.appendChild(lockBtn); tb.appendChild(dupBtn); tb.appendChild(fwdBtn);
   tb.appendChild(bwdBtn); tb.appendChild(delBtn);
@@ -2063,7 +2387,7 @@ function buildCanvasTray() {
   posts.forEach(function(post) {
     var img = document.createElement('img');
     img.className = 'tray-img';
-    img.src = bustUrl(post);
+    useThumb(img, post);
     img.alt = '';
     img.draggable = false;
     img.title = 'Drag onto canvas';
@@ -2244,7 +2568,7 @@ function renderDeleted() {
     row.style.cssText = 'display:flex;gap:6px;';
     var restoreBtn = document.createElement('button');
     restoreBtn.textContent = 'Restore';
-    restoreBtn.style.cssText = 'flex:1;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;background:var(--ink);color:#fff;border:none;padding:6px 0;cursor:pointer;font-family:var(--f);';
+    restoreBtn.style.cssText = 'flex:1;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;background:var(--ok);color:var(--ink);border:1px solid var(--ok-b);padding:6px 0;cursor:pointer;font-family:var(--f);';
     restoreBtn.onclick = function() {
       restoreBtn.disabled = true;
       restoreFromTrash(t.post.id).then(function(r) {
@@ -2255,7 +2579,7 @@ function renderDeleted() {
     };
     var killBtn = document.createElement('button');
     killBtn.textContent = 'Delete';
-    killBtn.style.cssText = 'flex:1;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;background:#fff;color:#c00;border:1px solid #fdd;padding:6px 0;cursor:pointer;font-family:var(--f);';
+    killBtn.style.cssText = 'flex:1;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;background:var(--no);border:1px solid var(--no-b);color:var(--ink);padding:6px 0;cursor:pointer;font-family:var(--f);';
     killBtn.onclick = function() {
       if (!confirm('Permanently delete this photo now? This cannot be undone.')) return;
       killBtn.disabled = true;
@@ -2302,13 +2626,12 @@ document.getElementById('searchInput').addEventListener('input', function(e) {
 });
 
 function match(p, term) {
-  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.hashtags || []).concat(p.visual_tags || []).join(' ').toLowerCase();
+  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).join(' ').toLowerCase();
   return term.split(/\s+/).every(function(t) { return hay.indexOf(t) >= 0; });
 }
 function getFiltered() {
   return getAllPosts().filter(function(p) {
-    if (activeUser !== 'all' && p.username !== activeUser) return false;
-    if (activeLens !== 'all' && p.purpose !== activeLens) return false;
+    if (!passesFilters(p)) return false;
     return !activeSearch || match(p, activeSearch);
   });
 }
@@ -2319,7 +2642,7 @@ function logInteraction(id, type) {
   var log = getLog();
   log[id] = log[id] || {};
   log[id][type] = Date.now();
-  log[id].score = (log[id].score || 0) + (type === 'open' ? 1 : type === 'board' ? 3 : type === 'upload' ? 5 : 0);
+  log[id].score = (log[id].score || 0) + (type === 'open' ? 1 : type === 'board' ? 3 : type === 'upload' ? 5 : type === 'keep' ? 2 : 0);
   localStorage.setItem('m2_log', JSON.stringify(log));
 }
 var _sessionOrder = null; // stable shuffle cache for this session
@@ -2363,8 +2686,13 @@ function renderGrid() {
   } else if (filtered.length === 0) {
     empty.textContent = 'No results';
   }
-  var ordered = (activeUser === 'all' && !activeSearch && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
+  if (activeLens === 'lately' && !activeSearch) {
+    if (SEED_POSTS.length < LATELY_MIN) { filtered = []; empty.classList.add('show'); empty.textContent = 'Lately needs at least ' + LATELY_MIN + ' photos before it can suggest anything.'; }
+    else filtered = latelyPosts(filtered);
+  }
+  var ordered = activeLens === 'lately' && !activeSearch ? filtered : (activeUser === 'all' && !activeSearch && !activeColor && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
   ordered.forEach(function(p) { grid.appendChild(makeCard(p, function() { openLb(p.id); })); });
+  renderMore(filtered);
 
   // If a board is open, refresh it too so crops show there
   if (currentBoardId && document.getElementById('boardDetail').style.display !== 'none') {
@@ -2383,7 +2711,7 @@ function renderGrid() {
   }
 }
 
-function bustUrl(post) { if (LOCAL_IMG[post.id]) return LOCAL_IMG[post.id]; return post.image ? post.image + '?v=' + post.id : ''; }
+function bustUrl(post) { if (LOCAL_IMG[post.id]) return LOCAL_IMG[post.id]; return post.image ? post.image + '?v=' + (post.rev || post.id) : ''; }
 function makeCard(post, onClick) {
   var card = document.createElement('div');
   card.className = 'card';
@@ -2391,7 +2719,7 @@ function makeCard(post, onClick) {
   img.loading = 'lazy';
   img.decoding = 'async';
   img.alt = post.description || '';
-  img.src = getCrop(post.id) || bustUrl(post);
+  useThumb(img, post);
   // Fade each image in on load instead of letting it pop — the pop across a
   // whole grid of lazy images read as the page "flashing" on open.
   if (img.complete && img.naturalWidth) img.classList.add('ld');
@@ -2489,7 +2817,7 @@ function openLb(id) {
     setSection.style.display = '';
     members.forEach(function(mid) {
       var mp = getAllPosts().find(function(p) { return p.id === mid; });
-      if (mp) setStrip.appendChild(makeThumb(bustUrl(mp), function() { openLb(mid); }));
+      if (mp) setStrip.appendChild(makeThumb(thumbUrl(mp), function() { openLb(mid); }));
     });
   } else { setSection.style.display = 'none'; }
 
@@ -2500,7 +2828,7 @@ function openLb(id) {
   if (byUser.length && post.username !== 'unknown') {
     userSection.style.display = '';
     document.getElementById('lbUserLabel').textContent = 'More from @' + post.username;
-    byUser.slice(0, 10).forEach(function(p) { userStrip.appendChild(makeThumb(bustUrl(p), function() { openLb(p.id); })); });
+    byUser.slice(0, 10).forEach(function(p) { userStrip.appendChild(makeThumb(thumbUrl(p), function() { openLb(p.id); })); });
     var sa = document.getElementById('lbSeeAll');
     sa.textContent = 'View all ' + byUser.length + ' from @' + post.username + ' →';
     sa.onclick = function() { closeLb(); setUser(post.username); };
@@ -2538,7 +2866,7 @@ function openLb(id) {
     if (!related.length) related = allOther.slice(0, 12);
   }
   relatedSection.style.display = '';
-  related.slice(0, 12).forEach(function(p) { relatedStrip.appendChild(makeThumb(bustUrl(p), function() { openLb(p.id); })); });
+  related.slice(0, 12).forEach(function(p) { relatedStrip.appendChild(makeThumb(thumbUrl(p), function() { openLb(p.id); })); });
 
   // "Remove from board" only appears when this photo was opened while a board
   // is genuinely on screen AND the photo is actually in that board. Checks all
@@ -2575,7 +2903,7 @@ function renderBoards() {
   var grid = document.getElementById('boardsGrid');
   grid.innerHTML = '';
   if (!boards.length) {
-    grid.innerHTML = '<div style="padding:40px;color:#999;font-size:12px;letter-spacing:0.06em;grid-column:1/-1">No boards yet. Create one to start curating.</div>';
+    grid.innerHTML = '<div style="padding:40px;color:var(--muted);font-size:12px;letter-spacing:0.06em;grid-column:1/-1">No boards yet. Create one to start curating.</div>';
     return;
   }
   boards.forEach(function(board) {
@@ -2583,7 +2911,7 @@ function renderBoards() {
     card.className = 'board-card';
     card.onclick = function() { openBoard(board.id); };
     var posts = getAllPosts().filter(function(p) { return (board.postIds || []).indexOf(p.id) >= 0; });
-    var imgs = posts.slice(0, 4).map(function(p) { return p.image; }).filter(Boolean);
+    var imgs = posts.slice(0, 4).map(function(p) { return thumbUrl(p); }).filter(Boolean);
     if (imgs.length) {
       var cover = document.createElement('div');
       cover.className = 'board-cover';
@@ -2729,7 +3057,7 @@ function renderBoardPickList() {
   var boards = getBoards();
   list.innerHTML = '';
   if (!boards.length) {
-    list.innerHTML = '<div style="padding:16px 0;color:#999;font-size:12px;">No boards yet.</div>';
+    list.innerHTML = '<div style="padding:16px 0;color:var(--muted);font-size:12px;">No boards yet.</div>';
     return;
   }
   // Suggested boards for this photo, rendered as tappable chips up top.
@@ -2739,7 +3067,7 @@ function renderBoardPickList() {
       var wrap = document.createElement('div');
       wrap.style.cssText = 'margin-bottom:12px;';
       var lbl = document.createElement('div');
-      lbl.style.cssText = 'font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#bbb;margin-bottom:6px;';
+      lbl.style.cssText = 'font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;';
       lbl.textContent = 'Suggested';
       wrap.appendChild(lbl);
       var row = document.createElement('div');
@@ -2748,7 +3076,7 @@ function renderBoardPickList() {
         var chip = document.createElement('button');
         var on = !!pickerCtx.selected[b.id];
         chip.textContent = b.name;
-        chip.style.cssText = 'font-size:11px;font-family:var(--f);padding:6px 12px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--ink)' : 'var(--faint)') + ';background:' + (on ? 'var(--ink)' : '#fff') + ';color:' + (on ? '#fff' : 'var(--ink)') + ';';
+        chip.style.cssText = 'font-size:11px;font-family:var(--f);padding:6px 12px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--ink)' : 'var(--faint)') + ';background:' + (on ? 'var(--ink)' : 'var(--bg)') + ';color:' + (on ? '#fff' : 'var(--ink)') + ';';
         chip.onclick = function() {
           if (!pickerCtx) return;
           if (pickerCtx.selected[b.id]) delete pickerCtx.selected[b.id];
@@ -3275,12 +3603,13 @@ async function scrapePostInfo(file, b64) {
   var prompt = `You are cataloguing one image for a private visual archive. It may be a camera photo, an artwork, a web image or a screenshot. Never assume it came from social media.
 
 Return ONLY a raw JSON object:
-{"username": null, "caption": null, "date": null, "hashtags": [], "visual_tags": [], "purpose": "", "description": "", "image_text": ""}
+{"username": null, "caption": null, "date": null, "hashtags": [], "visual_tags": [], "purpose": "", "description": "", "image_text": "", "linked": []}
 
 - username, caption, date, hashtags: fill these ONLY if a social media post's interface is visible in the image. Otherwise null or [].
 - visual_tags: 8 to 14 specific lowercase tags for what is visible: subject, clothing, objects, setting, dominant colors, mood, medium, composition. Use singular nouns and no near-duplicates.
 - purpose: exactly one of "Inspiration" (art, fashion, design or visual reference), "Life" (personal everyday photo), "My Work" (only if clearly the owner's own work in progress), "Reference" (information to remember: flyer, receipt, menu, text).
 - description: one plain sentence describing the image.
+- linked: 8 to 12 single lowercase words one association away from what is shown, not repeats of the tags (red suggests fire, blood, rose).
 - image_text: readable words in the image, up to 300 characters, excluding app interface text. Empty string if none.
 ` + (known.length ? 'Reuse these existing tags whenever they fit before inventing new ones: ' + known.join(', ') : '');
 
@@ -3393,6 +3722,7 @@ function openSettings() {
   document.getElementById('ghTokenInput').value = '';
   document.getElementById('geminiInput').value = '';
   updateCredentialStatus();
+  updateLatelyBtn();
   document.getElementById('settingsModal').classList.add('open');
 }
 function saveSettings() {
@@ -3517,12 +3847,13 @@ async function saveUpload() {
       continue;
     }
     LOCAL_IMG[id] = URL.createObjectURL(f);
+    var extra = await photoExtras(f), thumb = await putThumb(id, extra.thumb);
     newPosts.push({
       id: id, username: username, caption: info.caption || '', hashtags: info.hashtags || [],
       post_date: info.date || '', post_key: username + '_' + id,
       visual_tags: normTags(extraTags.concat(info.visual_tags || [])),
       purpose: chosen || info.purpose || '', purpose_confirmed: !!chosen,
-      description: info.description || '', image_text: info.image_text || '',
+      description: info.description || '', image_text: info.image_text || '', linked: normTags(info.linked), colors: extra.colors, thumb: thumb,
       added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
       set_members: [], notes: note, fingerprint: fm.hash || '',
       image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + id + '.' + ext
@@ -3670,9 +4001,9 @@ function handleFiles(files) {
         var dateStr = info.date || '';
         var hashStr = (info.hashtags || []).slice(0, 5).join(' ');
         meta.innerHTML = '<div class="scraped-card-header"><span class="scraped-card-user">' + escHtml(uname) + '</span>' +
-          (dateStr ? '<span style="font-size:9px;color:#bbb;margin-left:8px;letter-spacing:0.08em;">' + escHtml(dateStr) + '</span>' : '') + '</div>' +
+          (dateStr ? '<span style="font-size:9px;color:var(--muted);margin-left:8px;letter-spacing:0.08em;">' + escHtml(dateStr) + '</span>' : '') + '</div>' +
           '<div class="scraped-card-caption">' + escHtml(info.caption || info.description || '') + '</div>' +
-          (hashStr ? '<div style="font-size:9px;color:#aaa;margin-top:3px;">' + escHtml(hashStr) + '</div>' : '');
+          (hashStr ? '<div style="font-size:9px;color:var(--muted);margin-top:3px;">' + escHtml(hashStr) + '</div>' : '');
         if (info.visual_tags && info.visual_tags.length) {
           var tagDiv = document.createElement('div');
           tagDiv.className = 'scraped-card-tags';
@@ -3734,12 +4065,12 @@ function removeFromBoardLb() {
 // photo no longer leaves an orphaned file behind (the 553-vs-514 gap). Failure
 // here is non-fatal — an orphan file is invisible in the app and was the old
 // status quo anyway — so it's logged, never alerted. Retries once on 409.
-function deleteImageFileFromGitHub(post) { return ghSerialize(function() { return _deleteImageFileRaw(post, 0); }); }
+function deleteImageFileFromGitHub(post) { return ghSerialize(function() { return _deleteImageFileRaw(post, 0).then(function() { return post && post.thumb ? _deleteImageFileRaw({ id: post.id, image: post.thumb }, 0) : null; }); }); }
 function _deleteImageFileRaw(post, _attempt) {
   _attempt = _attempt || 0;
   var token = getGhToken();
   if (!token || !post || !post.image) return Promise.resolve();
-  var m = post.image.match(/\/(images\/[^\/?#]+)/);
+  var m = post.image.match(/\/((?:images|thumbs)\/[^\/?#]+)/);
   if (!m) return Promise.resolve();
   var path = m[1];
   return fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/' + path, {
@@ -3922,6 +4253,7 @@ function showRecropModal(item, postId, imgUrl) {
       }
       pushRecrop(false).then(function() {
         setBtnStatus('Saved permanently ✓', 2000);
+        return afterRecrop(postId, dataUrl);
       }).catch(function(e) {
         console.error('recrop push failed', e);
         setBtnStatus('Recrop');
@@ -4092,6 +4424,7 @@ function bulkRetag() {
           if (info.visual_tags && info.visual_tags.length) p.visual_tags = info.visual_tags;
           if (!p.purpose) p.purpose = info.purpose || '';
           if (!p.description) p.description = info.description || '';
+          if (!(p.linked || []).length) p.linked = normTags(info.linked);
           if (!p.image_text) p.image_text = info.image_text || '';
         }
         done++;
@@ -4510,15 +4843,15 @@ async function startCensorAudit() {
     loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
     initCanvasViewport();
     detectViewOnly();
-    if (VIEW_ONLY) document.getElementById('noteBtn').style.display = 'none'; else loadNotes();
+    if (VIEW_ONLY) document.getElementById('noteBtn').style.display = 'none'; else { loadNotes(); loadVectors(); }
   }
   if (!unlocked) {
     var overlay = document.createElement('div');
     overlay.id = 'lockOverlay';
-    overlay.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:Helvetica Neue,Helvetica,Arial,sans-serif;';
+    overlay.style.cssText = 'position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:Helvetica Neue,Helvetica,Arial,sans-serif;';
     overlay.innerHTML = '<div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:8px;">Moody</div>' +
-      '<input id="pwInput" type="password" placeholder="password" style="border:none;border-bottom:1px solid #e8e8e8;font-size:13px;padding:6px 0;outline:none;text-align:center;width:180px;font-family:inherit;" autofocus>' +
-      '<div id="pwError" style="font-size:11px;color:#999;min-height:16px;font-style:italic;"></div>';
+      '<input id="pwInput" type="password" placeholder="password" style="border:none;border-bottom:1px solid var(--faint);font-size:13px;padding:6px 0;outline:none;text-align:center;width:180px;font-family:inherit;" autofocus>' +
+      '<div id="pwError" style="font-size:11px;color:var(--muted);min-height:16px;font-style:italic;"></div>';
     document.body.appendChild(overlay);
     function tryUnlock() {
       if (document.getElementById('pwInput').value === 'lookbook') {
@@ -4629,7 +4962,7 @@ function renderDupePairs() {
     return SEED_POSTS.some(function(p) { return p.id === pr.a; }) && SEED_POSTS.some(function(p) { return p.id === pr.b; });
   });
   if (!live.length) {
-    list.innerHTML = '<div style="padding:20px 0;color:#999;font-size:12px;font-style:italic;">All pairs handled.</div>';
+    list.innerHTML = '<div style="padding:20px 0;color:var(--muted);font-size:12px;font-style:italic;">All pairs handled.</div>';
     return;
   }
   live.slice(0, 30).forEach(function(pr) {
@@ -4648,7 +4981,7 @@ function renderDupePairs() {
     [['Keep left', pr.a, pr.b], ['Keep right', pr.b, pr.a]].forEach(function(cfg) {
       var btn = document.createElement('button');
       btn.textContent = cfg[0];
-      btn.style.cssText = 'flex:1;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;background:var(--ink);color:#fff;border:none;padding:8px 0;cursor:pointer;font-family:var(--f);';
+      btn.style.cssText = 'flex:1;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;background:var(--ink);color:var(--bg);border:none;padding:8px 0;cursor:pointer;font-family:var(--f);';
       btn.onclick = function() {
         row.style.opacity = '0.4';
         mergeDupePosts(cfg[1], cfg[2]).then(function(r) {
@@ -4661,7 +4994,7 @@ function renderDupePairs() {
     });
     var skip = document.createElement('button');
     skip.textContent = 'Not a dupe';
-    skip.style.cssText = 'flex:1;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;background:#fff;color:var(--muted);border:1px solid var(--faint);padding:8px 0;cursor:pointer;font-family:var(--f);';
+    skip.style.cssText = 'flex:1;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;background:var(--bg);color:var(--muted);border:1px solid var(--faint);padding:8px 0;cursor:pointer;font-family:var(--f);';
     skip.onclick = function() {
       var ig = _getDupeIgnores();
       var key = pr.a < pr.b ? pr.a + '|' + pr.b : pr.b + '|' + pr.a;
