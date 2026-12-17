@@ -1096,54 +1096,56 @@ document.addEventListener('error', function(e) {
   });
 }, true);
 
-// SHARE INBOX: the iPhone Shortcut drops images in inbox/. They are tagged, saved and
-// queued for Sort here, and leave the inbox only once they are safely saved.
-var _inboxBusy = false, _inboxAt = 0;
+// SHARE INBOX: the iPhone Shortcut drops images in inbox/ and a job in the moody-data repo
+// tags and files them (tools/import_inbox.py there), so Moody never has to stay open.
+// Here we only say what is on its way and pick up new photos while the app is on screen.
+var _inboxBusy = false, _inboxAt = 0, _inboxTimer = null, _inboxSince = 0;
 function toast(text, ms) {
   var t = document.getElementById('toast');
   t.textContent = text; t.style.display = text ? 'block' : 'none';
   clearTimeout(t._t); if (ms) t._t = setTimeout(function() { t.style.display = 'none'; }, ms);
 }
-async function importInbox() {
+// Merges photos saved elsewhere into this session. Unsaved edits made here stay.
+function pullPosts() {
+  return ghSerialize(async function() {
+    var r = await fetch(ghUrl('data/posts.json'), { headers: ghHeaders(), cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var meta = await r.json(), base = GH_BASE['posts.json'];
+    if (!base || meta.sha === base.sha) return 0;
+    var txt = meta.content && meta.content.trim() ? meta.content : null;
+    if (!txt) {
+      var b = await fetch(REPO_API + '/git/blobs/' + meta.sha, { headers: ghHeaders(), cache: 'no-store' });
+      if (!b.ok) throw new Error('blob HTTP ' + b.status);
+      txt = (await b.json()).content;
+    }
+    var remote = JSON.parse(ghDecode(txt)), had = {};
+    if (!Array.isArray(remote)) throw new Error('posts.json is not a list');
+    SEED_POSTS.forEach(function(p) { had[p.id] = true; });
+    SEED_POSTS = ghMerge3(base.map, SEED_POSTS, remote, _postKey);
+    ghSetBase('posts.json', meta.sha, remote, _postKey);
+    try { localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS)); } catch(e) {}
+    buildPills(); renderGrid(); scheduleVectors();
+    return SEED_POSTS.filter(function(p) { return !had[p.id]; }).length;
+  });
+}
+async function checkInbox() {
+  clearTimeout(_inboxTimer);
   if (!STORE_OK || _inboxBusy || VIEW_ONLY || !GH_BASE['posts.json']) return;
   _inboxBusy = true; _inboxAt = Date.now();
   try {
     var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
-    if (!l.ok) return; // no inbox yet
-    var items = (await l.json()).filter(function(f) { return f.type === 'file' && /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name); }).slice(0, 20);
-    if (!items.length) return;
-    toast('Adding ' + items.length + ' shared…');
-    var seen = {}, files = [], infos = [], metas = [], from = [], done = [], bad = 0;
-    getAllPosts().forEach(function(p) { if (p.fingerprint) seen[p.fingerprint] = true; });
-    for (var i = 0; i < items.length; i++) {
-      try {
-        var r = await fetch(ghUrl('inbox/' + encodeURIComponent(items[i].name)), { headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store' });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        var ext = items[i].name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
-        var f = new File([await r.arrayBuffer()], items[i].name, { type: 'image/' + ext }), m = await readFileMeta(f);
-        if (seen[m.hash]) { done.push(items[i]); continue; }
-        var clean = await cleanImage(f);
-        m.source = m.source === 'camera' ? 'camera' : 'shared';
-        infos.push((getGeminiKey() ? await scrapePostInfo({ type: 'image/jpeg' }, await fileToB64(clean)) : null) || {});
-        seen[m.hash] = true; files.push(f); metas.push(m); from.push(items[i]);
-      } catch(e) { bad++; console.warn('inbox item left in place', items[i].name, e); }
-    }
-    var res = { saved: [], ok: true };
-    if (files.length) {
-      res = await saveBatch(files, infos, metas, {}, function() {});
-      if (res.ok) res.saved.forEach(function(k) { done.push(from[k]); });
-      bad += files.length - res.saved.length;
-    }
-    for (var d = 0; d < done.length; d++) {
-      await fetch(ghUrl('inbox/' + encodeURIComponent(done[d].name)), { method: 'DELETE', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Imported from inbox', sha: done[d].sha }) });
-    }
-    if (!res.ok) toast('Shared photos could not be saved yet. They are still in the inbox.', 8000);
-    else toast((res.saved.length ? res.saved.length + ' shared ' + (res.saved.length === 1 ? 'photo' : 'photos') + ' added. Find ' + (res.saved.length === 1 ? 'it' : 'them') + ' in Sort.' : bad ? '' : 'Already in Moody.') + (bad ? ' ' + bad + ' could not be opened and stayed in the inbox.' : ''), 7000);
-  } catch(e) { console.warn('inbox check failed', e); toast(''); }
+    var n = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name); }).length : 0;
+    var added = await pullPosts();
+    if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
+    else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
+    _inboxSince = n ? _inboxSince || Date.now() : 0;
+    // Look again while some are waiting, for up to 15 minutes.
+    if (n && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
+  } catch(e) { console.warn('inbox check failed', e); }
   finally { _inboxBusy = false; }
 }
 document.addEventListener('visibilitychange', function() {
-  if (document.visibilityState === 'visible' && Date.now() - _inboxAt > 20000) importInbox();
+  if (document.visibilityState === 'visible' && Date.now() - _inboxAt > 20000) checkInbox();
 });
 
 // PREVIEWS: a 480px copy for grids. Anything without one falls back to the full image.
@@ -4985,7 +4987,7 @@ async function startCensorAudit() {
       var postsDone = loadAllPosts();
       postsDone.then(function() {
         if (postsSig() !== sigBefore || !SEED_POSTS.length) { buildPills(); renderGrid(); }
-        importInbox();
+        checkInbox();
       });
       loadAllBoards().then(function() {
         if (document.getElementById('boardsPage').style.display !== 'none') renderBoards();
