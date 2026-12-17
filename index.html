@@ -632,7 +632,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
   <div style="position:absolute; top:12px; left:0; right:0; display:flex; justify-content:center; gap:8px; align-items:center;">
     <button id="sortFilterUnsorted" class="sort-filter-pill" onclick="setSortFilter('unsorted')">Unsorted</button>
     <button id="sortFilterAll" class="sort-filter-pill" onclick="setSortFilter('all')">All</button>
-    <button onclick="reshuffleSort()" style="background:none;border:none;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--f);padding:6px 8px;" title="Rebuild and reshuffle the queue">Reshuffle</button>
+    <button id="sortFilterOld" class="sort-filter-pill" style="display:none" onclick="setSortFilter('old')">Old</button>
+    <button id="sortReshuffle" onclick="reshuffleSort()" style="background:none;border:none;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--f);padding:6px 8px;" title="Rebuild and reshuffle the queue">Reshuffle</button>
   </div>
   <div id="sortCard" style="position:relative; width:min(380px,90vw); touch-action:none;">
     <div id="sortImgWrap" style="position:relative; width:100%; border-radius:0; overflow:hidden; background:var(--place);">
@@ -645,13 +646,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
   </div>
   <div class="lens-row" id="sortPurpose" style="justify-content:center;margin-top:6px;padding:0 12px;"></div>
   <div style="display:flex; gap:32px; margin-top:18px; align-items:center;">
-    <button onclick="sortSkip()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--skip-b);background:var(--skip);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Skip">✕</button>
-    <button onclick="sortDelete()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--no-b);background:var(--no);font-size:16px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Delete">🗑</button>
-    <button onclick="sortSave()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--ok-b);background:var(--ok);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Add to board">+</button>
+    <button id="sortBtnSkip" onclick="sortSkip()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--skip-b);background:var(--skip);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Skip">✕</button>
+    <button id="sortBtnDelete" onclick="sortDelete()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--no-b);background:var(--no);font-size:16px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Delete">🗑</button>
+    <button id="sortBtnUndo" onclick="oldUndo()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--faint);background:var(--bg);font-size:18px;cursor:pointer;color:var(--ink);display:none;align-items:center;justify-content:center;" title="Undo" aria-label="Undo">↺</button>
+    <button id="sortBtnSave" onclick="sortSave()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--ok-b);background:var(--ok);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Add to board">+</button>
   </div>
   <div style="margin-top:14px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);">
     <span id="sortProgress"></span>
   </div>
+  <div id="sortOldStatus" style="display:none;margin-top:8px;padding:0 20px;min-height:16px;text-align:center;font-size:12px;color:var(--muted);"></div>
   <div id="sortDoneMsg" style="display:none;padding:60px 20px;text-align:center;color:var(--muted);font-size:13px;">All caught up. Nothing left to sort.</div>
   <button onclick="showExplore()" style="position:absolute;top:14px;left:16px;background:none;border:none;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--f);padding:4px 0;">← Back</button>
 </div>
@@ -1011,6 +1014,7 @@ function infoLine(p) {
   if (p.taken_at) a.push('Taken ' + fmtWhen(p.taken_at));
   else if (p.post_date) a.push(p.post_date);
   if (p.added_at) a.push('Added ' + fmtWhen(p.added_at));
+  if (p.old_boards && p.old_boards.length) a.push('Was in ' + p.old_boards.join(', '));
   return a.join(' · ');
 }
 
@@ -1036,7 +1040,7 @@ async function shareKeyWithWorker() {
 }
 async function forgetDevice() {
   try { await caches.delete('moody-key'); await caches.delete('moody-img'); } catch(e) {}
-  ['posts', 'boards', 'trash', 'canvas', 'notes'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
+  ['posts', 'boards', 'trash', 'canvas', 'notes', 'old_review'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
   location.reload();
 }
 async function prepareStore() {
@@ -2759,7 +2763,7 @@ document.getElementById('searchInput').addEventListener('input', function(e) {
 });
 
 function match(p, term) {
-  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).join(' ').toLowerCase();
+  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).concat(p.old_boards || []).join(' ').toLowerCase();
   return term.split(/\s+/).every(function(t) { return hay.indexOf(t) >= 0; });
 }
 function getFiltered() {
@@ -3980,7 +3984,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
     LOCAL_IMG[id] = URL.createObjectURL(f);
     var extra = await photoExtras(f), thumb = await putThumb(id, extra.thumb);
     saved.push(i);
-    newPosts.push({
+    newPosts.push(Object.assign({
       id: id, username: username, caption: info.caption || '', hashtags: info.hashtags || [],
       post_date: info.date || '', post_key: username + '_' + id,
       visual_tags: normTags((opt.tags || []).concat(info.visual_tags || [])),
@@ -3989,7 +3993,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
       added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
       set_members: [], notes: opt.note || '', fingerprint: fm.hash || '',
       image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + id + '.' + ext
-    });
+    }, fm.extra || {}));
   }
 
   SEED_POSTS = SEED_POSTS.concat(newPosts);
@@ -4598,11 +4602,14 @@ var sortQueue = [];
 var sortIndex = 0;
 
 // Sort filter: 'unsorted' (default) = only photos not yet in any board; 'all' = everything.
-function getSortFilter() { return localStorage.getItem('m2_sort_filter') || 'unsorted'; }
+function getSortFilter() {
+  var f = localStorage.getItem('m2_sort_filter') || 'unsorted';
+  return f === 'old' && !oldLeft() ? 'unsorted' : f; // the Old tab only exists while old photos are left
+}
 function setSortFilter(f) {
-  if (f === getSortFilter()) return;
+  if (f === (oldMode ? 'old' : getSortFilter())) return;
   localStorage.setItem('m2_sort_filter', f);
-  localStorage.removeItem('m2_sort_state'); // filter change = fresh queue
+  if (f !== 'old' && !oldMode) localStorage.removeItem('m2_sort_state'); // filter change = fresh queue
   initSort();
 }
 function reshuffleSort() {
@@ -4610,6 +4617,7 @@ function reshuffleSort() {
   initSort();
 }
 function saveSortState() {
+  if (oldMode) return; // old photos keep their place through their saved answers
   try {
     localStorage.setItem('m2_sort_state', JSON.stringify({
       filter: getSortFilter(),
@@ -4637,6 +4645,9 @@ function buildSortQueue() {
   return shuffle(unsorted).concat(shuffle(light)).concat(shuffle(heavy));
 }
 function initSort() {
+  oldMode = getSortFilter() === 'old';
+  oldChrome();
+  if (oldMode) { initSortSwipe(); openOldQueue(); return; }
   // Resume exactly where the last session left off — same queue order, same
   // position — as long as the filter matches. Posts deleted since are dropped.
   var resumed = false;
@@ -4679,7 +4690,9 @@ function initSort() {
   initSortSwipe();
 }
 function updateSortFilterPills() {
-  var f = getSortFilter();
+  var f = oldMode ? 'old' : getSortFilter();
+  document.getElementById('sortFilterOld').style.display = oldLeft() ? '' : 'none';
+  document.getElementById('sortFilterOld').classList.toggle('active', f === 'old');
   document.getElementById('sortFilterUnsorted').classList.toggle('active', f === 'unsorted');
   document.getElementById('sortFilterAll').classList.toggle('active', f === 'all');
 }
@@ -4689,15 +4702,16 @@ function preloadSortImages() {
   // Warm the next few images so advancing feels instant.
   for (var i = sortIndex + 1; i <= sortIndex + 3 && i < sortQueue.length; i++) {
     var p = sortQueue[i];
-    if (!p || !p.image || _sortPreloaded[p.id]) continue;
+    if (!p || !p.image || _sortPreloaded[p.id]) continue; // old ids are below 2000, so they never clash
     var im = new Image();
-    im.src = bustUrl(p);
+    im.src = oldMode ? oldImg(p) : bustUrl(p);
     _sortPreloaded[p.id] = true;
   }
 }
 function showSortCard() {
   var done = document.getElementById('sortDoneMsg');
   var card = document.getElementById('sortCard');
+  done.textContent = oldMode ? 'That was the last old photo.' : 'All caught up. Nothing left to sort.';
   if (sortIndex >= sortQueue.length) {
     card.style.display = 'none';
     done.style.display = 'block';
@@ -4711,6 +4725,7 @@ function showSortCard() {
   card.style.transform = 'none';
   card.style.opacity = '1';
   var post = sortQueue[sortIndex];
+  if (oldMode) { showOldCard(post); return; }
   document.getElementById('sortImg').src = bustUrl(post);
   document.getElementById('sortUser').textContent = post.username === 'unknown' ? '' : '@' + post.username;
   document.getElementById('sortCaption').textContent = post.caption || post.description || '';
@@ -4732,9 +4747,10 @@ function sortAnimateAndAdvance(dir, cb) {
   }, 150);
 }
 
-function sortSkip() { sortAnimateAndAdvance(-1, null); }
+function sortSkip() { if (oldMode) return oldDecide(false); sortAnimateAndAdvance(-1, null); }
 
 function sortSave() {
+  if (oldMode) return oldDecide(true);
   var post = sortQueue[sortIndex];
   if (!post) return;
   // Snap the card back to neutral while the picker is open (a swipe may have
@@ -4755,6 +4771,7 @@ function sortSave() {
 }
 
 function sortDelete() {
+  if (oldMode) return oldDecide(false);
   var post = sortQueue[sortIndex];
   if (!post) return;
   var postId = post.id;
@@ -4766,6 +4783,215 @@ function sortDelete() {
   trashPost(postId).then(function(r) {
     if (!r.ok) alert('This photo was moved to Recently Deleted here, but the change did not sync permanently:\n\n' + r.reason);
   });
+}
+
+// ── OLD PHOTOS (2026-12-17): swipe the collection archived on 2026-12-16 ─────
+// Right adds a photo back, left leaves it out. Answers live in data/old_review.json.
+// Yes photos are copied from the archive into private storage with their old tags, notes
+// and board names while Moody is open. The archive itself is only ever read.
+// Once every photo has an answer, the tab is gone.
+var OLD_TOTAL = 711;
+var OLD_SRC = 'https://raw.githubusercontent.com/christiansolar2000-dot/lookbook/4c5fbaecfbfe54d6e65467e295635ab721d5dd94/';
+var OLD_REVIEW = [];      // { id, keep: true | false | null (undone), at, to: new photo id once copied }
+var oldReady = false, oldMode = false, OLD_POSTS = null, _oldLoad = null, _oldUndo = [], _oldMoving = false;
+var _oldSaveTimer = null, _oldCopying = false, _oldProblem = '';
+
+function oldAnswer(id) { return OLD_REVIEW.find(function(d) { return d.id === id; }); }
+function oldLeft() {
+  if (!oldReady) return 0;
+  return Math.max(0, OLD_TOTAL - OLD_REVIEW.filter(function(d) { return d.keep !== null; }).length);
+}
+function oldImg(p) { return OLD_SRC + 'images/' + p.image.split('?')[0].split('/').pop(); }
+function cacheOldReview() { try { localStorage.setItem('m2_old_review_cache', JSON.stringify(OLD_REVIEW)); } catch(e) {} }
+
+async function loadOldReview() {
+  if (VIEW_ONLY || !STORE_OK) return;
+  try {
+    var r = await fetch(ghUrl('data/old_review.json'), { headers: ghHeaders(), cache: 'no-store' }), remote = [], sha = null;
+    if (r.ok) { var meta = await r.json(); sha = meta.sha; remote = JSON.parse(ghDecode(meta.content) || '[]'); }
+    else if (r.status !== 404) throw new Error('HTTP ' + r.status);
+    ghSetBase('old_review.json', sha, remote, _postKey);
+    // Answers given here but not saved before Moody closed: the newest answer wins.
+    var cached = [], by = {}, unsaved = false;
+    try { cached = JSON.parse(localStorage.getItem('m2_old_review_cache') || '[]'); } catch(e) {}
+    remote.forEach(function(d) { by[d.id] = d; });
+    cached.forEach(function(d) {
+      var o = by[d.id];
+      if (!o || d.at > o.at || (d.at === o.at && d.to && !o.to)) { by[d.id] = d; unsaved = true; }
+    });
+    OLD_REVIEW = Object.keys(by).map(function(k) { return by[k]; });
+    oldReady = true; cacheOldReview();
+    if (unsaved) saveOldReview();
+    if (document.getElementById('sortPage').style.display !== 'none') updateSortFilterPills();
+    copyOldPhotos();
+  } catch(e) { console.warn('old photo answers not loaded', e); }
+}
+function oldPosts() {
+  if (OLD_POSTS) return Promise.resolve(OLD_POSTS);
+  if (!_oldLoad) _oldLoad = Promise.all(['posts.json', 'boards.json'].map(function(f) {
+    return fetch(OLD_SRC + f).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  })).then(function(a) {
+    var names = {};
+    a[1].forEach(function(b) { (b.postIds || []).forEach(function(id) { (names[id] = names[id] || []).push(b.name); }); });
+    a[0].forEach(function(p) { p.id = String(p.id); p.old_boards = names[p.id] || []; });
+    OLD_POSTS = a[0];
+    return OLD_POSTS;
+  }).catch(function(e) { _oldLoad = null; throw e; });
+  return _oldLoad;
+}
+function saveOldReviewSoon() { if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 15000); }
+function saveOldReview() {
+  clearTimeout(_oldSaveTimer); _oldSaveTimer = null;
+  return ghSerialize(function() {
+    return ghSafeWriteArray('old_review.json', function() { return OLD_REVIEW; }, function(v) { OLD_REVIEW = v; cacheOldReview(); }, _postKey);
+  }).then(function(r) {
+    if (r.ok) { if (_oldProblem === 'save') _oldProblem = ''; }
+    else { _oldProblem = 'save'; if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 60000); }
+    oldStatus();
+    return r;
+  });
+}
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState === 'hidden') { if (_oldSaveTimer) saveOldReview(); }
+  else if (oldReady) copyOldPhotos();
+});
+
+// Swaps the Sort buttons between normal sorting and old photos.
+function oldChrome() {
+  function show(id, on, how) { document.getElementById(id).style.display = on ? how : 'none'; }
+  show('sortReshuffle', !oldMode, ''); show('sortBtnDelete', !oldMode, 'flex');
+  show('sortBtnUndo', oldMode, 'flex'); show('sortOldStatus', oldMode, 'block');
+  document.getElementById('sortBtnSkip').title = oldMode ? 'Leave out' : 'Skip';
+  document.getElementById('sortBtnSave').title = oldMode ? 'Add back' : 'Add to board';
+}
+function openOldQueue() {
+  var card = document.getElementById('sortCard'), done = document.getElementById('sortDoneMsg');
+  sortQueue = []; sortIndex = 0; _oldMoving = false;
+  updateSortFilterPills();
+  card.style.display = 'none'; done.style.display = 'block'; done.textContent = 'Loading old photos…';
+  document.getElementById('sortPurpose').innerHTML = ''; document.getElementById('sortProgress').textContent = '';
+  oldStatus();
+  oldPosts().then(function(all) {
+    if (!oldMode) return;
+    // Shuffled, but in the same order on every device, so your place needs no saving.
+    sortQueue = all.filter(function(p) { var d = oldAnswer(p.id); return !d || d.keep === null; })
+      .sort(function(a, b) { var x = strHash('moody' + a.id + 'old'), y = strHash('moody' + b.id + 'old'); return x < y ? -1 : x > y ? 1 : 0; });
+    showSortCard();
+  }, function(e) {
+    console.warn('archive not loaded', e);
+    if (oldMode) done.textContent = 'The old photos could not be reached. Check your connection and open Sort again.';
+  });
+}
+function showOldCard(post) {
+  document.getElementById('sortImg').src = oldImg(post);
+  document.getElementById('sortUser').textContent = post.username === 'unknown' ? '' : '@' + post.username;
+  document.getElementById('sortCaption').textContent = post.old_boards.join(', ') || post.caption || '';
+  document.getElementById('sortPurpose').innerHTML = '';
+  document.getElementById('sortProgress').textContent = (OLD_TOTAL - oldLeft() + 1) + ' / ' + OLD_TOTAL;
+  oldStatus();
+  preloadSortImages();
+}
+function oldStatus() {
+  if (!oldMode) return;
+  var yes = OLD_REVIEW.filter(function(d) { return d.keep === true; }), wait = yes.filter(function(d) { return !d.to; }).length, t = '';
+  if (_oldProblem === 'save') t = 'Your answers are on this phone but not saved to GitHub yet. Trying again.';
+  else if (_oldProblem === 'copy' && wait) t = wait + ' waiting to copy. Trying again in a minute.';
+  else if (wait) t = (yes.length - wait) + ' added back, ' + wait + ' copying. They finish while Moody is open.';
+  else if (yes.length) t = yes.length + ' added back. Find them in Unsorted.';
+  else if (sortQueue.length) t = 'Left leaves it out. Right adds it back.';
+  document.getElementById('sortOldStatus').textContent = t;
+  var u = document.getElementById('sortBtnUndo');
+  u.disabled = !_oldUndo.length; u.style.opacity = _oldUndo.length ? '1' : '0.35';
+}
+function setOldAnswer(id, keep) {
+  var d = oldAnswer(id);
+  if (!d) { d = { id: id }; OLD_REVIEW.push(d); }
+  d.keep = keep; d.at = Date.now(); d.to = '';
+  cacheOldReview(); saveOldReviewSoon();
+}
+function oldDecide(keep) {
+  var post = sortQueue[sortIndex];
+  if (!post || _oldMoving) return;
+  _oldMoving = true; // a double tap must not answer for the next photo
+  setOldAnswer(post.id, keep);
+  _oldUndo.push(post.id);
+  sortAnimateAndAdvance(keep ? 1 : -1, function() {
+    _oldMoving = false;
+    if (sortIndex >= sortQueue.length) { updateSortFilterPills(); oldStatus(); saveOldReview(); }
+    if (keep) copyOldPhotos();
+  });
+}
+function oldUndo() {
+  if (_oldMoving || !_oldUndo.length || !OLD_POSTS) return;
+  var id = _oldUndo.pop(), d = oldAnswer(id), copy = d && d.to;
+  setOldAnswer(id, null);
+  var at = sortQueue.findIndex(function(p) { return p.id === id; });
+  if (at >= 0) sortIndex = at;
+  else { sortQueue.splice(sortIndex, 0, OLD_POSTS.find(function(p) { return p.id === id; })); }
+  updateSortFilterPills(); showSortCard();
+  if (copy) dropOldCopy(copy); // already copied: the copy goes to Recently Deleted
+}
+function dropOldCopy(id) {
+  return trashPost(id).then(function(r) { if (!r.ok) console.warn('copy not removed', id, r.reason); });
+}
+
+// Copies yes photos a few at a time, one after another. Stops when nothing is waiting and
+// picks up again the next time Moody opens.
+async function copyOldPhotos() {
+  if (_oldCopying || !oldReady || !STORE_OK || !GH_BASE['posts.json'] || VIEW_ONLY) return;
+  _oldCopying = true;
+  try {
+    while (document.visibilityState === 'visible') {
+      // A photo whose record was saved but whose answer was not: link them, do not copy twice.
+      var have = {}, linked = false, loose = false, onGit = GH_BASE['posts.json'].map;
+      SEED_POSTS.forEach(function(p) { if (!p.old_id) return; have[p.old_id] = p.id; if (!(p.id in onGit)) loose = true; });
+      if (loose) { var s = await syncPostsToGitHub(); if (!s.ok) throw new Error(s.reason); }
+      OLD_REVIEW.forEach(function(d) { if (d.keep === true && !d.to && have[d.id]) { d.to = have[d.id]; linked = true; } });
+      if (linked) { cacheOldReview(); saveOldReviewSoon(); }
+      var ids = OLD_REVIEW.filter(function(d) { return d.keep === true && !d.to; }).slice(0, 5).map(function(d) { return d.id; });
+      if (!ids.length) { _oldProblem = _oldProblem === 'copy' ? '' : _oldProblem; break; }
+      var all = await oldPosts(), files = [], infos = [], metas = [], from = [], failed = '';
+      for (var i = 0; i < ids.length; i++) {
+        var p = all.find(function(x) { return x.id === ids[i]; });
+        if (!p) continue;
+        try {
+          var r = await fetch(oldImg(p));
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          var b = await r.blob(), f = new File([b], 'old.jpg', { type: /\.png$/i.test(oldImg(p)) ? 'image/png' : 'image/jpeg' });
+          var m = await readFileMeta(f);
+          m.extra = { source: 'archive', old_id: p.id, old_boards: p.old_boards, notes: p.notes || '' };
+          if (p.censor_boxes && p.censor_boxes.length) m.extra.censor_boxes = p.censor_boxes;
+          files.push(f); metas.push(m); from.push(p.id);
+          infos.push({ username: p.username, caption: p.caption, date: p.post_date, hashtags: p.hashtags, visual_tags: p.visual_tags });
+        } catch(e) { failed = p.id + ': ' + e.message; }
+      }
+      if (files.length) {
+        var res = await saveBatch(files, infos, metas, {}, function() {});
+        if (!res.ok) failed = res.reason; else if (res.errors) failed = res.details.join('; ');
+        if (res.ok) for (var k = 0; k < from.length; k++) {
+          var made = SEED_POSTS.find(function(x) { return x.old_id === from[k]; }), d = oldAnswer(from[k]);
+          if (!made) continue;
+          if (d && d.keep === true) d.to = made.id;
+          else await dropOldCopy(made.id); // undone while it was copying
+        }
+        cacheOldReview(); saveOldReviewSoon();
+      }
+      if (failed) {
+        // Usually GitHub asking for a slower pace. Wait, then carry on.
+        console.warn('old photos: copying paused', failed);
+        _oldProblem = 'copy'; oldStatus();
+        setTimeout(copyOldPhotos, 60000);
+        break;
+      }
+      if (_oldProblem === 'copy') _oldProblem = '';
+      oldStatus();
+    }
+  } catch(e) {
+    console.warn('old photos: copying stopped', e);
+    _oldProblem = 'copy'; setTimeout(copyOldPhotos, 60000);
+  }
+  _oldCopying = false;
+  oldStatus();
 }
 
 // Swipe gesture for sort mode. Transforms are applied inside a
@@ -4995,6 +5221,7 @@ async function startCensorAudit() {
       loadCanvasFromGitHub();
       loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
       loadNotes(); loadVectors();
+      postsDone.then(loadOldReview);
     });
   }
   if (!unlocked) {
