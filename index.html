@@ -632,7 +632,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
   <div style="position:absolute; top:12px; left:0; right:0; display:flex; justify-content:center; gap:8px; align-items:center;">
     <button id="sortFilterUnsorted" class="sort-filter-pill" onclick="setSortFilter('unsorted')">Unsorted</button>
     <button id="sortFilterAll" class="sort-filter-pill" onclick="setSortFilter('all')">All</button>
-    <button onclick="reshuffleSort()" style="background:none;border:none;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--f);padding:6px 8px;" title="Rebuild and reshuffle the queue">Reshuffle</button>
+    <button id="sortFilterOld" class="sort-filter-pill" style="display:none" onclick="setSortFilter('old')">Old</button>
+    <button id="sortReshuffle" onclick="reshuffleSort()" style="background:none;border:none;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--f);padding:6px 8px;" title="Rebuild and reshuffle the queue">Reshuffle</button>
   </div>
   <div id="sortCard" style="position:relative; width:min(380px,90vw); touch-action:none;">
     <div id="sortImgWrap" style="position:relative; width:100%; border-radius:0; overflow:hidden; background:var(--place);">
@@ -645,13 +646,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
   </div>
   <div class="lens-row" id="sortPurpose" style="justify-content:center;margin-top:6px;padding:0 12px;"></div>
   <div style="display:flex; gap:32px; margin-top:18px; align-items:center;">
-    <button onclick="sortSkip()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--skip-b);background:var(--skip);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Skip">✕</button>
-    <button onclick="sortDelete()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--no-b);background:var(--no);font-size:16px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Delete">🗑</button>
-    <button onclick="sortSave()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--ok-b);background:var(--ok);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Add to board">+</button>
+    <button id="sortBtnSkip" onclick="sortSkip()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--skip-b);background:var(--skip);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Skip">✕</button>
+    <button id="sortBtnDelete" onclick="sortDelete()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--no-b);background:var(--no);font-size:16px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Delete">🗑</button>
+    <button id="sortBtnUndo" onclick="oldUndo()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--faint);background:var(--bg);font-size:18px;cursor:pointer;color:var(--ink);display:none;align-items:center;justify-content:center;" title="Undo" aria-label="Undo">↺</button>
+    <button id="sortBtnSave" onclick="sortSave()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--ok-b);background:var(--ok);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Add to board">+</button>
   </div>
   <div style="margin-top:14px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);">
     <span id="sortProgress"></span>
   </div>
+  <div id="sortOldStatus" style="display:none;margin-top:8px;padding:0 20px;min-height:16px;text-align:center;font-size:12px;color:var(--muted);"></div>
   <div id="sortDoneMsg" style="display:none;padding:60px 20px;text-align:center;color:var(--muted);font-size:13px;">All caught up. Nothing left to sort.</div>
   <button onclick="showExplore()" style="position:absolute;top:14px;left:16px;background:none;border:none;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);cursor:pointer;font-family:var(--f);padding:4px 0;">← Back</button>
 </div>
@@ -1011,6 +1014,7 @@ function infoLine(p) {
   if (p.taken_at) a.push('Taken ' + fmtWhen(p.taken_at));
   else if (p.post_date) a.push(p.post_date);
   if (p.added_at) a.push('Added ' + fmtWhen(p.added_at));
+  if (p.old_boards && p.old_boards.length) a.push('Was in ' + p.old_boards.join(', '));
   return a.join(' · ');
 }
 
@@ -1036,7 +1040,7 @@ async function shareKeyWithWorker() {
 }
 async function forgetDevice() {
   try { await caches.delete('moody-key'); await caches.delete('moody-img'); } catch(e) {}
-  ['posts', 'boards', 'trash', 'canvas', 'notes'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
+  ['posts', 'boards', 'trash', 'canvas', 'notes', 'old_review'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
   location.reload();
 }
 async function prepareStore() {
@@ -1135,12 +1139,13 @@ async function checkInbox() {
   try {
     var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
     var n = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name); }).length : 0;
-    var added = await pullPosts();
+    var added = await pullPosts(), old = oldWaiting();
+    dropUndone();
     if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
     else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
-    _inboxSince = n ? _inboxSince || Date.now() : 0;
+    _inboxSince = n || old ? _inboxSince || Date.now() : 0;
     // Look again while some are waiting, for up to 15 minutes.
-    if (n && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
+    if ((n || old) && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
   } catch(e) { console.warn('inbox check failed', e); }
   finally { _inboxBusy = false; }
 }
@@ -2759,7 +2764,7 @@ document.getElementById('searchInput').addEventListener('input', function(e) {
 });
 
 function match(p, term) {
-  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).join(' ').toLowerCase();
+  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).concat(p.old_boards || []).join(' ').toLowerCase();
   return term.split(/\s+/).every(function(t) { return hay.indexOf(t) >= 0; });
 }
 function getFiltered() {
@@ -4598,11 +4603,14 @@ var sortQueue = [];
 var sortIndex = 0;
 
 // Sort filter: 'unsorted' (default) = only photos not yet in any board; 'all' = everything.
-function getSortFilter() { return localStorage.getItem('m2_sort_filter') || 'unsorted'; }
+function getSortFilter() {
+  var f = localStorage.getItem('m2_sort_filter') || 'unsorted';
+  return f === 'old' && !oldLeft() ? 'unsorted' : f; // the Old tab only exists while old photos are left
+}
 function setSortFilter(f) {
-  if (f === getSortFilter()) return;
+  if (f === (oldMode ? 'old' : getSortFilter())) return;
   localStorage.setItem('m2_sort_filter', f);
-  localStorage.removeItem('m2_sort_state'); // filter change = fresh queue
+  if (f !== 'old' && !oldMode) localStorage.removeItem('m2_sort_state'); // filter change = fresh queue
   initSort();
 }
 function reshuffleSort() {
@@ -4610,6 +4618,7 @@ function reshuffleSort() {
   initSort();
 }
 function saveSortState() {
+  if (oldMode) return; // old photos keep their place through their saved answers
   try {
     localStorage.setItem('m2_sort_state', JSON.stringify({
       filter: getSortFilter(),
@@ -4637,6 +4646,9 @@ function buildSortQueue() {
   return shuffle(unsorted).concat(shuffle(light)).concat(shuffle(heavy));
 }
 function initSort() {
+  oldMode = getSortFilter() === 'old';
+  oldChrome();
+  if (oldMode) { initSortSwipe(); openOldQueue(); return; }
   // Resume exactly where the last session left off — same queue order, same
   // position — as long as the filter matches. Posts deleted since are dropped.
   var resumed = false;
@@ -4679,7 +4691,9 @@ function initSort() {
   initSortSwipe();
 }
 function updateSortFilterPills() {
-  var f = getSortFilter();
+  var f = oldMode ? 'old' : getSortFilter();
+  document.getElementById('sortFilterOld').style.display = oldLeft() ? '' : 'none';
+  document.getElementById('sortFilterOld').classList.toggle('active', f === 'old');
   document.getElementById('sortFilterUnsorted').classList.toggle('active', f === 'unsorted');
   document.getElementById('sortFilterAll').classList.toggle('active', f === 'all');
 }
@@ -4689,15 +4703,16 @@ function preloadSortImages() {
   // Warm the next few images so advancing feels instant.
   for (var i = sortIndex + 1; i <= sortIndex + 3 && i < sortQueue.length; i++) {
     var p = sortQueue[i];
-    if (!p || !p.image || _sortPreloaded[p.id]) continue;
+    if (!p || !p.image || _sortPreloaded[p.id]) continue; // old ids are below 2000, so they never clash
     var im = new Image();
-    im.src = bustUrl(p);
+    im.src = oldMode ? oldImg(p) : bustUrl(p);
     _sortPreloaded[p.id] = true;
   }
 }
 function showSortCard() {
   var done = document.getElementById('sortDoneMsg');
   var card = document.getElementById('sortCard');
+  done.textContent = oldMode ? 'That was the last old photo.' : 'All caught up. Nothing left to sort.';
   if (sortIndex >= sortQueue.length) {
     card.style.display = 'none';
     done.style.display = 'block';
@@ -4711,6 +4726,7 @@ function showSortCard() {
   card.style.transform = 'none';
   card.style.opacity = '1';
   var post = sortQueue[sortIndex];
+  if (oldMode) { showOldCard(post); return; }
   document.getElementById('sortImg').src = bustUrl(post);
   document.getElementById('sortUser').textContent = post.username === 'unknown' ? '' : '@' + post.username;
   document.getElementById('sortCaption').textContent = post.caption || post.description || '';
@@ -4732,9 +4748,10 @@ function sortAnimateAndAdvance(dir, cb) {
   }, 150);
 }
 
-function sortSkip() { sortAnimateAndAdvance(-1, null); }
+function sortSkip() { if (oldMode) return oldDecide(false); sortAnimateAndAdvance(-1, null); }
 
 function sortSave() {
+  if (oldMode) return oldDecide(true);
   var post = sortQueue[sortIndex];
   if (!post) return;
   // Snap the card back to neutral while the picker is open (a swipe may have
@@ -4755,6 +4772,7 @@ function sortSave() {
 }
 
 function sortDelete() {
+  if (oldMode) return oldDecide(false);
   var post = sortQueue[sortIndex];
   if (!post) return;
   var postId = post.id;
@@ -4766,6 +4784,177 @@ function sortDelete() {
   trashPost(postId).then(function(r) {
     if (!r.ok) alert('This photo was moved to Recently Deleted here, but the change did not sync permanently:\n\n' + r.reason);
   });
+}
+
+// ── OLD PHOTOS (2026-12-17): swipe the collection archived on 2026-12-16 ─────
+// Right adds a photo back, left leaves it out. Answers live in data/old_review.json.
+// A job in the moody-data repo (tools/import_old.py there) copies the yes photos with their
+// old tags, notes and board names, so Moody never has to stay open.
+// Once every photo has an answer, the tab is gone.
+var OLD_TOTAL = 711;
+var OLD_SRC = 'https://raw.githubusercontent.com/christiansolar2000-dot/lookbook/4c5fbaecfbfe54d6e65467e295635ab721d5dd94/';
+var OLD_REVIEW = [];      // { id, keep: true | false | null (undone), at }
+var oldReady = false, oldMode = false, OLD_POSTS = null, _oldLoad = null, _oldUndo = [], _oldMoving = false;
+var _oldSaveTimer = null, _oldEdits = 0, _oldSaved = 0, _oldProblem = false;
+var _oldFresh = {}, _oldUndone = {}; // picks and undos made since Moody opened
+
+function oldAnswer(id) { return OLD_REVIEW.find(function(d) { return d.id === id; }); }
+function oldLeft() {
+  if (!oldReady) return 0;
+  return Math.max(0, OLD_TOTAL - OLD_REVIEW.filter(function(d) { return d.keep !== null; }).length);
+}
+function oldImg(p) { return OLD_SRC + 'images/' + p.image.split('?')[0].split('/').pop(); }
+function cacheOldReview() { try { localStorage.setItem('m2_old_review_cache', JSON.stringify(OLD_REVIEW)); } catch(e) {} }
+
+async function loadOldReview() {
+  if (VIEW_ONLY || !STORE_OK) return;
+  try {
+    var r = await fetch(ghUrl('data/old_review.json'), { headers: ghHeaders(), cache: 'no-store' }), remote = [], sha = null;
+    if (r.ok) { var meta = await r.json(); sha = meta.sha; remote = JSON.parse(ghDecode(meta.content) || '[]'); }
+    else if (r.status !== 404) throw new Error('HTTP ' + r.status);
+    ghSetBase('old_review.json', sha, remote, _postKey);
+    // Answers given here but not saved before Moody closed: the newest answer wins.
+    var cached = [], by = {}, unsaved = false;
+    try { cached = JSON.parse(localStorage.getItem('m2_old_review_cache') || '[]'); } catch(e) {}
+    remote.forEach(function(d) { by[d.id] = d; });
+    cached.forEach(function(d) {
+      var o = by[d.id];
+      if (!o || d.at > o.at) { by[d.id] = d; unsaved = true; }
+    });
+    OLD_REVIEW = Object.keys(by).map(function(k) { return by[k]; });
+    oldReady = true; cacheOldReview();
+    if (unsaved) { _oldEdits++; saveOldReview(); }
+    if (document.getElementById('sortPage').style.display !== 'none') updateSortFilterPills();
+  } catch(e) { console.warn('old photo answers not loaded', e); }
+}
+function oldPosts() {
+  if (OLD_POSTS) return Promise.resolve(OLD_POSTS);
+  if (!_oldLoad) _oldLoad = Promise.all(['posts.json', 'boards.json'].map(function(f) {
+    return fetch(OLD_SRC + f).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  })).then(function(a) {
+    var names = {};
+    a[1].forEach(function(b) { (b.postIds || []).forEach(function(id) { (names[id] = names[id] || []).push(b.name); }); });
+    a[0].forEach(function(p) { p.id = String(p.id); p.old_boards = names[p.id] || []; });
+    OLD_POSTS = a[0];
+    return OLD_POSTS;
+  }).catch(function(e) { _oldLoad = null; throw e; });
+  return _oldLoad;
+}
+function saveOldReviewSoon() { if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 5000); }
+function saveOldReview() {
+  clearTimeout(_oldSaveTimer); _oldSaveTimer = null;
+  var upTo = 0;
+  return ghSerialize(function() {
+    upTo = _oldEdits;
+    // A copy, so a swipe made while this is being sent is not counted as sent.
+    return ghSafeWriteArray('old_review.json', function() { return JSON.parse(JSON.stringify(OLD_REVIEW)); }, function(v) { OLD_REVIEW = v; cacheOldReview(); }, _postKey);
+  }).then(function(r) {
+    _oldProblem = !r.ok;
+    if (r.ok) { _oldSaved = Math.max(_oldSaved, upTo); if (oldWaiting()) checkInboxLater(); }
+    else if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 20000);
+    oldStatus();
+    return r;
+  });
+}
+// Closing Moody right after a swipe: send the last picks in one request that outlives the page.
+// If it does not get through, they are still on this phone and go out on the next open.
+document.addEventListener('visibilitychange', function() {
+  var base = GH_BASE['old_review.json'];
+  if (document.visibilityState !== 'hidden' || !base || _oldEdits === _oldSaved) return;
+  var body = { message: 'Update old_review.json', content: btoa(JSON.stringify(OLD_REVIEW)) };
+  if (base.sha) body.sha = base.sha;
+  try { fetch(ghUrl('data/old_review.json'), { method: 'PUT', keepalive: true, headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) }).catch(function() {}); } catch(e) {}
+});
+// Picks from this visit that have not arrived in the collection yet.
+function oldWaiting() {
+  var have = {};
+  SEED_POSTS.forEach(function(p) { if (p.old_id) have[p.old_id] = true; });
+  return Object.keys(_oldFresh).filter(function(id) { return !have[id]; }).length;
+}
+function checkInboxLater() { clearTimeout(_inboxTimer); _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000); }
+// An undo that came after the photo was copied: the copy goes to Recently Deleted.
+function dropUndone() {
+  SEED_POSTS.filter(function(p) { return p.old_id && _oldUndone[p.old_id]; }).forEach(function(p) {
+    delete _oldUndone[p.old_id];
+    trashPost(p.id).then(function(r) { if (!r.ok) console.warn('copy not removed', p.id, r.reason); });
+  });
+}
+
+// Swaps the Sort buttons between normal sorting and old photos.
+function oldChrome() {
+  function show(id, on, how) { document.getElementById(id).style.display = on ? how : 'none'; }
+  show('sortReshuffle', !oldMode, ''); show('sortBtnDelete', !oldMode, 'flex');
+  show('sortBtnUndo', oldMode, 'flex'); show('sortOldStatus', oldMode, 'block');
+  document.getElementById('sortBtnSkip').title = oldMode ? 'Leave out' : 'Skip';
+  document.getElementById('sortBtnSave').title = oldMode ? 'Add back' : 'Add to board';
+}
+function openOldQueue() {
+  var card = document.getElementById('sortCard'), done = document.getElementById('sortDoneMsg');
+  sortQueue = []; sortIndex = 0; _oldMoving = false;
+  updateSortFilterPills();
+  card.style.display = 'none'; done.style.display = 'block'; done.textContent = 'Loading old photos…';
+  document.getElementById('sortPurpose').innerHTML = ''; document.getElementById('sortProgress').textContent = '';
+  oldStatus();
+  oldPosts().then(function(all) {
+    if (!oldMode) return;
+    // Shuffled, but in the same order on every device, so your place needs no saving.
+    sortQueue = all.filter(function(p) { var d = oldAnswer(p.id); return !d || d.keep === null; })
+      .sort(function(a, b) { var x = strHash('moody' + a.id + 'old'), y = strHash('moody' + b.id + 'old'); return x < y ? -1 : x > y ? 1 : 0; });
+    showSortCard();
+  }, function(e) {
+    console.warn('archive not loaded', e);
+    if (oldMode) done.textContent = 'The old photos could not be reached. Check your connection and open Sort again.';
+  });
+}
+function showOldCard(post) {
+  document.getElementById('sortImg').src = oldImg(post);
+  document.getElementById('sortUser').textContent = post.username === 'unknown' ? '' : '@' + post.username;
+  document.getElementById('sortCaption').textContent = post.old_boards.join(', ') || post.caption || '';
+  document.getElementById('sortPurpose').innerHTML = '';
+  document.getElementById('sortProgress').textContent = (OLD_TOTAL - oldLeft() + 1) + ' / ' + OLD_TOTAL;
+  oldStatus();
+  preloadSortImages();
+}
+function oldStatus() {
+  if (!oldMode) return;
+  var yes = OLD_REVIEW.filter(function(d) { return d.keep === true; }).length, t = '';
+  if (_oldProblem) t = 'Your picks are on this phone but not saved to GitHub yet. Trying again.';
+  else if (_oldEdits !== _oldSaved) t = 'Saving your picks…';
+  else if (OLD_REVIEW.length) t = yes + ' picked to add back. Saved, you can close Moody.';
+  else if (sortQueue.length) t = 'Left leaves it out. Right adds it back.';
+  document.getElementById('sortOldStatus').textContent = t;
+  var u = document.getElementById('sortBtnUndo');
+  u.disabled = !_oldUndo.length; u.style.opacity = _oldUndo.length ? '1' : '0.35';
+}
+function setOldAnswer(id, keep) {
+  var d = oldAnswer(id);
+  if (!d) { d = { id: id }; OLD_REVIEW.push(d); }
+  d.keep = keep; d.at = Date.now();
+  if (keep) { _oldFresh[id] = true; delete _oldUndone[id]; } else delete _oldFresh[id];
+  _oldEdits++;
+  cacheOldReview(); saveOldReviewSoon();
+}
+function oldDecide(keep) {
+  var post = sortQueue[sortIndex];
+  if (!post || _oldMoving) return;
+  _oldMoving = true; // a double tap must not answer for the next photo
+  setOldAnswer(post.id, keep);
+  _oldUndo.push(post.id);
+  sortAnimateAndAdvance(keep ? 1 : -1, function() {
+    _oldMoving = false;
+    if (sortIndex >= sortQueue.length) { updateSortFilterPills(); oldStatus(); saveOldReview(); }
+  });
+}
+function oldUndo() {
+  if (_oldMoving || !_oldUndo.length || !OLD_POSTS) return;
+  var id = _oldUndo.pop(), was = oldAnswer(id);
+  if (was && was.keep) _oldUndone[id] = true;
+  setOldAnswer(id, null);
+  var at = sortQueue.findIndex(function(p) { return p.id === id; });
+  if (at >= 0) sortIndex = at;
+  else { sortQueue.splice(sortIndex, 0, OLD_POSTS.find(function(p) { return p.id === id; })); }
+  updateSortFilterPills(); showSortCard();
+  dropUndone();
 }
 
 // Swipe gesture for sort mode. Transforms are applied inside a
@@ -4995,6 +5184,7 @@ async function startCensorAudit() {
       loadCanvasFromGitHub();
       loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
       loadNotes(); loadVectors();
+      postsDone.then(loadOldReview);
     });
   }
   if (!unlocked) {
