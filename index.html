@@ -1139,12 +1139,13 @@ async function checkInbox() {
   try {
     var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
     var n = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name); }).length : 0;
-    var added = await pullPosts();
+    var added = await pullPosts(), old = oldWaiting();
+    dropUndone();
     if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
     else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
-    _inboxSince = n ? _inboxSince || Date.now() : 0;
+    _inboxSince = n || old ? _inboxSince || Date.now() : 0;
     // Look again while some are waiting, for up to 15 minutes.
-    if (n && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
+    if ((n || old) && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
   } catch(e) { console.warn('inbox check failed', e); }
   finally { _inboxBusy = false; }
 }
@@ -3984,7 +3985,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
     LOCAL_IMG[id] = URL.createObjectURL(f);
     var extra = await photoExtras(f), thumb = await putThumb(id, extra.thumb);
     saved.push(i);
-    newPosts.push(Object.assign({
+    newPosts.push({
       id: id, username: username, caption: info.caption || '', hashtags: info.hashtags || [],
       post_date: info.date || '', post_key: username + '_' + id,
       visual_tags: normTags((opt.tags || []).concat(info.visual_tags || [])),
@@ -3993,7 +3994,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
       added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
       set_members: [], notes: opt.note || '', fingerprint: fm.hash || '',
       image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + id + '.' + ext
-    }, fm.extra || {}));
+    });
   }
 
   SEED_POSTS = SEED_POSTS.concat(newPosts);
@@ -4787,14 +4788,15 @@ function sortDelete() {
 
 // ── OLD PHOTOS (2026-12-17): swipe the collection archived on 2026-12-16 ─────
 // Right adds a photo back, left leaves it out. Answers live in data/old_review.json.
-// Yes photos are copied from the archive into private storage with their old tags, notes
-// and board names while Moody is open. The archive itself is only ever read.
+// A job in the moody-data repo (tools/import_old.py there) copies the yes photos with their
+// old tags, notes and board names, so Moody never has to stay open.
 // Once every photo has an answer, the tab is gone.
 var OLD_TOTAL = 711;
 var OLD_SRC = 'https://raw.githubusercontent.com/christiansolar2000-dot/lookbook/4c5fbaecfbfe54d6e65467e295635ab721d5dd94/';
-var OLD_REVIEW = [];      // { id, keep: true | false | null (undone), at, to: new photo id once copied }
+var OLD_REVIEW = [];      // { id, keep: true | false | null (undone), at }
 var oldReady = false, oldMode = false, OLD_POSTS = null, _oldLoad = null, _oldUndo = [], _oldMoving = false;
-var _oldSaveTimer = null, _oldCopying = false, _oldProblem = '';
+var _oldSaveTimer = null, _oldEdits = 0, _oldSaved = 0, _oldProblem = false;
+var _oldFresh = {}, _oldUndone = {}; // picks and undos made since Moody opened
 
 function oldAnswer(id) { return OLD_REVIEW.find(function(d) { return d.id === id; }); }
 function oldLeft() {
@@ -4817,13 +4819,12 @@ async function loadOldReview() {
     remote.forEach(function(d) { by[d.id] = d; });
     cached.forEach(function(d) {
       var o = by[d.id];
-      if (!o || d.at > o.at || (d.at === o.at && d.to && !o.to)) { by[d.id] = d; unsaved = true; }
+      if (!o || d.at > o.at) { by[d.id] = d; unsaved = true; }
     });
     OLD_REVIEW = Object.keys(by).map(function(k) { return by[k]; });
     oldReady = true; cacheOldReview();
-    if (unsaved) saveOldReview();
+    if (unsaved) { _oldEdits++; saveOldReview(); }
     if (document.getElementById('sortPage').style.display !== 'none') updateSortFilterPills();
-    copyOldPhotos();
   } catch(e) { console.warn('old photo answers not loaded', e); }
 }
 function oldPosts() {
@@ -4839,22 +4840,45 @@ function oldPosts() {
   }).catch(function(e) { _oldLoad = null; throw e; });
   return _oldLoad;
 }
-function saveOldReviewSoon() { if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 15000); }
+function saveOldReviewSoon() { if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 5000); }
 function saveOldReview() {
   clearTimeout(_oldSaveTimer); _oldSaveTimer = null;
+  var upTo = 0;
   return ghSerialize(function() {
-    return ghSafeWriteArray('old_review.json', function() { return OLD_REVIEW; }, function(v) { OLD_REVIEW = v; cacheOldReview(); }, _postKey);
+    upTo = _oldEdits;
+    // A copy, so a swipe made while this is being sent is not counted as sent.
+    return ghSafeWriteArray('old_review.json', function() { return JSON.parse(JSON.stringify(OLD_REVIEW)); }, function(v) { OLD_REVIEW = v; cacheOldReview(); }, _postKey);
   }).then(function(r) {
-    if (r.ok) { if (_oldProblem === 'save') _oldProblem = ''; }
-    else { _oldProblem = 'save'; if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 60000); }
+    _oldProblem = !r.ok;
+    if (r.ok) { _oldSaved = Math.max(_oldSaved, upTo); if (oldWaiting()) checkInboxLater(); }
+    else if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 20000);
     oldStatus();
     return r;
   });
 }
+// Closing Moody right after a swipe: send the last picks in one request that outlives the page.
+// If it does not get through, they are still on this phone and go out on the next open.
 document.addEventListener('visibilitychange', function() {
-  if (document.visibilityState === 'hidden') { if (_oldSaveTimer) saveOldReview(); }
-  else if (oldReady) copyOldPhotos();
+  var base = GH_BASE['old_review.json'];
+  if (document.visibilityState !== 'hidden' || !base || _oldEdits === _oldSaved) return;
+  var body = { message: 'Update old_review.json', content: btoa(JSON.stringify(OLD_REVIEW)) };
+  if (base.sha) body.sha = base.sha;
+  try { fetch(ghUrl('data/old_review.json'), { method: 'PUT', keepalive: true, headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) }).catch(function() {}); } catch(e) {}
 });
+// Picks from this visit that have not arrived in the collection yet.
+function oldWaiting() {
+  var have = {};
+  SEED_POSTS.forEach(function(p) { if (p.old_id) have[p.old_id] = true; });
+  return Object.keys(_oldFresh).filter(function(id) { return !have[id]; }).length;
+}
+function checkInboxLater() { clearTimeout(_inboxTimer); _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000); }
+// An undo that came after the photo was copied: the copy goes to Recently Deleted.
+function dropUndone() {
+  SEED_POSTS.filter(function(p) { return p.old_id && _oldUndone[p.old_id]; }).forEach(function(p) {
+    delete _oldUndone[p.old_id];
+    trashPost(p.id).then(function(r) { if (!r.ok) console.warn('copy not removed', p.id, r.reason); });
+  });
+}
 
 // Swaps the Sort buttons between normal sorting and old photos.
 function oldChrome() {
@@ -4893,11 +4917,10 @@ function showOldCard(post) {
 }
 function oldStatus() {
   if (!oldMode) return;
-  var yes = OLD_REVIEW.filter(function(d) { return d.keep === true; }), wait = yes.filter(function(d) { return !d.to; }).length, t = '';
-  if (_oldProblem === 'save') t = 'Your answers are on this phone but not saved to GitHub yet. Trying again.';
-  else if (_oldProblem === 'copy' && wait) t = wait + ' waiting to copy. Trying again in a minute.';
-  else if (wait) t = (yes.length - wait) + ' added back, ' + wait + ' copying. They finish while Moody is open.';
-  else if (yes.length) t = yes.length + ' added back. Find them in Unsorted.';
+  var yes = OLD_REVIEW.filter(function(d) { return d.keep === true; }).length, t = '';
+  if (_oldProblem) t = 'Your picks are on this phone but not saved to GitHub yet. Trying again.';
+  else if (_oldEdits !== _oldSaved) t = 'Saving your picks…';
+  else if (OLD_REVIEW.length) t = yes + ' picked to add back. Saved, you can close Moody.';
   else if (sortQueue.length) t = 'Left leaves it out. Right adds it back.';
   document.getElementById('sortOldStatus').textContent = t;
   var u = document.getElementById('sortBtnUndo');
@@ -4906,7 +4929,9 @@ function oldStatus() {
 function setOldAnswer(id, keep) {
   var d = oldAnswer(id);
   if (!d) { d = { id: id }; OLD_REVIEW.push(d); }
-  d.keep = keep; d.at = Date.now(); d.to = '';
+  d.keep = keep; d.at = Date.now();
+  if (keep) { _oldFresh[id] = true; delete _oldUndone[id]; } else delete _oldFresh[id];
+  _oldEdits++;
   cacheOldReview(); saveOldReviewSoon();
 }
 function oldDecide(keep) {
@@ -4918,80 +4943,18 @@ function oldDecide(keep) {
   sortAnimateAndAdvance(keep ? 1 : -1, function() {
     _oldMoving = false;
     if (sortIndex >= sortQueue.length) { updateSortFilterPills(); oldStatus(); saveOldReview(); }
-    if (keep) copyOldPhotos();
   });
 }
 function oldUndo() {
   if (_oldMoving || !_oldUndo.length || !OLD_POSTS) return;
-  var id = _oldUndo.pop(), d = oldAnswer(id), copy = d && d.to;
+  var id = _oldUndo.pop(), was = oldAnswer(id);
+  if (was && was.keep) _oldUndone[id] = true;
   setOldAnswer(id, null);
   var at = sortQueue.findIndex(function(p) { return p.id === id; });
   if (at >= 0) sortIndex = at;
   else { sortQueue.splice(sortIndex, 0, OLD_POSTS.find(function(p) { return p.id === id; })); }
   updateSortFilterPills(); showSortCard();
-  if (copy) dropOldCopy(copy); // already copied: the copy goes to Recently Deleted
-}
-function dropOldCopy(id) {
-  return trashPost(id).then(function(r) { if (!r.ok) console.warn('copy not removed', id, r.reason); });
-}
-
-// Copies yes photos a few at a time, one after another. Stops when nothing is waiting and
-// picks up again the next time Moody opens.
-async function copyOldPhotos() {
-  if (_oldCopying || !oldReady || !STORE_OK || !GH_BASE['posts.json'] || VIEW_ONLY) return;
-  _oldCopying = true;
-  try {
-    while (document.visibilityState === 'visible') {
-      // A photo whose record was saved but whose answer was not: link them, do not copy twice.
-      var have = {}, linked = false, loose = false, onGit = GH_BASE['posts.json'].map;
-      SEED_POSTS.forEach(function(p) { if (!p.old_id) return; have[p.old_id] = p.id; if (!(p.id in onGit)) loose = true; });
-      if (loose) { var s = await syncPostsToGitHub(); if (!s.ok) throw new Error(s.reason); }
-      OLD_REVIEW.forEach(function(d) { if (d.keep === true && !d.to && have[d.id]) { d.to = have[d.id]; linked = true; } });
-      if (linked) { cacheOldReview(); saveOldReviewSoon(); }
-      var ids = OLD_REVIEW.filter(function(d) { return d.keep === true && !d.to; }).slice(0, 5).map(function(d) { return d.id; });
-      if (!ids.length) { _oldProblem = _oldProblem === 'copy' ? '' : _oldProblem; break; }
-      var all = await oldPosts(), files = [], infos = [], metas = [], from = [], failed = '';
-      for (var i = 0; i < ids.length; i++) {
-        var p = all.find(function(x) { return x.id === ids[i]; });
-        if (!p) continue;
-        try {
-          var r = await fetch(oldImg(p));
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          var b = await r.blob(), f = new File([b], 'old.jpg', { type: /\.png$/i.test(oldImg(p)) ? 'image/png' : 'image/jpeg' });
-          var m = await readFileMeta(f);
-          m.extra = { source: 'archive', old_id: p.id, old_boards: p.old_boards, notes: p.notes || '' };
-          if (p.censor_boxes && p.censor_boxes.length) m.extra.censor_boxes = p.censor_boxes;
-          files.push(f); metas.push(m); from.push(p.id);
-          infos.push({ username: p.username, caption: p.caption, date: p.post_date, hashtags: p.hashtags, visual_tags: p.visual_tags });
-        } catch(e) { failed = p.id + ': ' + e.message; }
-      }
-      if (files.length) {
-        var res = await saveBatch(files, infos, metas, {}, function() {});
-        if (!res.ok) failed = res.reason; else if (res.errors) failed = res.details.join('; ');
-        if (res.ok) for (var k = 0; k < from.length; k++) {
-          var made = SEED_POSTS.find(function(x) { return x.old_id === from[k]; }), d = oldAnswer(from[k]);
-          if (!made) continue;
-          if (d && d.keep === true) d.to = made.id;
-          else await dropOldCopy(made.id); // undone while it was copying
-        }
-        cacheOldReview(); saveOldReviewSoon();
-      }
-      if (failed) {
-        // Usually GitHub asking for a slower pace. Wait, then carry on.
-        console.warn('old photos: copying paused', failed);
-        _oldProblem = 'copy'; oldStatus();
-        setTimeout(copyOldPhotos, 60000);
-        break;
-      }
-      if (_oldProblem === 'copy') _oldProblem = '';
-      oldStatus();
-    }
-  } catch(e) {
-    console.warn('old photos: copying stopped', e);
-    _oldProblem = 'copy'; setTimeout(copyOldPhotos, 60000);
-  }
-  _oldCopying = false;
-  oldStatus();
+  dropUndone();
 }
 
 // Swipe gesture for sort mode. Transforms are applied inside a
