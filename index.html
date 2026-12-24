@@ -669,7 +669,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
   <div style="display:flex; gap:32px; margin-top:18px; align-items:center;">
     <button id="sortBtnSkip" onclick="sortSkip()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--skip-b);background:var(--skip);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Skip">✕</button>
     <button id="sortBtnDelete" onclick="sortDelete()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--no-b);background:var(--no);font-size:16px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Delete">🗑</button>
-    <button id="sortBtnUndo" onclick="oldUndo()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--faint);background:var(--bg);font-size:18px;cursor:pointer;color:var(--ink);display:none;align-items:center;justify-content:center;" title="Undo" aria-label="Undo">↺</button>
+    <button id="sortBtnUndo" onclick="sortUndo()" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--faint);background:var(--bg);font-size:18px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Undo" aria-label="Undo">↺</button>
     <button id="sortBtnSave" onclick="sortSave()" style="width:56px;height:56px;border-radius:50%;border:1.5px solid var(--ok-b);background:var(--ok);font-size:22px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;" title="Add to board">+</button>
   </div>
   <div style="margin-top:14px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);">
@@ -1117,6 +1117,25 @@ async function prepareStore() {
 
 // Without a working image worker, private photos fail to load on their own. Fetch them here instead.
 var _direct = {};
+function directPhoto(src, path) {
+  if (!_direct[src]) _direct[src] = fetch(ghUrl(path), { headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store' }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.blob();
+  }).then(function(b) { return URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); });
+  return _direct[src];
+}
+// Loads a photo off screen and answers with an address that shows at once. Images that are not on
+// the page never reach the error listener below, so the direct route is taken here as well.
+function warmPhoto(src) {
+  function shown(u) {
+    return new Promise(function(ok, no) { var im = new Image(); im.onload = function() { ok(u); }; im.onerror = function() { no(new Error('not loaded')); }; im.src = u; });
+  }
+  return shown(src).catch(function(e) {
+    var m = src.match(/^https:\/\/raw\.githubusercontent\.com\/[^\/]+\/moody-data\/main\/((?:images|thumbs)\/[^?#]+)/);
+    if (!m || !getGhToken()) throw e;
+    return directPhoto(src, m[1]).then(shown, function(err) { delete _direct[src]; throw err; });
+  });
+}
 document.addEventListener('error', function(e) {
   var img = e.target;
   if (!img || img.tagName !== 'IMG' || !getGhToken()) return;
@@ -1124,11 +1143,7 @@ document.addEventListener('error', function(e) {
   if (!m) return;
   e.stopImmediatePropagation();
   var src = img.src;
-  if (!_direct[src]) _direct[src] = fetch(ghUrl(m[1]), { headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store' }).then(function(r) {
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.blob();
-  }).then(function(b) { return URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); });
-  _direct[src].then(function(u) { if (img.src === src) img.src = u; }, function(err) {
+  directPhoto(src, m[1]).then(function(u) { if (img.src === src) img.src = u; }, function(err) {
     delete _direct[src]; console.warn('photo not loaded', m[1], err);
     // A missing preview falls back to the full photo.
     if (m[1].indexOf('thumbs/') === 0 && img.src === src) img.src = src.replace('/thumbs/', '/images/');
@@ -1513,7 +1528,8 @@ function renderUploadPurpose() {
 }
 function sortSetPurpose(name) {
   var post = sortQueue[sortIndex];
-  if (!post || post._picked) return;
+  if (!post || post._picked || _sortMoving) return;
+  _sortUndo.push(sortSnapshot(post, 'purpose'));
   Object.defineProperty(post, '_picked', { value: true, configurable: true }); // ignore a double tap during the animation
   setPurpose(post.id, name);
   sortAnimateAndAdvance(1, function() { delete post._picked; });
@@ -3397,13 +3413,13 @@ function boardPickerDone() {
   document.getElementById('boardPickerModal').classList.remove('open');
   if (!ctx) return;
   var boards = getBoards().concat(ctx.drafts.filter(function(b) { return ctx.selected[b.id]; }));
-  var added = 0, removed = 0;
+  var added = 0, removed = 0, how = { added: [], removed: [], created: ctx.drafts.map(function(b) { return b.id; }) };
   boards.forEach(function(b) {
     if (!!ctx.selected[b.id] === !!ctx.was[b.id]) return; // not touched in this picker
     var has = (b.postIds || []).indexOf(ctx.postId) >= 0;
     var want = !!ctx.selected[b.id];
-    if (want && !has) { b.postIds = b.postIds || []; b.postIds.push(ctx.postId); b.lastAddedAt = Date.now(); added++; }
-    else if (!want && has) { b.postIds = b.postIds.filter(function(pid) { return pid !== ctx.postId; }); removed++; }
+    if (want && !has) { b.postIds = b.postIds || []; b.postIds.push(ctx.postId); b.lastAddedAt = Date.now(); added++; how.added.push(b.id); }
+    else if (!want && has) { b.postIds = b.postIds.filter(function(pid) { return pid !== ctx.postId; }); removed++; how.removed.push(b.id); }
   });
   if (added || removed) {
     saveBoards(boards).then(function(r) {
@@ -3412,7 +3428,7 @@ function boardPickerDone() {
     if (added) logInteraction(ctx.postId, 'board');
     renderGrid();
   }
-  if (ctx.onDone) ctx.onDone(added, removed);
+  if (ctx.onDone) ctx.onDone(added, removed, how);
 }
 
 function boardPickerCancel() {
@@ -4844,20 +4860,34 @@ function updateSortFilterPills() {
   document.getElementById('sortFilterAll').classList.toggle('active', f === 'all');
 }
 
-var _sortPreloaded = {};
+var _sortWarm = {}; // photo address -> { url } once it is ready to show
+function warmSort(src) {
+  if (_sortWarm[src]) return _sortWarm[src].wait;
+  var w = _sortWarm[src] = { url: null };
+  w.wait = warmPhoto(src).then(function(u) { w.url = u; return u; });
+  w.wait.catch(function() { delete _sortWarm[src]; });
+  return w.wait;
+}
 function preloadSortImages() {
-  // Warm the next few images so advancing feels instant.
-  for (var i = sortIndex + 1; i <= sortIndex + 3 && i < sortQueue.length; i++) {
-    var p = sortQueue[i];
-    if (!p || !p.image || _sortPreloaded[p.id]) continue; // old ids are below 2000, so they never clash
-    var im = new Image();
-    im.src = oldMode ? oldImg(p) : bustUrl(p);
-    _sortPreloaded[p.id] = true;
-  }
+  // Warm the next few photos so advancing feels instant: small previews first, then full photos.
+  var next = sortQueue.slice(sortIndex + 1, sortIndex + 6);
+  if (!oldMode) next.forEach(function(p) { warmSort(thumbUrl(p)); });
+  next.slice(0, 3).forEach(function(p) { warmSort(oldMode ? oldImg(p) : bustUrl(p)); });
+}
+// Shows the small preview at once and swaps in the full photo when it has arrived.
+function showSortImage(post) {
+  var img = document.getElementById('sortImg'), full = bustUrl(post), small = thumbUrl(post);
+  var ready = _sortWarm[full] && _sortWarm[full].url;
+  if (ready || small === full) { img.src = ready || full; return; }
+  img.src = (_sortWarm[small] && _sortWarm[small].url) || small;
+  warmSort(full).then(function(u) {
+    if (!oldMode && sortQueue[sortIndex] && sortQueue[sortIndex].id === post.id) img.src = u;
+  }, function() { console.warn('full photo not loaded', post.id); });
 }
 function showSortCard() {
   var done = document.getElementById('sortDoneMsg');
   var card = document.getElementById('sortCard');
+  if (!oldMode) sortUndoState();
   done.textContent = oldMode ? 'That was the last old photo.' : 'All caught up. Nothing left to sort.';
   if (sortIndex >= sortQueue.length) {
     card.style.display = 'none';
@@ -4873,7 +4903,7 @@ function showSortCard() {
   card.style.opacity = '1';
   var post = sortQueue[sortIndex];
   if (oldMode) { showOldCard(post); return; }
-  document.getElementById('sortImg').src = bustUrl(post);
+  showSortImage(post);
   document.getElementById('sortUser').textContent = post.username === 'unknown' ? '' : '@' + post.username;
   document.getElementById('sortCaption').textContent = post.caption || post.description || '';
   renderPurposeChips(document.getElementById('sortPurpose'), post.purpose, post.purpose_confirmed, sortSetPurpose);
@@ -4881,12 +4911,15 @@ function showSortCard() {
   preloadSortImages();
 }
 
+var _sortMoving = false; // a double tap must not act on the next photo unseen
 function sortAnimateAndAdvance(dir, cb) {
+  _sortMoving = true;
   var card = document.getElementById('sortCard');
   card.style.transition = 'transform 0.15s ease-out, opacity 0.15s ease-out';
   card.style.transform = 'translateX(' + (dir * 140) + 'px) rotate(' + (dir * 8) + 'deg)';
   card.style.opacity = '0';
   setTimeout(function() {
+    _sortMoving = false;
     sortIndex++;
     saveSortState();
     if (cb) cb();
@@ -4894,12 +4927,72 @@ function sortAnimateAndAdvance(dir, cb) {
   }, 150);
 }
 
-function sortSkip() { if (oldMode) return oldDecide(false); sortAnimateAndAdvance(-1, null); }
+function sortSkip() {
+  if (oldMode) return oldDecide(false);
+  var post = sortQueue[sortIndex];
+  if (!post || _sortMoving) return;
+  _sortUndo.push(sortSnapshot(post, 'skip'));
+  sortAnimateAndAdvance(-1, null);
+}
+
+// UNDO: steps back through everything done in Sort since Moody opened.
+var _sortUndo = [];
+function sortSnapshot(post, did) {
+  var log = getLog()[post.id];
+  return { id: post.id, did: did, purpose: post.purpose, confirmed: post.purpose_confirmed, log: log ? JSON.parse(JSON.stringify(log)) : null };
+}
+function sortUndoState() {
+  var u = document.getElementById('sortBtnUndo');
+  u.disabled = !_sortUndo.length; u.style.opacity = _sortUndo.length ? '1' : '0.35';
+}
+function sortUndo() {
+  if (oldMode) return oldUndo();
+  if (_sortMoving || !_sortUndo.length) return;
+  var u = _sortUndo.pop(), said = 'Back one photo.', saves = [];
+  if (u.did === 'delete' && TRASH.some(function(t) { return t.post && t.post.id === u.id; })) {
+    saves.push(restoreFromTrash(u.id)); said = 'Photo restored.';
+  }
+  var post = getAllPosts().find(function(p) { return p.id === u.id; });
+  if (!post) { sortUndoState(); toast('That photo is no longer in Moody.', 4000); return; }
+  if (u.how) {
+    var names = [];
+    var boards = getBoards().filter(function(b) {
+      var ids = b.postIds || [];
+      if (u.how.added.indexOf(b.id) >= 0 && ids.indexOf(u.id) >= 0) {
+        names.push(b.name);
+        b.postIds = ids.filter(function(id) { return id !== u.id; });
+        if (!b.postIds.length && u.how.created.indexOf(b.id) >= 0) return false; // made in this step
+      } else if (u.how.removed.indexOf(b.id) >= 0 && ids.indexOf(u.id) < 0) { b.postIds = ids.concat([u.id]); said = 'Board change undone.'; }
+      return true;
+    });
+    if (names.length) said = 'Taken off ' + names.join(', ') + '.';
+    if (u.how.added.length || u.how.removed.length) saves.push(saveBoards(boards));
+  }
+  if (u.did !== 'delete' && (post.purpose !== u.purpose || !!post.purpose_confirmed !== !!u.confirmed)) {
+    if (!u.how) said = 'Purpose undone.';
+    post.purpose = u.purpose; post.purpose_confirmed = u.confirmed;
+    saves.push(syncPostsToGitHub());
+  }
+  var log = getLog();
+  if (u.log) log[u.id] = u.log; else delete log[u.id];
+  localStorage.setItem('m2_log', JSON.stringify(log));
+  // Put the photo back in front, wherever the queue has moved to since.
+  var at = sortQueue.findIndex(function(p) { return p.id === u.id; });
+  if (at >= 0) { sortQueue.splice(at, 1); if (at < sortIndex) sortIndex--; }
+  sortQueue.splice(sortIndex, 0, post);
+  saveSortState(); showSortCard(); renderGrid();
+  toast(said, 2500);
+  Promise.all(saves).then(function(all) {
+    var bad = all.find(function(x) { return !x.ok; });
+    if (bad) alert('Undone here, but it did not sync permanently:\n\n' + bad.reason);
+  });
+}
 
 function sortSave() {
   if (oldMode) return oldDecide(true);
   var post = sortQueue[sortIndex];
-  if (!post) return;
+  if (!post || _sortMoving) return;
+  var undo = sortSnapshot(post, 'board');
   // Snap the card back to neutral while the picker is open (a swipe may have
   // left it half-dragged). It only animates away after Done — closing the
   // picker without Done leaves the photo exactly where it was.
@@ -4909,7 +5002,8 @@ function sortSave() {
   card.style.opacity = '1';
   openBoardPicker({
     postId: post.id,
-    onDone: function(added) {
+    onDone: function(added, removed, how) {
+      undo.how = how; _sortUndo.push(undo);
       if (added && post.purpose && !post.purpose_confirmed) setPurpose(post.id, post.purpose);
       sortAnimateAndAdvance(1, null);
     },
@@ -4920,8 +5014,9 @@ function sortSave() {
 function sortDelete() {
   if (oldMode) return oldDecide(false);
   var post = sortQueue[sortIndex];
-  if (!post) return;
+  if (!post || _sortMoving) return;
   var postId = post.id;
+  _sortUndo.push(sortSnapshot(post, 'delete'));
   // No confirmation — deletes go to Recently Deleted and are restorable for
   // 7 days from the Deleted tab, so an instant delete is now safe.
   sortQueue.splice(sortIndex, 1);
@@ -5030,7 +5125,7 @@ function dropUndone() {
 function oldChrome() {
   function show(id, on, how) { document.getElementById(id).style.display = on ? how : 'none'; }
   show('sortReshuffle', !oldMode, ''); show('sortBtnDelete', !oldMode, 'flex');
-  show('sortBtnUndo', oldMode, 'flex'); show('sortOldStatus', oldMode, 'block');
+  show('sortBtnUndo', true, 'flex'); show('sortOldStatus', oldMode, 'block');
   document.getElementById('sortBtnSkip').title = oldMode ? 'Leave out' : 'Skip';
   document.getElementById('sortBtnSave').title = oldMode ? 'Add back' : 'Add to board';
 }
