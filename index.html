@@ -471,7 +471,28 @@ nav {
   .lb-meta { flex-direction: column; gap: 12px; }
   .lb-tags { max-width: 100%; justify-content: flex-start; }
   .boards-grid { grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+  /* Buttons used to overlap here, with Share covering Delete. */
+  .board-detail-header { flex-wrap: wrap; gap: 10px 14px; padding: 12px; }
+  .board-detail-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .board-header-actions { flex: 1 0 100%; flex-wrap: wrap; margin-left: 0; gap: 8px; }
+  .board-mode-tabs { flex: 1 0 100%; margin-left: 0; }
+  .board-mode-tab { flex: 1; min-height: 40px; }
+  .board-action-btn, .board-delete-btn, .back-btn { min-height: 40px; }
 }
+
+/* NEW BOARD, UNDO */
+.nb-modal { display: flex; flex-direction: column; }
+.nb-input { font-size: 16px; font-family: var(--f); color: var(--ink); background: transparent; border: none; border-bottom: 1px solid var(--faint); border-radius: 0; padding: 10px 0; margin-bottom: 10px; width: 100%; outline-offset: 2px; }
+.nb-photos { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: 6px; height: 44vh; overflow-y: auto; font-size: 12px; color: var(--muted); }
+.nb-photo { position: relative; padding: 0; border: none; background: var(--place); aspect-ratio: 4 / 5; cursor: pointer; overflow: hidden; }
+.nb-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nb-photo[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: -3px; }
+.nb-photo[aria-pressed="true"] img { opacity: 0.6; }
+.nb-photo[aria-pressed="true"]::after { content: '✓'; position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; line-height: 22px; background: var(--ink); color: var(--bg); font-size: 12px; }
+#undoBar { position: fixed; left: 14px; right: 110px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 891; background: var(--ink); color: var(--bg); font-size: 13px; align-items: center; gap: 10px; padding-left: 14px; }
+#undoText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#undoBtn { min-height: 44px; padding: 0 16px; background: none; border: none; color: var(--bg); font: 600 13px var(--f); text-decoration: underline; cursor: pointer; }
+#confirmModal .confirm-btn { min-height: 44px; }
 
 /* DELETE CONFIRM */
 .confirm-modal { position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:900;display:none;align-items:center;justify-content:center; }
@@ -797,6 +818,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 </div>
 
 <div id="toast" role="status" style="display:none"></div>
+<div id="undoBar" role="status" style="display:none"><span id="undoText"></span><button id="undoBtn">Undo</button></div>
 <button id="noteBtn" onclick="openNotes()">Note</button>
 <div class="modal-bg" id="noteModal">
   <div class="modal" style="max-width:420px">
@@ -808,6 +830,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
     <button class="modal-save" onclick="copyNotes()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Copy all notes</button>
     <div class="modal-status" id="noteStatus"></div>
     <div id="noteList"></div>
+  </div>
+</div>
+
+<!-- NEW BOARD -->
+<div class="modal-bg" id="newBoardModal">
+  <div class="modal nb-modal">
+    <div class="modal-title">New board</div>
+    <button class="modal-close" aria-label="Close" onclick="closeNewBoard()">×</button>
+    <input class="nb-input" id="newBoardName" placeholder="Board name" aria-label="Board name" autocomplete="off" oninput="updateNewBoard()">
+    <input class="nb-input" id="newBoardFind" type="search" placeholder="Search your photos" aria-label="Search your photos" autocomplete="off" oninput="renderNewBoardPhotos()">
+    <div class="nb-photos" id="newBoardPhotos"></div>
+    <div class="modal-status" id="newBoardCount" role="status"></div>
+    <button class="modal-save" id="newBoardSave" onclick="saveNewBoard()">Create board</button>
   </div>
 </div>
 
@@ -1668,7 +1703,7 @@ function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, func
 function ghDecode(b64) { return decodeURIComponent(escape(atob(String(b64 || '').replace(/\n/g, '')))); }
 function ghMapOf(arr, keyFn) { var m = {}; (arr || []).forEach(function(it) { m[String(keyFn(it))] = JSON.stringify(it); }); return m; }
 function ghSetBase(file, sha, arr, keyFn) { GH_BASE[file] = { sha: sha || null, map: ghMapOf(arr, keyFn) }; }
-function ghMerge3(baseMap, local, remote, keyFn) {
+function ghMerge3(baseMap, local, remote, keyFn, both) {
   var localMap = {}; local.forEach(function(it) { localMap[String(keyFn(it))] = it; });
   var remoteKeys = {}; var out = [];
   remote.forEach(function(r) {
@@ -1676,7 +1711,7 @@ function ghMerge3(baseMap, local, remote, keyFn) {
     if (Object.prototype.hasOwnProperty.call(localMap, k)) {
       var l = localMap[k];
       var localUnchanged = (k in baseMap) && JSON.stringify(l) === baseMap[k];
-      out.push(localUnchanged ? r : l);
+      out.push(localUnchanged ? r : both && (k in baseMap) ? both(JSON.parse(baseMap[k]), l, r) : l);
     } else if (!(k in baseMap)) {
       out.push(r); // added on another device
     } // else: deleted on this device -> drop
@@ -1689,7 +1724,20 @@ function ghMerge3(baseMap, local, remote, keyFn) {
   });
   return out;
 }
-async function ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt) {
+// Same board changed in two places: keep the photos added and removed on both sides.
+function mergeBoard(base, local, remote) {
+  var out = Object.assign({}, remote);
+  Object.keys(Object.assign({}, base, local)).forEach(function(k) {
+    if (JSON.stringify(local[k]) === JSON.stringify(base[k])) return; // not changed here
+    if (k in local) out[k] = local[k]; else delete out[k];
+  });
+  var was = base.postIds || [], mine = local.postIds || [], theirs = remote.postIds || [];
+  out.postIds = theirs.filter(function(id) { return mine.indexOf(id) >= 0 || was.indexOf(id) < 0; });
+  mine.forEach(function(id) { if (was.indexOf(id) < 0 && out.postIds.indexOf(id) < 0) out.postIds.push(id); });
+  if (local.lastAddedAt || remote.lastAddedAt) out.lastAddedAt = Math.max(local.lastAddedAt || 0, remote.lastAddedAt || 0);
+  return out;
+}
+async function ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt, both) {
   _attempt = _attempt || 0;
   var token = getGhToken();
   if (!token) return { ok: false, reason: 'No GitHub token set (Settings) — this change is only saved on this device.' };
@@ -1717,26 +1765,27 @@ async function ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt) {
       throw new Error('Could not read current ' + file + ' (HTTP ' + getRes.status + ')');
     }
     var local = getLocal() || [];
-    var next = remote ? ghMerge3(base.map, local, remote, keyFn) : local;
+    var next = remote ? ghMerge3(base.map, local, remote, keyFn, both) : local;
     // Shrink guard: never let one save drop more than half of a sizeable file.
     var before = remote ? remote.length : Object.keys(base.map).length;
     if (before >= 10 && next.length < before * 0.5) {
       return { ok: false, reason: 'Blocked: this save would shrink ' + file + ' from ' + before + ' to ' + next.length + ' items. Nothing was changed on GitHub.' };
     }
     if (remote) setLocal(next);
-    var payload = { message: 'Update ' + file, content: btoa(unescape(encodeURIComponent(JSON.stringify(next)))) };
+    var sent = JSON.stringify(next); // edits made while this save is in flight must still count as unsaved
+    var payload = { message: 'Update ' + file, content: btoa(unescape(encodeURIComponent(sent))) };
     if (sha) payload.sha = sha;
     var putRes = await fetch(api, { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (!putRes.ok) {
       if (putRes.status === 409 && _attempt < 3) {
         await lbDelay(ghBackoff(_attempt));
-        return ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt + 1);
+        return ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt + 1, both);
       }
       var errBody = await putRes.json().catch(function(){ return {}; });
       throw new Error('GitHub rejected the save (HTTP ' + putRes.status + '): ' + (errBody.message || 'unknown error'));
     }
     var putJson = await putRes.json().catch(function(){ return {}; });
-    ghSetBase(file, putJson.content && putJson.content.sha, next, keyFn);
+    ghSetBase(file, putJson.content && putJson.content.sha, JSON.parse(sent), keyFn);
     return { ok: true, merged: !!remote };
   } catch(e) {
     console.error(file + ' sync failed', e);
@@ -1821,14 +1870,50 @@ async function loadAllBoards() {
 function syncBoardsToGitHub() { return ghSerialize(function() { return _syncBoardsRaw(0); }); }
 async function _syncBoardsRaw(_attempt) {
   try { localStorage.setItem('m2_boards_cache', JSON.stringify(BOARDS)); } catch(e) {}
-  return ghSafeWriteArray('boards.json', function() { return BOARDS; }, function(v) { BOARDS = v; try { localStorage.setItem('m2_boards_cache', JSON.stringify(v)); } catch(e){} }, _boardKey);
+  return ghSafeWriteArray('boards.json', function() { return BOARDS; }, function(v) { BOARDS = v; try { localStorage.setItem('m2_boards_cache', JSON.stringify(v)); } catch(e){} }, _boardKey, 0, mergeBoard);
 }
 
+// Boards changed in another tab or device show up when you come back to this one.
+var _boardsPulledAt = 0;
+function pullBoards() {
+  if (!STORE_OK || VIEW_ONLY || !GH_BASE['boards.json'] || Date.now() - _boardsPulledAt < 3000) return Promise.resolve();
+  _boardsPulledAt = Date.now();
+  return ghSerialize(async function() {
+    var r = await fetch(ghUrl('data/boards.json'), { headers: ghHeaders(), cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var meta = await r.json(), base = GH_BASE['boards.json'];
+    if (meta.sha === base.sha) return;
+    var txt = meta.content && meta.content.trim() ? meta.content : null;
+    if (!txt) {
+      var b = await fetch(REPO_API + '/git/blobs/' + meta.sha, { headers: ghHeaders(), cache: 'no-store' });
+      if (!b.ok) throw new Error('blob HTTP ' + b.status);
+      txt = (await b.json()).content;
+    }
+    var remote = JSON.parse(ghDecode(txt));
+    if (!Array.isArray(remote)) throw new Error('boards.json is not a list');
+    BOARDS = ghMerge3(base.map, BOARDS, remote, _boardKey, mergeBoard);
+    ghSetBase('boards.json', meta.sha, remote, _boardKey);
+    try { localStorage.setItem('m2_boards_cache', JSON.stringify(BOARDS)); } catch(e) {}
+    refreshBoardsView();
+  }).catch(function(e) { console.warn('board refresh failed', e); });
+}
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') pullBoards(); });
+window.addEventListener('focus', pullBoards);
+function refreshBoardsView() {
+  if (pickerCtx) renderBoardPickList();
+  if (document.getElementById('boardsPage').style.display === 'none') return;
+  if (!currentBoardId) return renderBoards();
+  var board = getBoards().find(function(b) { return b.id === currentBoardId; });
+  if (!board) { closeBoard(); toast('This board was deleted in another tab or device.', 7000); return; }
+  document.getElementById('boardDetailName').textContent = board.name;
+  if (currentBoardMode === 'gallery') renderGrid();
+}
 function getBoards() { return BOARDS; }
 function saveBoards(b) {
   BOARDS = b;
   return syncBoardsToGitHub().then(function(r) {
     if (!r.ok) console.warn('Board change not permanently synced:', r.reason);
+    else if (r.merged) refreshBoardsView();
     return r;
   });
 }
@@ -3074,13 +3159,53 @@ function renderBoards() {
     grid.appendChild(card);
   });
 }
+// A new board is only saved once it has a name and at least one photo.
+var newBoardIds = [];
 function createBoard() {
-  var name = prompt('Board name:');
-  if (!name || !name.trim()) return;
-  var boards = getBoards();
-  boards.push({ id: Date.now().toString(), name: name.trim(), postIds: [] });
-  saveBoards(boards);
-  renderBoards();
+  newBoardIds = [];
+  document.getElementById('newBoardName').value = '';
+  document.getElementById('newBoardFind').value = '';
+  renderNewBoardPhotos(); updateNewBoard();
+  document.getElementById('newBoardModal').classList.add('open');
+}
+function closeNewBoard() { document.getElementById('newBoardModal').classList.remove('open'); newBoardIds = []; }
+function updateNewBoard() {
+  var n = newBoardIds.length;
+  document.getElementById('newBoardSave').disabled = !n || !document.getElementById('newBoardName').value.trim();
+  document.getElementById('newBoardCount').textContent = n ? n + (n === 1 ? ' photo' : ' photos') + ' picked' : 'Pick at least one photo.';
+}
+function renderNewBoardPhotos() {
+  var grid = document.getElementById('newBoardPhotos'), term = document.getElementById('newBoardFind').value.trim().toLowerCase();
+  var posts = getAllPosts().filter(function(p) { return !term || match(p, term); }).reverse();
+  grid.innerHTML = '';
+  if (!posts.length) grid.textContent = term ? 'No photos match.' : 'Add a photo to Moody first.';
+  posts.forEach(function(p) {
+    var b = document.createElement('button'), img = document.createElement('img');
+    b.type = 'button'; b.className = 'nb-photo'; b.dataset.id = p.id;
+    b.setAttribute('aria-pressed', newBoardIds.indexOf(p.id) >= 0);
+    img.loading = 'lazy'; img.alt = p.description || 'Photo ' + p.id;
+    useThumb(img, p);
+    b.appendChild(img);
+    b.onclick = function() {
+      var i = newBoardIds.indexOf(p.id);
+      if (i >= 0) newBoardIds.splice(i, 1); else newBoardIds.push(p.id);
+      b.setAttribute('aria-pressed', i < 0);
+      updateNewBoard();
+    };
+    grid.appendChild(b);
+  });
+}
+function saveNewBoard() {
+  var name = document.getElementById('newBoardName').value.trim();
+  var ids = newBoardIds.filter(function(id) { return getAllPosts().some(function(p) { return p.id === id; }); });
+  if (!name || !ids.length) return;
+  var board = { id: Date.now().toString(), name: name, postIds: ids, lastAddedAt: Date.now() };
+  closeNewBoard();
+  saveBoards(getBoards().concat([board])).then(function(r) {
+    if (!r.ok) alert('This board was created here, but did not sync permanently:\n\n' + r.reason);
+  });
+  ids.forEach(function(id) { logInteraction(id, 'board'); });
+  openBoard(board.id);
 }
 function openBoard(id) {
   currentBoardId = id;
@@ -3120,11 +3245,33 @@ function closeBoard() {
   renderBoards();
 }
 function deleteCurrentBoard() {
-  if (!currentBoardId || !confirm('Delete this board?')) return;
-  saveBoards(getBoards().filter(function(b) { return b.id !== currentBoardId; })).then(function(r) {
-    if (!r.ok) alert('This board was removed here, but the deletion did not sync permanently:\n\n' + r.reason + '\n\nIt may still appear on other devices. Try again, or check your GitHub token in Settings.');
+  var id = currentBoardId, board = getBoards().find(function(b) { return b.id === id; });
+  if (!board) return;
+  var n = getAllPosts().filter(function(p) { return (board.postIds || []).indexOf(p.id) >= 0; }).length;
+  openConfirm('Delete \u201c' + board.name + '\u201d?', n ? (n === 1 ? 'Its 1 photo stays' : 'Its ' + n + ' photos stay') + ' in your collection.' : 'This board is empty.', function() {
+    var at = getBoards().findIndex(function(b) { return b.id === id; });
+    if (at < 0) return;
+    var gone = getBoards()[at];
+    var done = saveBoards(getBoards().filter(function(b) { return b.id !== id; }));
+    if (currentBoardId === id) closeBoard();
+    offerUndo('Deleted \u201c' + gone.name + '\u201d', function() {
+      if (getBoards().some(function(b) { return b.id === id; })) return;
+      var back = getBoards().slice();
+      back.splice(at, 0, gone);
+      saveBoards(back).then(function(r) { if (!r.ok) alert('The board is back here, but did not sync permanently:\n\n' + r.reason); });
+      refreshBoardsView();
+    });
+    done.then(function(r) {
+      if (!r.ok) alert('This board was removed here, but the deletion did not sync permanently:\n\n' + r.reason + '\n\nIt may still appear on other devices. Try again, or check your GitHub token in Settings.');
+    });
   });
-  closeBoard();
+}
+function offerUndo(text, undo) {
+  var bar = document.getElementById('undoBar');
+  document.getElementById('undoText').textContent = text;
+  document.getElementById('undoBtn').onclick = function() { clearTimeout(bar._t); bar.style.display = 'none'; undo(); };
+  bar.style.display = 'flex';
+  clearTimeout(bar._t); bar._t = setTimeout(function() { bar.style.display = 'none'; }, 10000);
 }
 
 // BOARD PICKER — multi-select checklist. Every row shows whether the photo is
@@ -3139,7 +3286,7 @@ function openBoardPicker(opts) {
   if (!postId) return;
   var selected = {};
   getBoards().forEach(function(b) { if ((b.postIds || []).indexOf(postId) >= 0) selected[b.id] = true; });
-  pickerCtx = { postId: postId, selected: selected, onDone: opts.onDone || null, onCancel: opts.onCancel || null };
+  pickerCtx = { postId: postId, selected: selected, was: Object.assign({}, selected), drafts: [], onDone: opts.onDone || null, onCancel: opts.onCancel || null };
   renderBoardPickList();
   document.getElementById('boardPickerModal').classList.add('open');
 }
@@ -3194,7 +3341,7 @@ function suggestBoardsForPost(postId, topN) {
 
 function renderBoardPickList() {
   var list = document.getElementById('boardPickList');
-  var boards = getBoards();
+  var boards = getBoards().concat(pickerCtx ? pickerCtx.drafts : []);
   list.innerHTML = '';
   if (!boards.length) {
     list.innerHTML = '<div style="padding:16px 0;color:var(--muted);font-size:12px;">No boards yet.</div>';
@@ -3249,9 +3396,10 @@ function boardPickerDone() {
   pickerCtx = null;
   document.getElementById('boardPickerModal').classList.remove('open');
   if (!ctx) return;
-  var boards = getBoards();
+  var boards = getBoards().concat(ctx.drafts.filter(function(b) { return ctx.selected[b.id]; }));
   var added = 0, removed = 0;
   boards.forEach(function(b) {
+    if (!!ctx.selected[b.id] === !!ctx.was[b.id]) return; // not touched in this picker
     var has = (b.postIds || []).indexOf(ctx.postId) >= 0;
     var want = !!ctx.selected[b.id];
     if (want && !has) { b.postIds = b.postIds || []; b.postIds.push(ctx.postId); b.lastAddedAt = Date.now(); added++; }
@@ -3277,14 +3425,11 @@ function boardPickerCancel() {
 function createBoardFromPicker() {
   var name = prompt('Board name:');
   if (!name || !name.trim()) return;
-  var boards = getBoards();
+  if (!pickerCtx) return;
+  // Held here until Done. Closing the picker, or unticking it, means it is never created.
   var b = { id: Date.now().toString(), name: name.trim(), postIds: [] };
-  boards.push(b);
-  // The board itself is created (and synced) immediately so it survives even
-  // if the picker is cancelled — but the photo's membership in it still only
-  // commits on Done. It starts pre-checked.
-  saveBoards(boards);
-  if (pickerCtx) pickerCtx.selected[b.id] = true;
+  pickerCtx.drafts.push(b);
+  pickerCtx.selected[b.id] = true;
   renderBoardPickList();
 }
 
@@ -4183,8 +4328,9 @@ var confirmCallback = null;
 function openConfirm(msg, sub, cb) {
   document.getElementById('confirmMsg').textContent = msg;
   document.getElementById('confirmSub').textContent = sub || '';
+  document.getElementById('confirmOkBtn').textContent = 'Delete';
   confirmCallback = cb;
-  document.getElementById('confirmOkBtn').onclick = function() { closeConfirm(); if (confirmCallback) confirmCallback(); };
+  document.getElementById('confirmOkBtn').onclick = function() { closeConfirm(); if (cb) cb(); };
   document.getElementById('confirmModal').classList.add('open');
 }
 function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); confirmCallback = null; }
