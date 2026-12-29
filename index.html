@@ -69,7 +69,7 @@ nav {
 
 .grid { padding: 16px 20px; columns: 5 180px; column-gap: 8px; }
 .card {
-  break-inside: avoid; margin-bottom: 8px; cursor: pointer;
+  break-inside: avoid; margin-bottom: 8px; cursor: pointer; touch-action: manipulation;
   position: relative; overflow: hidden; background: var(--faint);
 }
 .card img { width: 100%; display: block; transition: opacity 0.2s; }
@@ -104,7 +104,7 @@ nav {
 }
 .lb-close:hover { color: var(--ink); background:var(--place); }
 .lb-img-wrap { position: relative; }
-.lb-img { width: 100%; display: block; max-height: 52vh; object-fit: contain; background:var(--place); }
+.lb-img { touch-action: manipulation; width: 100%; display: block; max-height: 52vh; object-fit: contain; background:var(--place); }
 .lb-meta {
   padding: 20px 24px 16px; border-bottom: 1px solid var(--faint);
   display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;
@@ -521,28 +521,18 @@ nav {
 /* CROP PREVIEW */
 .crop-modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:800; flex-direction:column; align-items:center; justify-content:center; }
 .crop-modal-bg.open { display:flex; }
-.crop-box { position:relative; background:#000; max-width:min(420px,92vw); touch-action:none; }
-.crop-box img { display:block; width:100%; max-height:65vh; object-fit:contain; user-select:none; pointer-events:none; }
-.crop-overlay-top { position:absolute; top:0; left:0; right:0; background:rgba(0,0,0,0.55); pointer-events:none; }
-.crop-overlay-bottom { position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.55); pointer-events:none; }
-.crop-handle {
-  position:absolute; left:0; right:0; height:4px;
-  background:#fff; cursor:ns-resize; touch-action:none; z-index:10;
-}
-.crop-handle::before {
-  content:''; position:absolute; left:0; right:0;
-  top:-20px; bottom:-20px; /* 40px tall touch target */
-}
-.crop-handle::after {
-  content:'⋯'; position:absolute; left:50%; top:50%;
-  transform:translate(-50%,-50%);
-  font-size:18px; color:#fff; letter-spacing:3px; pointer-events:none;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.6);
-}
-.crop-handle-top { top:0; }
-.crop-handle-bottom { bottom:0; }
-.crop-actions { display:flex; gap:10px; margin-top:16px; }
-.crop-btn { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; padding:10px 24px; border:none; cursor:pointer; font-family:var(--f); }
+.crop-box { padding:24px; touch-action:none; cursor:move; }
+.crop-stage { position:relative; overflow:hidden; background:#000; }
+.crop-stage img { display:block; user-select:none; -webkit-user-select:none; pointer-events:none; }
+.crop-frame { position:absolute; border:1px solid #fff; box-shadow:0 0 0 9999px rgba(0,0,0,0.55); pointer-events:none; }
+.crop-frame i { position:absolute; width:22px; height:22px; border:0 solid #fff; }
+.crop-frame .tl { top:0; left:0; border-width:4px 0 0 4px; } .crop-frame .tr { top:0; right:0; border-width:4px 4px 0 0; }
+.crop-frame .bl { bottom:0; left:0; border-width:0 0 4px 4px; } .crop-frame .br { bottom:0; right:0; border-width:0 4px 4px 0; }
+.crop-frame .t, .crop-frame .b { left:calc(50% - 14px); width:28px; height:4px; background:#fff; } .crop-frame .t { top:0; } .crop-frame .b { bottom:0; }
+.crop-frame .l, .crop-frame .r { top:calc(50% - 14px); width:4px; height:28px; background:#fff; } .crop-frame .l { left:0; } .crop-frame .r { right:0; }
+.crop-actions { display:flex; gap:8px; margin-top:4px; }
+.crop-btn { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; padding:10px 14px; min-height:44px; border:none; cursor:pointer; font-family:var(--f); }
+.crop-btn:disabled { opacity:0.5; }
 .crop-btn-cancel { background:rgba(255,255,255,0.12); color:#fff; }
 .crop-btn-ok { background:#fff; color:#111; }
 .crop-counter { font-size:10px; color:rgba(255,255,255,0.5); margin-top:8px; letter-spacing:0.1em; }
@@ -710,6 +700,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
     <div style="display:flex;gap:10px;align-items:center;padding:0 24px;margin-top:12px;flex-wrap:wrap;">
     <button class="lb-board-btn" onclick="openBoardPicker()" style="margin:0;">+ Add to board</button>
     <button id="recropBtn" class="lb-board-btn" onclick="recropFromLb()" style="margin:0;">Recrop</button>
+    <button id="lbOriginalBtn" class="lb-board-btn" onclick="toggleLbOriginal()" style="margin:0;display:none;">See original</button>
     <button class="lb-board-btn" id="lbRetagBtn" onclick="retagFromLb()" style="margin:0;">Re-tag</button>
     <button class="lb-board-btn" id="lbCensorBtn" onclick="autoCensorFromLb()" style="margin:0;">Auto-censor</button>
     <button class="lb-board-btn" id="lbRemoveBoardBtn" onclick="removeFromBoardLb()" style="margin:0;display:none;">Remove from board</button>
@@ -746,14 +737,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 <!-- CROP PREVIEW -->
 <div class="crop-modal-bg" id="cropModal">
   <div class="crop-box" id="cropBox">
-    <img id="cropImg" src="" alt="">
-    <div class="crop-overlay-top" id="cropOverlayTop"></div>
-    <div class="crop-overlay-bottom" id="cropOverlayBottom"></div>
-    <div class="crop-handle crop-handle-top" id="cropHandleTop"></div>
-    <div class="crop-handle crop-handle-bottom" id="cropHandleBottom"></div>
+    <div class="crop-stage" id="cropStage">
+      <img id="cropImg" src="" alt="">
+      <div class="crop-frame" id="cropFrame"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
+    </div>
   </div>
   <div class="crop-actions">
-    <button class="crop-btn crop-btn-cancel" onclick="cropCancel()">Skip crop</button>
+    <button class="crop-btn crop-btn-cancel" id="cropCancelBtn" onclick="cropCancel()">Skip crop</button>
+    <button class="crop-btn crop-btn-cancel" onclick="cropFull()">Full photo</button>
     <button class="crop-btn crop-btn-ok" id="cropConfirmBtn" onclick="cropConfirm()">Use this crop</button>
   </div>
   <div class="crop-counter" id="cropCounter"></div>
@@ -1131,7 +1122,7 @@ function warmPhoto(src) {
     return new Promise(function(ok, no) { var im = new Image(); im.onload = function() { ok(u); }; im.onerror = function() { no(new Error('not loaded')); }; im.src = u; });
   }
   return shown(src).catch(function(e) {
-    var m = src.match(/^https:\/\/raw\.githubusercontent\.com\/[^\/]+\/moody-data\/main\/((?:images|thumbs)\/[^?#]+)/);
+    var m = src.match(/^https:\/\/raw\.githubusercontent\.com\/[^\/]+\/moody-data\/main\/((?:images|thumbs|originals)\/[^?#]+)/);
     if (!m || !getGhToken()) throw e;
     return directPhoto(src, m[1]).then(shown, function(err) { delete _direct[src]; throw err; });
   });
@@ -1139,7 +1130,7 @@ function warmPhoto(src) {
 document.addEventListener('error', function(e) {
   var img = e.target;
   if (!img || img.tagName !== 'IMG' || !getGhToken()) return;
-  var m = img.src.match(/^https:\/\/raw\.githubusercontent\.com\/[^\/]+\/moody-data\/main\/((?:images|thumbs)\/[^?#]+)/);
+  var m = img.src.match(/^https:\/\/raw\.githubusercontent\.com\/[^\/]+\/moody-data\/main\/((?:images|thumbs|originals)\/[^?#]+)/);
   if (!m) return;
   e.stopImmediatePropagation();
   var src = img.src;
@@ -1260,18 +1251,6 @@ async function putThumb(id, blob) {
     return 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/' + path;
   } catch(e) { console.warn('preview not saved for', id, e); return ''; }
 }
-async function afterRecrop(id, dataUrl) {
-  var p = SEED_POSTS.find(function(x) { return x.id === id; });
-  if (!p) return;
-  var blob = await (await fetch(dataUrl)).blob(), ex = await photoExtras(blob);
-  LOCAL_IMG[id] = URL.createObjectURL(blob);
-  var t = await putThumb(id, ex.thumb);
-  p = SEED_POSTS.find(function(x) { return x.id === id; });
-  if (!p) return;
-  p.thumb = t; p.colors = ex.colors; p.rev = Date.now(); // no new preview: fall back to the full, recropped image
-  await syncPostsToGitHub();
-}
-
 // PASTE
 function pasteFiles(files) {
   if (VIEW_ONLY) return;
@@ -1820,19 +1799,6 @@ async function _syncPostsRaw(_attempt) {
   return ghSafeWriteArray('posts.json', function() { return SEED_POSTS; }, function(v) { SEED_POSTS = v; try { localStorage.setItem('m2_posts_cache', JSON.stringify(v)); } catch(e){} }, _postKey);
 }
 function getCrops() { try { return JSON.parse(localStorage.getItem('m2_crops') || '{}'); } catch(e) { return {}; } }
-function saveCrop(id, dataUrl) {
-  try {
-    var c = getCrops();
-    c[id] = dataUrl;
-    localStorage.setItem('m2_crops', JSON.stringify(c));
-  } catch(e) {
-    // localStorage full — try clearing old crops first
-    try {
-      var c2 = {}; c2[id] = dataUrl;
-      localStorage.setItem('m2_crops', JSON.stringify(c2));
-    } catch(e2) { console.warn('saveCrop: localStorage full', e2); }
-  }
-}
 function getCrop(id) { return getCrops()[id] || null; }
 
 var BOARDS = [];
@@ -2987,10 +2953,47 @@ function makeCard(post, onClick) {
     label.appendChild(capSpan);
   }
   card.appendChild(label);
-  card.addEventListener('click', onClick);
+  // Double tap a cropped photo to see the original in place. Only cropped photos wait for a second tap.
+  if (hasOriginal(post)) {
+    var tap = null, showing = false;
+    card.addEventListener('click', function(e) {
+      if (!tap) { tap = setTimeout(function() { tap = null; onClick(e); }, 260); return; }
+      clearTimeout(tap); tap = null; showing = !showing;
+      if (showing) warmPhoto(post.original).then(function(u) { if (showing) img.src = u; }, function() { showing = false; toast('The original could not load. Check your connection.', 5000); });
+      else useThumb(img, post);
+    });
+  } else card.addEventListener('click', onClick);
   card._postId = post.id;
   return card;
 }
+
+// A crop never replaces the original: it stays in originals/ and post.crop holds the crop as fractions of it.
+function hasOriginal(p) { return !!(p && p.original && p.crop && !(p.censor_boxes && p.censor_boxes.length)); }
+var lbShowsOriginal = false, _lbTapAt = 0;
+function lbCropped(p) { return getCrop(p.id) || bustUrl(p); }
+function updateLbOriginal(post) {
+  lbShowsOriginal = false;
+  var b = document.getElementById('lbOriginalBtn');
+  b.style.display = hasOriginal(post) ? '' : 'none';
+  b.textContent = 'See original';
+}
+function toggleLbOriginal() {
+  var id = currentId, p = getAllPosts().find(function(x) { return x.id === id; });
+  if (!hasOriginal(p)) return;
+  var img = document.getElementById('lbImg'), b = document.getElementById('lbOriginalBtn');
+  lbShowsOriginal = !lbShowsOriginal;
+  b.textContent = lbShowsOriginal ? 'See crop' : 'See original';
+  if (!lbShowsOriginal) { img.src = lbCropped(p); return; }
+  warmPhoto(p.original).then(function(u) { if (currentId === id && lbShowsOriginal) img.src = u; }, function() {
+    if (currentId === id) updateLbOriginal(p);
+    toast('The original could not load. Check your connection.', 5000);
+  });
+}
+document.getElementById('lbImg').addEventListener('click', function() {
+  var now = Date.now(), twice = now - _lbTapAt < 320;
+  _lbTapAt = twice ? 0 : now;
+  if (twice) toggleLbOriginal();
+});
 
 // LIGHTBOX
 function openLb(id) {
@@ -2999,9 +3002,8 @@ function openLb(id) {
   currentId = id;
   logInteraction(id, 'open');
 
-  var storedCrop = getCrop(id);
-  var imgSrc = storedCrop || bustUrl(post);
-  document.getElementById('lbImg').src = imgSrc;
+  document.getElementById('lbImg').src = lbCropped(post);
+  updateLbOriginal(post);
   document.querySelectorAll('.lb-censor').forEach(function(el) { el.remove(); });
   if (post.censor_boxes) {
     post.censor_boxes.forEach(function(box) {
@@ -3669,229 +3671,128 @@ function analyseScreenshot(file) {
 // Apply a crop given pixel bounds and return a new File blob.
 // srcUrl (if provided) must be a blob: or data: URL — those never taint a
 // canvas, unlike cross-origin http(s) URLs, so it's always safe to redraw from.
-function applyCrop(file, top, bottom, w, h, srcUrl) {
-  return new Promise(function(resolve, reject) {
-    // Use the already-loaded cropImg if available (avoids re-fetch)
-    var cropImgEl = document.getElementById('cropImg');
-    if (cropImgEl && cropImgEl.complete && cropImgEl.naturalWidth > 0) {
-      var actualW = cropImgEl.naturalWidth;
-      var actualH = cropImgEl.naturalHeight;
-      var cropH = bottom - top;
-      var out = document.createElement('canvas');
-      out.width = actualW; out.height = cropH;
-      try {
-        out.getContext('2d').drawImage(cropImgEl, 0, top, actualW, cropH, 0, 0, actualW, cropH);
-        out.toBlob(function(blob) {
-          if (!blob) { fallback(); return; }
-          resolve(new File([blob], 'cropped.jpg', { type: 'image/jpeg' }));
-        }, 'image/jpeg', 0.93);
-        return;
-      } catch(e) { /* tainted — fall through to reload-based fallback */ }
-    }
-    fallback();
-
-    // Fallback: reload the image fresh from file or srcUrl (blob:/data: URLs
-    // are always canvas-safe) and draw from that instead of the DOM element.
-    function fallback() {
-      var url = file ? URL.createObjectURL(file) : (srcUrl || null);
-      if (!url) { reject(new Error('applyCrop: no file or srcUrl available')); return; }
-      var img = new Image();
-      img.onload = function() {
-        var cropH2 = bottom - top;
-        var out2 = document.createElement('canvas');
-        out2.width = img.naturalWidth || w; out2.height = cropH2;
-        try {
-          out2.getContext('2d').drawImage(img, 0, top, out2.width, cropH2, 0, 0, out2.width, cropH2);
-          if (file) URL.revokeObjectURL(url);
-          out2.toBlob(function(blob) {
-            if (!blob) { reject(new Error('applyCrop: toBlob returned null')); return; }
-            resolve(new File([blob], 'cropped.jpg', { type: 'image/jpeg' }));
-          }, 'image/jpeg', 0.93);
-        } catch(e2) {
-          if (file) URL.revokeObjectURL(url);
-          reject(e2);
-        }
-      };
-      img.onerror = function() { reject(new Error('applyCrop: image failed to load')); };
-      img.src = url;
-    }
+// px = { x, y, w, h } in image pixels.
+function applyCrop(item, px) {
+  function draw(img) {
+    return new Promise(function(resolve, reject) {
+      var c = document.createElement('canvas');
+      c.width = px.w; c.height = px.h;
+      c.getContext('2d').drawImage(img, px.x, px.y, px.w, px.h, 0, 0, px.w, px.h);
+      c.toBlob(function(b) { if (b) resolve(new File([b], 'cropped.jpg', { type: 'image/jpeg' })); else reject(new Error('applyCrop: no image data')); }, 'image/jpeg', 0.93);
+    });
+  }
+  return draw(document.getElementById('cropImg')).catch(function() {
+    // Try once more from a fresh copy of the photo.
+    var url = item.file ? URL.createObjectURL(item.file) : item.srcUrl;
+    return new Promise(function(ok, no) { var im = new Image(); im.onload = function() { ok(im); }; im.onerror = function() { no(new Error('applyCrop: image failed to load')); }; im.src = url; })
+      .then(draw).finally(function() { if (item.file) URL.revokeObjectURL(url); });
   });
 }
 
 // ── CROP PREVIEW UI ──────────────────────────────────────────
-var cropQueue = []; // [{file, top, bottom, w, h}, ...]
+var cropQueue = []; // [{file or srcUrl, top, bottom, left, right, w, h}, ...] in image pixels
 var cropQueueIndex = 0;
-var cropResolveQueue = []; // resolve callbacks
-var cropCurrentBounds = { top: 0, bottom: 0, h: 0 }; // in display px
-
-function showCropModal(queue, resolves) {
-  cropQueue = queue;
-  cropResolveQueue = resolves;
-  cropQueueIndex = 0;
-  showCropItem();
-}
+var cropResolveQueue = []; // called with (file, rect)
+var cropRect = null; // { l, t, r, b } as fractions of the photo, so a resize or rotation never shifts it
+var cropBusy = false;
+var CROP_FULL = { l: 0, t: 0, r: 1, b: 1 };
 
 function showCropItem() {
+  cropRect = null; cropBusy = false;
   if (cropQueueIndex >= cropQueue.length) {
     document.getElementById('cropModal').classList.remove('open');
     return;
   }
-  var item = cropQueue[cropQueueIndex];
-  var modal = document.getElementById('cropModal');
-  var box = document.getElementById('cropBox');
-  var cropImg = document.getElementById('cropImg');
-  document.getElementById('cropCounter').textContent =
-    (cropQueue.length > 1) ? (cropQueueIndex + 1) + ' of ' + cropQueue.length : '';
-
-  // Reset bounds for the new item so stale values from a previous item in
-  // the queue can never leak in, and disable confirm until real bounds are
-  // computed (belt-and-braces on top of the fallback guard in cropConfirm).
-  cropCurrentBounds = { top: 0, bottom: 0, h: 0 };
-  var confirmBtn = document.getElementById('cropConfirmBtn');
-  if (confirmBtn) confirmBtn.disabled = true;
-
-  // Support both file-based and srcUrl-based items
-  var objUrl = item.srcUrl || URL.createObjectURL(item.file);
-  var needsRevoke = !item.srcUrl;
-  cropImg.onload = function() {
-    // Must wait for render before reading offsetHeight — use rAF to be sure
-    requestAnimationFrame(function() {
-      // Use getBoundingClientRect for true rendered size after CSS constraints
-      var rect = cropImg.getBoundingClientRect();
-      var dispH = rect.height;
-      var dispW = rect.width;
-      // scaleY: how many display px per image px
-      var scaleY = dispH / item.h;
-      var topPx = Math.round(item.top * scaleY);
-      var botPx = Math.round(item.bottom * scaleY);
-      // Clamp to display bounds
-      topPx = Math.max(0, Math.min(topPx, dispH - 10));
-      botPx = Math.max(topPx + 10, Math.min(botPx, dispH));
-      cropCurrentBounds = { top: topPx, bottom: botPx, h: dispH, dispW: dispW, scaleY: scaleY, imgH: item.h };
-      updateCropOverlays();
-      initCropHandles(); // attach AFTER dimensions are known
-      if (confirmBtn) confirmBtn.disabled = false;
-    });
-    if (needsRevoke) URL.revokeObjectURL(objUrl);
+  var item = cropQueue[cropQueueIndex], img = document.getElementById('cropImg');
+  document.getElementById('cropCounter').textContent = cropQueue.length > 1 ? (cropQueueIndex + 1) + ' of ' + cropQueue.length : '';
+  document.getElementById('cropCancelBtn').textContent = item.recrop ? 'Cancel' : 'Skip crop';
+  document.getElementById('cropConfirmBtn').disabled = true; // until the photo is on screen
+  var url = item.srcUrl || URL.createObjectURL(item.file);
+  img.onload = function() {
+    if (!item.srcUrl) URL.revokeObjectURL(url);
+    var w = img.naturalWidth, h = img.naturalHeight;
+    cropRect = { l: (item.left || 0) / w, t: item.top / h, r: (item.right || w) / w, b: item.bottom / h };
+    if (!(cropRect.r - cropRect.l > 0.02 && cropRect.b - cropRect.t > 0.02)) cropRect = Object.assign({}, CROP_FULL);
+    layoutCrop();
+    document.getElementById('cropConfirmBtn').disabled = false;
   };
-  cropImg.src = objUrl;
-  modal.classList.add('open');
+  img.src = url;
+  document.getElementById('cropModal').classList.add('open');
 }
-
-function updateCropOverlays() {
-  var b = cropCurrentBounds;
-  document.getElementById('cropOverlayTop').style.height = b.top + 'px';
-  document.getElementById('cropOverlayBottom').style.height = (b.h - b.bottom) + 'px';
-  document.getElementById('cropHandleTop').style.top = b.top + 'px';
-  document.getElementById('cropHandleBottom').style.bottom = (b.h - b.bottom) + 'px';
+// Sizes the photo to the screen with room at the sides, away from the iPhone's swipe-back edge.
+function layoutCrop() {
+  var img = document.getElementById('cropImg');
+  if (!cropRect || !img.naturalWidth) return;
+  var s = Math.min(Math.min(560, window.innerWidth - 72) / img.naturalWidth, window.innerHeight * 0.62 / img.naturalHeight);
+  img.style.width = Math.round(img.naturalWidth * s) + 'px';
+  img.style.height = Math.round(img.naturalHeight * s) + 'px';
+  drawCropFrame();
 }
-
-function initCropHandles() {
-  var handleTop = document.getElementById('cropHandleTop');
-  var handleBot = document.getElementById('cropHandleBottom');
-  var box = document.getElementById('cropBox');
-
-  function makeDrag(handle, isTop) {
-    function onMove(e) {
-      e.preventDefault();
-      // Always re-read box rect live during drag
-      var boxRect = document.getElementById('cropImg').getBoundingClientRect();
-      var clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      var y = Math.round(clientY - boxRect.top);
-      var b = cropCurrentBounds;
-      // Update h in case it changed
-      b.h = boxRect.height;
-      if (isTop) {
-        b.top = Math.max(0, Math.min(y, b.bottom - 40));
-      } else {
-        b.bottom = Math.max(b.top + 40, Math.min(y, b.h));
-      }
-      updateCropOverlays();
-    }
-    function onEnd() {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onEnd);
-      document.removeEventListener('touchmove', onMove);
-      document.removeEventListener('touchend', onEnd);
-    }
-    handle.addEventListener('mousedown', function(e) {
-      e.preventDefault();
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onEnd);
-    });
-    handle.addEventListener('touchstart', function(e) {
-      e.preventDefault();
-      document.addEventListener('touchmove', onMove, { passive: false });
-      document.addEventListener('touchend', onEnd);
-    }, { passive: false });
+function drawCropFrame() {
+  var st = document.getElementById('cropFrame').style;
+  st.left = cropRect.l * 100 + '%'; st.top = cropRect.t * 100 + '%';
+  st.right = (1 - cropRect.r) * 100 + '%'; st.bottom = (1 - cropRect.b) * 100 + '%';
+}
+window.addEventListener('resize', layoutCrop);
+// Drag an edge, a corner (two edges at once) or the middle (moves the whole frame).
+(function() {
+  var box = document.getElementById('cropBox'), drag = null, GRAB = 26, MIN = 32;
+  function at(e) { var r = document.getElementById('cropStage').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }; }
+  function pick(v, a, b) { // which of two edges is close enough: -1 low, 1 high, 0 neither
+    var da = Math.abs(v - a), db = Math.abs(v - b);
+    return Math.min(da, db) > GRAB ? 0 : da < db ? -1 : 1;
   }
-  // Re-attach (clone to remove old listeners)
-  var newTop = handleTop.cloneNode(true); handleTop.parentNode.replaceChild(newTop, handleTop);
-  var newBot = handleBot.cloneNode(true); handleBot.parentNode.replaceChild(newBot, handleBot);
-  makeDrag(document.getElementById('cropHandleTop'), true);
-  makeDrag(document.getElementById('cropHandleBottom'), false);
-}
-
-function cropConfirm() {
-  var b = cropCurrentBounds;
-  var item = cropQueue[cropQueueIndex];
-  var cropImgEl = document.getElementById('cropImg');
-  var topImg, botImg;
-  var naturalH = cropImgEl.naturalHeight || item.h;
-  if (!b || !b.h) {
-    // cropCurrentBounds hasn't been initialized yet (the image-load + rAF
-    // handshake in showCropItem hasn't completed — e.g. confirm tapped
-    // immediately, or on a slow device). Falling back to the display-px
-    // math here would use stale {top:0,bottom:0,h:0} and silently crop the
-    // image down to a few px. Use the already-computed image-space bounds
-    // (auto-detected, or full frame) instead — always safe.
-    topImg = item.top;
-    botImg = item.bottom;
-  } else {
-    // Get true rendered dimensions right now
-    var rect = cropImgEl.getBoundingClientRect();
-    var renderedH = rect.height || b.h;
-    // Scale: display px → image px
-    var scaleY = renderedH > 0 ? (naturalH / renderedH) : 1;
-    // Convert handle positions (display px) to image px
-    topImg = Math.round(b.top * scaleY);
-    botImg = Math.round(b.bottom * scaleY);
-  }
-  topImg = Math.max(0, Math.min(topImg, naturalH - 10));
-  botImg = Math.max(topImg + 10, Math.min(botImg, naturalH));
-  var resolve = cropResolveQueue[cropQueueIndex];
-  applyCrop(item.file, topImg, botImg, cropImgEl.naturalWidth || item.w, naturalH, item.srcUrl).then(function(cropped) {
-    resolve(cropped);
-    cropQueueIndex++;
-    showCropItem();
+  box.addEventListener('pointerdown', function(e) {
+    if (!cropRect || cropBusy || drag) return;
+    var p = at(e), c = cropRect, l = c.l * p.w, r = c.r * p.w, t = c.t * p.h, b = c.b * p.h;
+    if (p.x < l - GRAB || p.x > r + GRAB || p.y < t - GRAB || p.y > b + GRAB) return;
+    e.preventDefault();
+    drag = { id: e.pointerId, x: p.x, y: p.y, from: Object.assign({}, c), h: pick(p.x, l, r), v: pick(p.y, t, b) };
+    try { box.setPointerCapture(e.pointerId); } catch(err) {}
+  });
+  box.addEventListener('pointermove', function(e) {
+    if (!drag || e.pointerId !== drag.id || !cropRect) return;
+    var p = at(e), f = drag.from, c = cropRect, dx = (p.x - drag.x) / p.w, dy = (p.y - drag.y) / p.h;
+    var mw = Math.min(MIN / p.w, f.r - f.l), mh = Math.min(MIN / p.h, f.b - f.t);
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    if (!drag.h && !drag.v) {
+      dx = clamp(dx, -f.l, 1 - f.r); dy = clamp(dy, -f.t, 1 - f.b);
+      cropRect = { l: f.l + dx, r: f.r + dx, t: f.t + dy, b: f.b + dy };
+    } else {
+      if (drag.h < 0) c.l = clamp(f.l + dx, 0, f.r - mw);
+      if (drag.h > 0) c.r = clamp(f.r + dx, f.l + mw, 1);
+      if (drag.v < 0) c.t = clamp(f.t + dy, 0, f.b - mh);
+      if (drag.v > 0) c.b = clamp(f.b + dy, f.t + mh, 1);
+    }
+    drawCropFrame();
+  });
+  function end(e) { if (drag && e.pointerId === drag.id) drag = null; }
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+})();
+function cropFull() { if (cropRect && !cropBusy) { cropRect = Object.assign({}, CROP_FULL); drawCropFrame(); } }
+function finishCrop(rect) {
+  var item = cropQueue[cropQueueIndex], done = cropResolveQueue[cropQueueIndex], img = document.getElementById('cropImg');
+  var W = img.naturalWidth, H = img.naturalHeight;
+  var x = Math.round(rect.l * W), y = Math.round(rect.t * H), px = { x: x, y: y, w: Math.max(1, Math.round(rect.r * W) - x), h: Math.max(1, Math.round(rect.b * H) - y) };
+  var full = px.w >= W && px.h >= H;
+  cropBusy = true;
+  document.getElementById('cropConfirmBtn').disabled = true;
+  (full ? Promise.resolve(item.file || null) : applyCrop(item, px)).then(function(file) {
+    done(file, full ? null : { x: px.x / W, y: px.y / H, w: px.w / W, h: px.h / H });
   }).catch(function(err) {
     console.error('crop failed', err);
-    alert('Crop failed to save — please try again.');
-    cropQueueIndex++;
-    showCropItem();
-  });
+    alert('Crop failed. Please try again.');
+    if (!item.recrop) done(item.file, null); // an upload goes on with the uncropped photo
+  }).then(function() { cropQueueIndex++; showCropItem(); });
 }
-
+function cropConfirm() { if (cropRect && !cropBusy) finishCrop(cropRect); }
 function cropCancel() {
-  // Use auto-detected bounds without user confirmation
   var item = cropQueue[cropQueueIndex];
-  var resolve = cropResolveQueue[cropQueueIndex];
-  if (item.file && (item.top === 0 && item.bottom === item.h || item.skip)) {
-    resolve(item.file);
-    cropQueueIndex++;
-    showCropItem();
-  } else {
-    applyCrop(item.file, item.top, item.bottom, item.w, item.h, item.srcUrl).then(function(cropped) {
-      resolve(cropped);
-      cropQueueIndex++;
-      showCropItem();
-    }).catch(function(err) {
-      console.error('crop failed', err);
-      alert('Crop failed to save — please try again.');
-      cropQueueIndex++;
-      showCropItem();
-    });
-  }
+  if (!item || cropBusy) return;
+  if (item.recrop) { cropQueueIndex++; showCropItem(); return; } // nothing changes
+  // Uploads: keep the suggested crop, as before.
+  if (cropRect) finishCrop({ l: 0, r: 1, t: item.top / item.h, b: item.bottom / item.h });
 }
 
 // Scrape post info from screenshot using Gemini 2.0 Flash
@@ -4378,12 +4279,18 @@ function removeFromBoardLb() {
 // photo no longer leaves an orphaned file behind (the 553-vs-514 gap). Failure
 // here is non-fatal — an orphan file is invisible in the app and was the old
 // status quo anyway — so it's logged, never alerted. Retries once on 409.
-function deleteImageFileFromGitHub(post) { return ghSerialize(function() { return _deleteImageFileRaw(post, 0).then(function() { return post && post.thumb ? _deleteImageFileRaw({ id: post.id, image: post.thumb }, 0) : null; }); }); }
+function deleteImageFileFromGitHub(post) {
+  return ghSerialize(async function() {
+    await _deleteImageFileRaw(post, 0);
+    if (post && post.thumb) await _deleteImageFileRaw({ id: post.id, image: post.thumb }, 0);
+    if (post && post.original) await _deleteImageFileRaw({ id: post.id, image: post.original }, 0);
+  });
+}
 function _deleteImageFileRaw(post, _attempt) {
   _attempt = _attempt || 0;
   var token = getGhToken();
   if (!token || !post || !post.image) return Promise.resolve();
-  var m = post.image.match(/\/((?:images|thumbs)\/[^\/?#]+)/);
+  var m = post.image.match(/\/((?:images|thumbs|originals)\/[^\/?#]+)/);
   if (!m) return Promise.resolve();
   var path = m[1];
   return fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/' + path, {
@@ -4430,153 +4337,112 @@ function deleteFromLb() {
   renderGrid();
 }
 
-// RECROP from lightbox
-function recropFromLb() {
-  if (!currentId) return;
-  var post = getAllPosts().find(function(p) { return p.id === currentId; });
-  if (!post) return;
-  var postId = currentId;
-  var imgUrl = post.image;
-  var src = getCrop(postId) || imgUrl;
-
-  if (!getGhToken()) {
-    if (!confirm('No GitHub token is set (Settings). Without it, this crop will only be saved on THIS device and will revert on other devices or if your cache is cleared — it will NOT permanently update the actual image file.\n\nContinue anyway?')) {
-      return;
-    }
+// RECROP from lightbox. Always starts from the original, with the current crop as the frame.
+async function readRepoFile(path) {
+  var r = await fetch(ghUrl(path), { headers: ghHeaders(), cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  var meta = await r.json(), b64 = meta.content;
+  if (!b64 || !b64.trim()) { // over 1 MB: GitHub leaves the content out
+    r = await fetch(REPO_API + '/git/blobs/' + meta.sha, { headers: ghHeaders(), cache: 'no-store' });
+    if (!r.ok) throw new Error('blob HTTP ' + r.status);
+    b64 = (await r.json()).content;
   }
-
-  // Launch crop UI directly — pass the source URL, let cropImg load it natively
-  function runCropUI(srcUrl, w, h) {
-    var item = { file: null, srcUrl: srcUrl, top: 0, bottom: h, w: w, h: h, skip: false };
-
-    // Run auto-detection for suggested bounds. srcUrl is always a data:/blob: URL
-    // at this point, so this never fails from CORS.
-    var probe = new Image();
-    probe.onload = function() {
-      var pw = probe.naturalWidth, ph = probe.naturalHeight;
-      var scale = Math.min(1, 600/ph);
-      var sw = Math.round(pw*scale), sh = Math.round(ph*scale);
-      var pc = document.createElement('canvas');
-      pc.width = sw; pc.height = sh;
-      try {
-        pc.getContext('2d').drawImage(probe, 0, 0, sw, sh);
-        var bounds = detectCropBounds(pc.getContext('2d').getImageData(0,0,sw,sh), sw, sh);
-        item.top = Math.round(bounds.top / scale);
-        item.bottom = Math.round(bounds.bottom / scale);
-      } catch(e) { /* use full bounds */ }
-      showRecropModal(item, postId, imgUrl);
-    };
-    probe.onerror = function() { showRecropModal(item, postId, imgUrl); };
-    probe.src = srcUrl;
-  }
-
-  // Reliably resolve the image to a data: URL first (GitHub Contents API when
-  // possible, otherwise fetch->blob->dataURL) — never feed a raw cross-origin
-  // URL straight into the crop <img>, which is what caused intermittent
-  // canvas-taint failures.
-  fetchImageAsDataUrl(src).then(function(dataUrl) {
-    var sizer = new Image();
-    sizer.onload = function() { resetRecropBtn(); runCropUI(dataUrl, sizer.naturalWidth, sizer.naturalHeight); };
-    sizer.onerror = function() { resetRecropBtn(); alert('Could not load image for cropping.'); };
-    sizer.src = dataUrl;
-  }).catch(function() {
-    resetRecropBtn();
-    alert('Could not load image for cropping. Check your connection or GitHub token in Settings.');
-  });
-  var recropBtn = document.getElementById('recropBtn');
-  if (recropBtn) { recropBtn.textContent = 'Loading…'; recropBtn.disabled = true; }
-  function resetRecropBtn() {
-    if (recropBtn) { recropBtn.textContent = 'Recrop'; recropBtn.disabled = false; }
+  return b64.replace(/\n/g, '');
+}
+// keepExisting: leave a file that is already there alone.
+async function putRepoFile(path, b64, message, keepExisting) {
+  for (var i = 0; ; i++) {
+    var cur = await fetch(ghUrl(path), { headers: ghHeaders(), cache: 'no-store' }), body = { message: message, content: b64 };
+    if (cur.ok) { if (keepExisting) return; body.sha = (await cur.json()).sha; }
+    else if (cur.status !== 404) throw new Error('HTTP ' + cur.status);
+    var r = await fetch(ghUrl(path), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) });
+    if (r.ok) return;
+    if ((r.status !== 409 && r.status !== 422) || i >= 3) throw new Error('GitHub rejected the save (HTTP ' + r.status + ')');
+    await lbDelay(ghBackoff(i));
   }
 }
-
-// Show the crop modal for a recrop operation (separate from upload crop flow)
-function showRecropModal(item, postId, imgUrl) {
-  cropQueue = [item];
-  cropResolveQueue = [function(croppedFile) {
-    if (!croppedFile) {
-      alert('Crop failed to save — please try again.');
-      return;
+var _recropBusy = false;
+async function recropFromLb() {
+  var post = SEED_POSTS.find(function(p) { return p.id === currentId; }), btn = document.getElementById('recropBtn');
+  if (!post || _recropBusy) return;
+  if (!getGhToken() || !STORE_OK) { alert('Moody is not connected to GitHub, so a crop cannot be saved right now.'); return; }
+  _recropBusy = true;
+  btn.textContent = 'Loading…'; btn.disabled = true;
+  try {
+    var b64 = await readRepoFile((post.original || post.image).split('/main/')[1].split('?')[0]);
+    var url = 'data:image/jpeg;base64,' + b64, probe = new Image();
+    await new Promise(function(ok, no) { probe.onload = ok; probe.onerror = function() { no(new Error('not an image')); }; probe.src = url; });
+    var w = probe.naturalWidth, h = probe.naturalHeight, c = post.crop;
+    var item = { recrop: true, srcUrl: url, b64: b64, w: w, h: h, left: 0, right: w, top: 0, bottom: h };
+    if (c) { item.left = c.x * w; item.right = (c.x + c.w) * w; item.top = c.y * h; item.bottom = (c.y + c.h) * h; }
+    else if (!post.original) try {
+      var s = Math.min(1, 600 / h), pc = document.createElement('canvas');
+      pc.width = Math.max(1, Math.round(w * s)); pc.height = Math.round(h * s);
+      pc.getContext('2d').drawImage(probe, 0, 0, pc.width, pc.height);
+      var found = detectCropBounds(pc.getContext('2d').getImageData(0, 0, pc.width, pc.height), pc.width, pc.height);
+      item.top = Math.round(found.top / s); item.bottom = Math.round(found.bottom / s);
+    } catch(e) { /* start from the full photo */ }
+    if (currentId !== post.id) return; // the photo was closed while loading
+    cropQueue = [item];
+    cropResolveQueue = [function(file, rect) { saveRecrop(post.id, item, file, rect); }];
+    cropQueueIndex = 0;
+    showCropItem();
+  } catch(e) {
+    console.warn('recrop load failed', e);
+    alert('Could not load this photo for cropping. Check your connection and try again.');
+  } finally { _recropBusy = false; btn.textContent = 'Recrop'; btn.disabled = false; }
+}
+// Order matters: the original is stored and recorded before the shown photo is replaced,
+// so a failure at any step leaves the original safe. rect is null for the full photo.
+async function saveRecrop(id, item, file, rect) {
+  function post() { return SEED_POSTS.find(function(p) { return p.id === id; }); }
+  function show(u) {
+    if (u) LOCAL_IMG[id] = u; else delete LOCAL_IMG[id];
+    if (currentId === id) { document.getElementById('lbImg').src = lbCropped(post()); updateLbOriginal(post()); }
+    renderGrid();
+  }
+  var p = post(), before = LOCAL_IMG[id], oldCrop = getCrop(id), replaced = false;
+  if (!p || (!rect && !p.original)) return; // full photo, never cropped: nothing to change
+  var blob = file || await (await fetch(item.srcUrl)).blob();
+  deleteCrop(id); // older crops were also kept on the device and would hide this one
+  show(URL.createObjectURL(blob));
+  toast('Saving crop…', 60000);
+  try {
+    if (!p.original) {
+      var path = 'originals/' + id + '.jpg';
+      await ghSerialize(function() { return putRepoFile(path, item.b64, 'Keep original ' + id, true); });
+      if (!post()) return;
+      post().original = 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/' + path;
+      var first = await syncPostsToGitHub();
+      if (!first.ok) throw new Error(first.reason);
     }
-    var reader = new FileReader();
-    reader.onload = function() {
-      var dataUrl = reader.result;
-      // 1. Update lightbox immediately
-      if (currentId === postId) {
-        document.getElementById('lbImg').src = dataUrl;
-      }
-      // 2. Persist locally (instant, always succeeds — this is the on-device cache)
-      saveCrop(postId, dataUrl);
-      // 3. Update grid cards
-      document.querySelectorAll('.card').forEach(function(card) {
-        if (card._postId === postId) {
-          var cardImg = card.querySelector('img');
-          if (cardImg) cardImg.src = dataUrl;
-        }
-      });
-      renderGrid();
-
-      // 4. Push to GitHub — this is what makes the crop PERMANENT (the actual
-      // hosted image file, not just this device's local cache). Every step is
-      // checked; failure is surfaced loudly instead of swallowed.
-      var token = getGhToken();
-      var recropBtn = document.getElementById('recropBtn');
-      function setBtnStatus(text, ms) {
-        if (!recropBtn) return;
-        recropBtn.textContent = text;
-        if (ms) setTimeout(function() { recropBtn.textContent = 'Recrop'; }, ms);
-      }
-      if (!token) {
-        setBtnStatus('Saved locally only ⚠️', 3500);
-        return;
-      }
-      var ext = imgUrl.endsWith('.png') ? 'png' : 'jpg';
-      var ghPath = 'images/' + postId + '.' + ext;
-      var b64 = dataUrl.split(',')[1];
-      setBtnStatus('Saving permanently…');
-      // Retries once on a 409 (stale sha — something else wrote to this file,
-      // or landed a commit elsewhere in the repo, between our GET and PUT).
-      // Safe to retry here because recrop always intends to overwrite
-      // whatever is currently at this path, unlike a fresh upload.
-      function pushRecrop(isRetry) {
-        return fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/' + ghPath, {
-          headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
-          cache: 'no-store'
-        }).then(function(r) {
-          if (!r.ok) throw new Error('Could not read current file (HTTP ' + r.status + ')');
-          return r.json();
-        }).then(function(meta) {
-          if (!meta.sha) throw new Error('No sha returned for existing file');
-          return fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/' + ghPath, {
-            method: 'PUT',
-            headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: 'recrop ' + postId, content: b64, sha: meta.sha })
-          });
-        }).then(function(putRes) {
-          if (!putRes.ok) {
-            if (putRes.status === 409 && !isRetry) {
-              return pushRecrop(true);
-            }
-            return putRes.json().catch(function(){ return {}; }).then(function(errBody) {
-              throw new Error('GitHub rejected the save (HTTP ' + putRes.status + '): ' + (errBody.message || 'unknown error'));
-            });
-          }
-          return putRes;
-        });
-      }
-      pushRecrop(false).then(function() {
-        setBtnStatus('Saved permanently ✓', 2000);
-        return afterRecrop(postId, dataUrl);
-      }).catch(function(e) {
-        console.error('recrop push failed', e);
-        setBtnStatus('Recrop');
-        alert('This crop is only saved on this device — pushing it permanently to GitHub failed:\n\n' + e.message + '\n\nYour local view is updated, but other devices (and a cleared cache) will still show the old crop until this succeeds. Try again, or check your GitHub token in Settings.');
-      });
-    };
-    reader.readAsDataURL(croppedFile);
-  }];
-  cropQueueIndex = 0;
-  showCropItem();
+    var b64 = file ? await fileToB64(file) : item.b64, ex = await photoExtras(blob);
+    if (!post()) return;
+    var target = post().image.split('/main/')[1].split('?')[0];
+    var thumb = await ghSerialize(async function() {
+      await putRepoFile(target, b64, 'recrop ' + id);
+      replaced = true;
+      return putThumb(id, ex.thumb);
+    });
+    p = post();
+    if (!p) return;
+    p.thumb = thumb; p.colors = ex.colors; p.rev = Date.now(); // no new preview: the full photo is used
+    if (rect) p.crop = rect; else delete p.crop;
+    if (currentId === id) updateLbOriginal(p);
+    renderGrid();
+    var r = await syncPostsToGitHub();
+    if (!r.ok) throw new Error(r.reason);
+    toast(rect ? 'Crop saved. The original is kept.' : 'Back to the full photo.', 5000);
+  } catch(e) {
+    console.error('recrop failed', e);
+    toast('', 1);
+    if (!replaced && post()) {
+      if (oldCrop) try { var all = getCrops(); all[id] = oldCrop; localStorage.setItem('m2_crops', JSON.stringify(all)); } catch(e2) {}
+      show(before);
+    }
+    alert(replaced ? 'The crop is saved, but its details are not yet:\n\n' + e.message + '\n\nKeep Moody open and make any other change, or recrop again, to finish.'
+                   : 'The crop did not save, so the photo is unchanged:\n\n' + e.message + '\n\nTry again.');
+  }
 }
 
 // ── RETAG ────────────────────────────────────────────────────
@@ -5407,7 +5273,7 @@ async function startCensorAudit() {
     // ONLY if something actually changed. Unconditionally re-rendering after
     // the fetch was what made the home grid visibly flash and re-pop its
     // images on every open even when the data was identical to the cache.
-    function postsSig() { return SEED_POSTS.length + ':' + SEED_POSTS.map(function(p) { return p.id; }).join(','); }
+    function postsSig() { return SEED_POSTS.length + ':' + SEED_POSTS.map(function(p) { return p.id + '.' + (p.rev || ''); }).join(','); }
     var sigBefore = postsSig();
     initCanvasViewport();
     detectViewOnly();
