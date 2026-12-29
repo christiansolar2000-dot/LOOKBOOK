@@ -229,7 +229,7 @@ nav {
 .canvas-resize-handle.tr { top: -7px; right: -7px; cursor: nesw-resize; }
 .canvas-resize-handle.bl { bottom: -7px; left: -7px; cursor: nesw-resize; }
 .canvas-resize-handle.br { bottom: -7px; right: -7px; cursor: nwse-resize; }
-.canvas-item:not(.selected) .canvas-resize-handle, .canvas-item.locked .canvas-resize-handle { display: none; }
+.canvas-item:not(.solo) .canvas-resize-handle, .canvas-item.locked .canvas-resize-handle { display: none; }
 .cv-bar { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none; background: var(--bg); flex-shrink: 0; }
 .cv-bar::-webkit-scrollbar { display: none; }
 .cv-bar button { flex: none; }
@@ -237,12 +237,16 @@ nav {
 #canvasSel { display: none; border-top: 1px solid var(--faint); }
 #canvasBack { display: none; }
 #canvasZoomIndicator { align-self: center; margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+#cvGuides { position: absolute; inset: 0; z-index: 99999; pointer-events: none; } #cvGuides i { position: absolute; background: #E0447C; }
+#cvGuides b { position: absolute; border: calc(2px * var(--inv, 1)) solid #E0447C; }
+#cvMarquee { position: absolute; display: none; border: 1.5px solid #E0447C; background: rgba(224,68,124,0.10); pointer-events: none; }
+#canvasSelBtn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cv-count { align-self: center; flex: none; font-size: 13px; padding: 0 4px; }
 #canvasHint { position: absolute; left: 24px; right: 24px; top: 40%; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; pointer-events: none; }
 #canvasTray { height: 104px; border-top: 1px solid var(--faint); background: var(--bg); display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; gap: 8px; padding: 8px 12px; flex-shrink: 0; -webkit-overflow-scrolling: touch; }
 .tray-photo { position: relative; flex: none; height: 84px; padding: 0; border: none; background: var(--place); border-radius: 8px; overflow: hidden; cursor: pointer; touch-action: pan-x; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tray-photo img { height: 84px; width: auto; min-width: 48px; max-width: 130px; object-fit: cover; display: block; pointer-events: none; }
-.tray-photo.placed img { opacity: 0.45; }
-.tray-photo.placed::after { content: '\2713'; position: absolute; right: 5px; top: 5px; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 11px; text-align: center; }
+.tray-photo.placed::after { content: attr(data-n); position: absolute; right: 5px; top: 5px; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 11px; text-align: center; }
 .tray-empty { font-size: 13px; color: var(--muted); padding: 0 8px; }
 @media (max-width: 900px) {
   /* On a phone the canvas takes the whole screen. */
@@ -405,12 +409,13 @@ nav {
 .crop-box { padding:24px; touch-action:none; cursor:move; }
 .crop-stage { position:relative; overflow:hidden; background:#000; }
 .crop-stage img { display:block; user-select:none; -webkit-user-select:none; pointer-events:none; }
-.crop-frame { position:absolute; border:1px solid #fff; box-shadow:0 0 0 9999px rgba(0,0,0,0.55); pointer-events:none; }
-.crop-frame i { position:absolute; width:22px; height:22px; border:0 solid #fff; }
-.crop-frame .tl { top:0; left:0; border-width:4px 0 0 4px; } .crop-frame .tr { top:0; right:0; border-width:4px 4px 0 0; }
-.crop-frame .bl { bottom:0; left:0; border-width:0 0 4px 4px; } .crop-frame .br { bottom:0; right:0; border-width:0 4px 4px 0; }
-.crop-frame .t, .crop-frame .b { left:calc(50% - 14px); width:28px; height:4px; background:#fff; } .crop-frame .t { top:0; } .crop-frame .b { bottom:0; }
-.crop-frame .l, .crop-frame .r { top:calc(50% - 14px); width:4px; height:28px; background:#fff; } .crop-frame .l { left:0; } .crop-frame .r { right:0; }
+.crop-frame { position:absolute; border:1px solid #fff; box-shadow:0 0 0 1.5px #111, 0 0 0 9999px rgba(0,0,0,0.6); pointer-events:none; }
+/* Black with a white edge, so the frame shows on white, black and busy photos alike. */
+.crop-frame i { position:absolute; background:#111; box-shadow:0 0 0 1.5px #fff; border-radius:1px; }
+.crop-frame .tl, .crop-frame .tr, .crop-frame .bl, .crop-frame .br { width:16px; height:16px; border-radius:50%; }
+.crop-frame .tl { top:4px; left:4px; } .crop-frame .tr { top:4px; right:4px; } .crop-frame .bl { bottom:4px; left:4px; } .crop-frame .br { bottom:4px; right:4px; }
+.crop-frame .t, .crop-frame .b { left:calc(50% - 16px); width:32px; height:5px; } .crop-frame .t { top:4px; } .crop-frame .b { bottom:4px; }
+.crop-frame .l, .crop-frame .r { top:calc(50% - 16px); width:5px; height:32px; } .crop-frame .l { left:4px; } .crop-frame .r { right:4px; }
 .crop-actions { display:flex; gap:8px; margin-top:4px; }
 .crop-btn { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; padding:10px 14px; min-height:44px; border:none; cursor:pointer; font-family:var(--f); }
 .crop-btn:disabled { opacity:0.5; }
@@ -508,7 +513,17 @@ body.canvas-open #toast, body.canvas-open #undoBar { right: 14px; bottom: calc(1
 .card.pinned::after { content: ''; position: absolute; left: 9px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--paper); }
 body.selecting .card.picked { outline: 3px solid var(--ink); outline-offset: -3px; } body.selecting .card.picked img { opacity: 0.55; }
 body.selecting .card.picked::before { content: '\2713'; position: absolute; right: 8px; top: 8px; z-index: 2; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 13px; }
-body.selecting #noteBtn { display: none; } body.selecting #boardGrid { padding-bottom: 130px; }
+body.selecting #noteBtn { display: none; } body.selecting #boardSuggest, body.selecting .group-open, body.selecting .group-head .btn, body.selecting .group-bar, body.selecting .crumbs { opacity: 0.35; pointer-events: none; }
+#boardGrid .card, #boardGrid .card img { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } #boardGrid .card img { pointer-events: none; }
+#boardSelActions .btn { padding: 0 8px !important; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 14px 16px 0; font-size: 15px; } .crumb-here { font-weight: 600; overflow-wrap: anywhere; } .crumb-sep { color: var(--muted); }
+.group-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; }
+.group-hint { padding: 6px 20px 0; font-size: 13px; line-height: 1.45; color: var(--muted); } #groupList .group-hint { padding: 0; width: 100%; }
+.group-open { display: flex; align-items: center; gap: 8px; width: calc(100% - 24px); margin: 12px 12px 0; padding: 12px 14px; font-family: var(--f); text-align: left; color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 14px; box-shadow: var(--lift); cursor: pointer; }
+button.group-open:not(:disabled):active { transform: scale(0.985); } .group-go { font-size: 13px; font-weight: 500; white-space: nowrap; }
+.card { -webkit-tap-highlight-color: transparent; } @media (hover: none) { .card:hover .card-label { opacity: 0; } .card:hover img { opacity: 1; } body.selecting .card.picked img { opacity: 0.55; } }
+.group-strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 6px; scrollbar-width: none; } .group-strip::-webkit-scrollbar { display: none; }
+.group-strip .card { flex: none; margin: 0; height: 128px; } .group-strip .card img { height: 128px; width: auto; min-width: 60px; max-width: 200px; object-fit: cover; } body.selecting #boardGrid { padding-bottom: 130px; }
 #boardSelBar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 320; background: var(--bg); border-top: 1px solid var(--faint); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(60,50,40,0.10); }
 .sel-row { display: flex; align-items: center; gap: 8px; } .sel-row + .sel-row { margin-top: 8px; } #boardSelActions .btn { flex: 1; }
 #boardSelCount { font-size: 13px; white-space: nowrap; }
@@ -566,7 +581,7 @@ body.selecting #noteBtn { display: none; } body.selecting #boardGrid { padding-b
   <div id="boardIdeas"></div>
   <div id="boardDetail">
     <div class="board-detail-header">
-      <button class="back-btn" onclick="closeBoard()">← Back</button>
+      <button class="back-btn" onclick="boardBack()">← Back</button>
       <span class="board-detail-name" id="boardDetailName"></span>
       <div class="board-header-actions">
         <div class="board-mode-tabs">
@@ -588,6 +603,8 @@ body.selecting #noteBtn { display: none; } body.selecting #boardGrid { padding-b
     <div id="canvasContainer">
       <div id="canvasToolbar" class="cv-bar">
         <button class="btn" id="canvasBack" onclick="setBoardMode('gallery')">← Board</button>
+        <button class="btn" id="canvasUndo" onclick="cvUndo()" disabled>Undo</button>
+        <button class="btn" id="canvasSelBtn" onclick="cvToggleSelecting()" aria-pressed="false">Select</button>
         <button class="btn" onclick="addTextBox()">+ Text</button>
         <button class="btn" onclick="canvasFit()">Fit</button>
         <button class="btn" id="canvasSnapBtn" onclick="toggleCanvasSnap()"></button>
@@ -596,7 +613,8 @@ body.selecting #noteBtn { display: none; } body.selecting #boardGrid { padding-b
         <span id="canvasZoomIndicator">100%</span>
       </div>
       <div id="canvasViewport">
-        <div id="canvasWorld"></div>
+        <div id="canvasWorld"><div id="cvGuides"></div></div>
+        <div id="cvMarquee"></div>
         <div id="canvasHint">Tap a photo below to place it.<br>Drag to move. Pinch to zoom.</div>
       </div>
       <div id="canvasSel" class="cv-bar"></div>
@@ -609,9 +627,10 @@ body.selecting #noteBtn { display: none; } body.selecting #boardGrid { padding-b
 <div id="boardSelBar">
   <div class="sel-row"><span id="boardSelCount" role="status"></span><input id="boardSelFind" type="search" placeholder="Select by word, like camo" aria-label="Select by word" autocomplete="off"><button class="btn" onclick="endBoardSelect()">Done</button></div>
   <div class="sel-row" id="boardSelActions">
-    <button class="btn" id="boardSelPin" onclick="pinSelected()">Pin to top</button>
-    <button class="btn btn-go" onclick="openGroupSheet()">Group</button>
-    <button class="btn btn-no" onclick="removeSelected()">Remove</button>
+    <button class="btn" id="boardSelPin" onclick="pinSelected()">Pin</button>
+    <button class="btn btn-go" id="boardSelGroup" onclick="groupSelected()">Group</button>
+    <button class="btn" id="boardSelCrop" onclick="cropSelected()">Crop</button>
+    <button class="btn btn-no" id="boardSelRemove" onclick="removeSelected()">Remove</button>
   </div>
 </div>
 <div class="modal-bg" id="groupModal">
@@ -621,7 +640,7 @@ body.selecting #noteBtn { display: none; } body.selecting #boardGrid { padding-b
     <div id="groupList"></div>
     <input class="nb-input" id="groupName" placeholder="Group name, like Tartan" aria-label="Group name" autocomplete="off">
     <button class="modal-save" id="groupSave" onclick="saveGroupSheet()"></button>
-    <button class="modal-save alt" id="groupUngroup" onclick="ungroup()" style="margin-top:8px;">Ungroup these photos</button>
+    <button class="modal-save alt" id="groupUngroup" onclick="ungroup()" style="margin-top:8px;">Remove this group, keep its photos</button>
   </div>
 </div>
 
@@ -766,7 +785,7 @@ body.selecting #noteBtn { display: none; } body.selecting #boardGrid { padding-b
   </div>
   <div class="crop-actions">
     <button class="crop-btn crop-btn-cancel" id="cropCancelBtn" onclick="cropCancel()">Skip crop</button>
-    <button class="crop-btn crop-btn-cancel" onclick="cropFull()">Full photo</button>
+    <button class="crop-btn crop-btn-cancel" id="cropFullBtn" onclick="cropFull()">Full photo</button>
     <button class="crop-btn crop-btn-ok" id="cropConfirmBtn" onclick="cropConfirm()">Use this crop</button>
   </div>
   <div class="crop-counter" id="cropCounter"></div>
@@ -1770,7 +1789,7 @@ function mergeBoard(base, local, remote) {
     out.groups = (remote.groups || []).filter(function(g) { return by(local.groups, g.id) || !by(base.groups, g.id); }).map(function(g) {
       var l = by(local.groups, g.id), b = by(base.groups, g.id) || {};
       if (!l) return g;
-      return { id: g.id, name: l.name !== b.name ? l.name : g.name, pinned: !!l.pinned !== !!b.pinned ? !!l.pinned : !!g.pinned, ids: ids(b.ids, l.ids, g.ids) };
+      return { id: g.id, name: l.name !== b.name ? l.name : g.name, pinned: !!l.pinned !== !!b.pinned ? !!l.pinned : !!g.pinned, parent: (l.parent || null) !== (b.parent || null) ? l.parent || null : g.parent || null, ids: ids(b.ids, l.ids, g.ids) };
     });
     (local.groups || []).forEach(function(g) { if (!by(base.groups, g.id) && !by(out.groups, g.id)) out.groups.push(g); });
   }
@@ -2155,6 +2174,7 @@ function pullCanvas() {
     if (r.sha === CANVAS_BASE.sha) return;
     CANVAS_DATA = mergeCanvas(r.data);
     setCanvasBase(r.sha, r.data);
+    cvRebase();
     try { localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA)); } catch(e) {}
     refreshCanvasView();
   }).catch(function(e) { console.warn('canvas refresh failed', e); });
@@ -2174,6 +2194,7 @@ async function _syncCanvasRaw(_attempt) {
     if (cur.sha !== CANVAS_BASE.sha) {
       CANVAS_DATA = mergeCanvas(cur.data);
       setCanvasBase(cur.sha, cur.data);
+      cvRebase();
       refreshCanvasView();
     }
     var sent = JSON.stringify(CANVAS_DATA);
@@ -2208,7 +2229,7 @@ function saveCanvasForBoard(boardId) {
 }
 
 // ─── CANVAS ENGINE ────────────────────────────────────────────────────────────
-var cvState = { boardId: null, scale: 1, panX: 0, panY: 0, selectedId: null, editing: false, busy: false, saveTimer: null };
+var cvState = { boardId: null, scale: 1, panX: 0, panY: 0, selectedId: null, sel: [], selecting: false, editing: false, busy: false, saveTimer: null };
 var CV_MIN_SCALE = 0.08, CV_MAX_SCALE = 4, CV_WORLD_SIZE = 10000, CV_GRID = 40;
 
 function cvItem(id) { return getCanvasForBoard(cvState.boardId).items.find(function(i) { return i.id === id; }); }
@@ -2258,7 +2279,57 @@ function cvScreenToWorld(sx, sy) {
 function cvNextId() { return 'ci_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
 function cvNextZ() { return getCanvasForBoard(cvState.boardId).items.reduce(function(m, i) { return Math.max(m, i.z || 1); }, 0) + 1; }
 
+// Undo keeps what each step changed, item by item, so it never touches work from another device.
+var cvSteps = [], cvBase = {};
+function cvMap() { var m = {}; getCanvasForBoard(cvState.boardId).items.forEach(function(i) { m[i.id] = JSON.stringify(i); }); return m; }
+function cvStartHistory() { cvSteps = []; cvBase = cvMap(); cvUndoState(); }
+function cvRebase() { // after changes from another device: they are not a step here
+  if (!cvState.boardId) return;
+  var m = cvMap();
+  if (cvState.busy) cvState.sel.forEach(function(id) { if (cvBase[id]) m[id] = cvBase[id]; });
+  cvBase = m;
+}
+function cvUndoState() { document.getElementById('canvasUndo').disabled = !cvSteps.length; }
+function cvCommit(key) {
+  var now = cvMap(), d = [], last = cvSteps[cvSteps.length - 1];
+  Object.keys(Object.assign({}, cvBase, now)).forEach(function(id) { if (cvBase[id] !== now[id]) d.push({ id: id, was: cvBase[id] || null }); });
+  if (!d.length) return;
+  cvBase = now;
+  if (key && last && last.key === key && Date.now() - last.at < 1500) { last.at = Date.now(); return; } // one step for a run of typing
+  cvSteps.push({ d: d, key: key, at: Date.now() });
+  if (cvSteps.length > 80) cvSteps.shift();
+  cvUndoState();
+}
+function cvUndo() {
+  var step = cvSteps.pop(), board = getCanvasForBoard(cvState.boardId);
+  if (!step) return;
+  step.d.forEach(function(x) {
+    var at = board.items.findIndex(function(i) { return i.id === x.id; }), el = document.querySelector('[data-item-id="' + x.id + '"]');
+    if (el) el.remove(); // built again from the restored item
+    if (!x.was) { if (at >= 0) board.items.splice(at, 1); }
+    else if (at >= 0) board.items[at] = JSON.parse(x.was); else board.items.push(JSON.parse(x.was));
+  });
+  cvBase = cvMap();
+  cvSetSel(step.d.map(function(x) { return x.id; }).filter(cvItem).slice(0, 1));
+  cvUndoState(); cvQueueSave();
+}
+// A canvas photo is cropped against the full original, so cropping it and cropping the photo itself never affect each other.
+function cvSrc(p) { return p.original || bustUrl(p); }
+function cvMigrate() {
+  getCanvasForBoard(cvState.boardId).items.forEach(function(it) {
+    var p = it.type === 'image' && it.v !== 2 && cvPost(it);
+    if (!p) return;
+    var c = it.crop, now = c && c.rev === (p.rev || 0), o = p.crop;
+    if (p.original && (!c || now)) c = o ? (c ? { x: o.x + c.x * o.w, y: o.y + c.y * o.h, w: c.w * o.w, h: c.h * o.h } : o) : c; // was relative to the cropped photo
+    else if (!now && !(p.original && c.rev === 0)) c = p.original ? o : null;
+    if (c) it.crop = { x: c.x, y: c.y, w: c.w, h: c.h }; else delete it.crop;
+    it.v = 2;
+    if (cvBase[it.id]) cvBase[it.id] = JSON.stringify(it);
+  });
+}
+
 function renderCanvasItems() {
+  cvMigrate();
   var world = document.getElementById('canvasWorld'), items = getCanvasForBoard(cvState.boardId).items, have = {}, want = {};
   world.querySelectorAll('.canvas-item').forEach(function(el) { have[el.dataset.itemId] = el; });
   items.forEach(function(i) { want[i.id] = true; });
@@ -2277,12 +2348,12 @@ function applyCanvasItemPos(el, it) {
   el.style.width = it.w + 'px'; el.style.height = it.h + 'px';
   el.style.zIndex = it.z || 1;
   var sel = it.id === cvState.selectedId;
-  el.classList.toggle('selected', sel);
+  el.classList.toggle('selected', cvState.sel.indexOf(it.id) >= 0);
+  el.classList.toggle('solo', sel);
   el.classList.toggle('editing', sel && cvState.editing);
   el.classList.toggle('locked', !!it.locked);
 }
-// it.crop belongs to one version of the photo. After a Recrop of the photo itself it no longer fits, so it is ignored.
-function cvCrop(it) { var p = cvPost(it); return it.crop && p && it.crop.rev === (p.rev || 0) ? it.crop : null; }
+function cvCrop(it) { return it.crop || null; }
 function showCanvasCrop(img, it) {
   var c = cvCrop(it);
   img.classList.toggle('cropped', !!c);
@@ -2295,7 +2366,7 @@ function buildCanvasItemEl(it) {
   if (it.type === 'image') {
     var img = document.createElement('img'), post = cvPost(it);
     img.alt = (post && post.description) || ''; img.draggable = false;
-    img.src = post ? getCrop(post.id) || bustUrl(post) : it.src || '';
+    img.src = post ? cvSrc(post) : it.src || '';
     showCanvasCrop(img, it);
     inner.appendChild(img);
   } else if (it.type === 'text') {
@@ -2307,7 +2378,7 @@ function buildCanvasItemEl(it) {
       if (VIEW_ONLY || !i) return;
       i.content = ta.value;
       if (ta.scrollHeight > i.h) { i.h = ta.scrollHeight + 4; applyCanvasItemPos(el, i); }
-      cvScheduleSave();
+      cvScheduleSave('text' + it.id);
     });
     ta.addEventListener('blur', function() { if (cvState.selectedId === it.id && cvState.editing) { cvState.editing = false; el.classList.remove('editing'); } });
     inner.appendChild(ta);
@@ -2323,56 +2394,70 @@ function buildCanvasItemEl(it) {
 
 // Actions for the selected item, in a bar at thumb height.
 function renderCanvasSel() {
-  var bar = document.getElementById('canvasSel'), it = cvState.selectedId && cvItem(cvState.selectedId);
-  bar.style.display = it && !VIEW_ONLY ? 'flex' : 'none';
+  var bar = document.getElementById('canvasSel'), it = cvState.selectedId && cvItem(cvState.selectedId), many = cvState.sel.length > 1;
+  bar.style.display = (it || many) && !VIEW_ONLY ? 'flex' : 'none';
   bar.innerHTML = '';
+  function add(label, fn, cls) { bar.appendChild(mkBtn(label, fn, cls)); }
+  if (many) {
+    bar.appendChild(mk('span', 'cv-count', cvState.sel.length + ' selected'));
+    add('Duplicate', cvDuplicate); add('Front', function() { cvReorder(true); }); add('Back', function() { cvReorder(false); });
+    add('Remove', cvRemoveSel, 'btn-no'); add('Clear', clearCanvasSelection);
+    return;
+  }
   if (!it) return;
-  function add(label, fn, cls) { var b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = label; b.onclick = fn; bar.appendChild(b); }
   if (it.type === 'image') { add('Crop', function() { cvCropItem(it.id); }); add('Open', function() { openLb(it.postId); }); }
   else {
     add('Edit', function() { cvEditText(it.id); });
     add('A−', function() { cvTextSize(it.id, 0.8); }); add('A+', function() { cvTextSize(it.id, 1.25); });
     add('Color', function() { cvTextColor(it.id); });
   }
-  add('Front', function() { cvReorder(it.id, true); });
-  add('Back', function() { cvReorder(it.id, false); });
-  add('Duplicate', function() { cvDuplicate(it.id); });
+  add('Front', function() { cvReorder(true); });
+  add('Back', function() { cvReorder(false); });
+  add('Duplicate', cvDuplicate);
   add(it.locked ? 'Unlock' : 'Lock', function() { cvToggleLock(it.id); });
-  add('Remove', function() { cvRemoveItem(it.id); }, 'btn-no');
+  add('Remove', cvRemoveSel, 'btn-no');
 }
-function cvSelectItem(id) { cvState.selectedId = id; cvState.editing = false; renderCanvasItems(); }
+function cvSetSel(ids) { cvState.sel = ids; cvState.selectedId = ids.length === 1 ? ids[0] : null; cvState.editing = false; renderCanvasItems(); }
+function cvSelectItem(id) { cvSetSel(id ? [id] : []); }
+function cvToggleSelecting() {
+  cvState.selecting = !cvState.selecting;
+  document.getElementById('canvasSelBtn').setAttribute('aria-pressed', cvState.selecting);
+  if (cvState.selecting) toast('Drag across photos, or tap them one by one.', 3000); else clearCanvasSelection();
+}
+function cvBounds(l) {
+  var x = Math.min.apply(null, l.map(function(i) { return i.x; })), y = Math.min.apply(null, l.map(function(i) { return i.y; }));
+  return { x: x, y: y, w: Math.max.apply(null, l.map(function(i) { return i.x + i.w; })) - x, h: Math.max.apply(null, l.map(function(i) { return i.y + i.h; })) - y };
+}
 function clearCanvasSelection() { cvSelectItem(null); }
 function cvToggleLock(id) { var it = cvItem(id); if (VIEW_ONLY || !it) return; it.locked = !it.locked; cvScheduleSave(); renderCanvasItems(); }
-function cvDuplicate(id) {
-  var it = cvItem(id);
-  if (VIEW_ONLY || !it) return;
-  var copy = JSON.parse(JSON.stringify(it));
-  copy.id = cvNextId(); copy.x += 20; copy.y += 20; copy.z = cvNextZ(); copy.locked = false;
-  getCanvasForBoard(cvState.boardId).items.push(copy);
-  cvSelectItem(copy.id); cvScheduleSave();
+function cvDuplicate() {
+  if (VIEW_ONLY) return;
+  var ids = cvState.sel.map(cvItem).filter(Boolean).sort(function(a, b) { return (a.z || 1) - (b.z || 1); }).map(function(it) {
+    var copy = JSON.parse(JSON.stringify(it));
+    copy.id = cvNextId(); copy.x += 20; copy.y += 20; copy.z = cvNextZ(); copy.locked = false;
+    getCanvasForBoard(cvState.boardId).items.push(copy);
+    return copy.id;
+  });
+  cvSetSel(ids); cvScheduleSave();
 }
-function cvReorder(id, front) {
-  var it = cvItem(id), items = getCanvasForBoard(cvState.boardId).items;
-  if (VIEW_ONLY || !it) return;
-  if (front) it.z = cvNextZ();
-  else { items.forEach(function(i) { if (i !== it) i.z = (i.z || 1) + 1; }); it.z = 1; }
+function cvReorder(front) {
+  if (VIEW_ONLY) return;
+  var mine = cvState.sel.map(cvItem).filter(Boolean).sort(function(a, b) { return (a.z || 1) - (b.z || 1); });
+  if (front) mine.forEach(function(it) { it.z = cvNextZ(); });
+  else {
+    getCanvasForBoard(cvState.boardId).items.forEach(function(i) { if (mine.indexOf(i) < 0) i.z = (i.z || 1) + mine.length; });
+    mine.forEach(function(it, n) { it.z = n + 1; });
+  }
   cvScheduleSave(); renderCanvasItems();
 }
-function cvRemoveItem(id) {
-  var d = getCanvasForBoard(cvState.boardId), board = cvState.boardId, gone = cvItem(id);
-  if (VIEW_ONLY || !gone) return;
-  d.items = d.items.filter(function(i) { return i.id !== id; });
-  if (cvState.selectedId === id) cvState.selectedId = null;
-  renderCanvasItems(); cvScheduleSave();
-  offerUndo('Removed from canvas', function() {
-    var items = getCanvasForBoard(board).items;
-    if (!items.some(function(i) { return i.id === id; })) items.push(gone);
-    if (cvState.boardId === board) renderCanvasItems();
-    cvScheduleSave();
-  });
+function cvRemoveSel() {
+  if (VIEW_ONLY) return;
+  var d = getCanvasForBoard(cvState.boardId), gone = cvState.sel;
+  d.items = d.items.filter(function(i) { return gone.indexOf(i.id) < 0; });
+  cvSetSel([]); cvScheduleSave();
 }
 function cvEditText(id) {
-  cvState.selectedId = id; cvState.editing = true; renderCanvasItems();
+  cvSetSel([id]); cvState.editing = true; renderCanvasItems();
   var ta = document.querySelector('[data-item-id="' + id + '"] textarea');
   if (ta) ta.focus();
 }
@@ -2396,7 +2481,7 @@ async function cvCropItem(id) {
   var it = cvItem(id), post = it && cvPost(it);
   if (VIEW_ONLY || !post) return;
   try {
-    var url = await warmPhoto(getCrop(post.id) || bustUrl(post)), im = new Image();
+    var url = await warmPhoto(cvSrc(post)), im = new Image();
     await new Promise(function(ok, no) { im.onload = ok; im.onerror = no; im.src = url; });
     var W = im.naturalWidth, H = im.naturalHeight, c = cvCrop(it) || { x: 0, y: 0, w: 1, h: 1 };
     cropQueue = [{ recrop: true, frameOnly: true, srcUrl: url, w: W, h: H, left: c.x * W, right: (c.x + c.w) * W, top: c.y * H, bottom: (c.y + c.h) * H }];
@@ -2406,7 +2491,7 @@ async function cvCropItem(id) {
       var fullW = i.w / c.w, fullH = fullW * H / W; // keep the photo the same size and let the frame change
       i.x += (r.x - c.x) * fullW; i.y += (r.y - c.y) * fullH;
       i.w = r.w * fullW; i.h = r.h * fullH;
-      if (rect) i.crop = { x: r.x, y: r.y, w: r.w, h: r.h, rev: post.rev || 0 }; else delete i.crop;
+      if (rect) i.crop = { x: r.x, y: r.y, w: r.w, h: r.h }; else delete i.crop;
       var img = document.querySelector('[data-item-id="' + id + '"] img');
       if (img) showCanvasCrop(img, i);
       renderCanvasItems(); cvScheduleSave();
@@ -2415,12 +2500,11 @@ async function cvCropItem(id) {
     showCropItem();
   } catch(e) { console.warn('canvas crop', e); toast('This photo could not load. Check your connection.', 5000); }
 }
-function cvScheduleSave() {
-  if (VIEW_ONLY) return;
-  if (cvState.saveTimer) clearTimeout(cvState.saveTimer);
-  var id = cvState.boardId;
-  cvState.saveTimer = setTimeout(function() { saveCanvasForBoard(id); }, 1200);
-}
+function cvScheduleSave(key) { if (VIEW_ONLY) return; cvCommit(key); cvQueueSave(); }
+// Waits for a pause, so a run of small moves is one save. Leaving the canvas saves at once.
+function cvQueueSave() { clearTimeout(cvState.saveTimer); var id = cvState.boardId; cvState.saveTimer = setTimeout(function() { cvState.saveTimer = null; saveCanvasForBoard(id); }, 2500); }
+function cvFlush() { if (!cvState.saveTimer) return; clearTimeout(cvState.saveTimer); cvState.saveTimer = null; saveCanvasForBoard(cvState.boardId); }
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') cvFlush(); });
 
 function cvViewSize() { return document.getElementById('canvasViewport').clientWidth < 600 ? 170 : 230; }
 // Nearest free spot to the middle of the screen.
@@ -2451,8 +2535,7 @@ function cvAdd(it, at) {
   it.id = cvNextId(); it.z = cvNextZ(); it.locked = false;
   it.x = Math.max(0, Math.min(CV_WORLD_SIZE - it.w, spot.x)); it.y = Math.max(0, Math.min(CV_WORLD_SIZE - it.h, spot.y));
   getCanvasForBoard(cvState.boardId).items.push(it);
-  cvState.selectedId = it.id; cvState.editing = false;
-  renderCanvasItems(); cvShow(it); cvScheduleSave();
+  cvSetSel([it.id]); cvShow(it); cvScheduleSave();
   return it;
 }
 function addTextBox() {
@@ -2464,25 +2547,61 @@ function addTextBox() {
 function addImageToCanvas(postId, ratio, at) {
   if (VIEW_ONLY) return;
   var s = cvViewSize(), r = Math.max(0.2, Math.min(5, ratio || 0.8));
-  return cvAdd({ type: 'image', postId: postId, w: Math.round(s * Math.sqrt(r)), h: Math.round(s / Math.sqrt(r)) }, at);
+  var p = postById(postId), c = p && p.original && p.crop; // starts the way the photo looks on the board
+  return cvAdd(Object.assign(c ? { crop: { x: c.x, y: c.y, w: c.w, h: c.h } } : {}, { type: 'image', v: 2, postId: postId, w: Math.round(s * Math.sqrt(r)), h: Math.round(s / Math.sqrt(r)) }), at);
 }
 
-// Light snapping: edges and middles of other items first, then the dots. Anything further away stays where it is put.
-function cvSnap(it, x, y) {
-  if (!cvSnapOn()) return { x: x, y: y };
-  var T = Math.min(12, 8 / cvState.scale), others = getCanvasForBoard(cvState.boardId).items.filter(function(i) { return i.id !== it.id; });
-  function axis(v, size, pos, len) {
-    var best = null, off = [0, size / 2, size];
+// Smart guides, as in Photoshop: edges and middles of other photos, then equal gaps, then the dots.
+// Anything further away than a few pixels stays where it is put.
+function cvTol() { return Math.min(14, 8 / cvState.scale); }
+function cvSnap(box, x, y, others) {
+  if (!cvSnapOn()) return { x: x, y: y, marks: [] };
+  var T = cvTol(), marks = [];
+  function axis(v, p, l, q, m, cross) { // p, l: this direction. q, m: the other one.
+    var size = box[l], best = null, hit = function(d, off, mark) { if (Math.abs(d) <= T && (!best || Math.abs(d) + off < best.r)) best = { d: d, r: Math.abs(d) + off, mark: mark }; };
     others.forEach(function(o) {
-      [o[pos], o[pos] + o[len] / 2, o[pos] + o[len]].forEach(function(line) {
-        off.forEach(function(k) { var d = line - (v + k); if (Math.abs(d) <= T && (!best || Math.abs(d) < Math.abs(best.d))) best = { d: d }; });
-      });
+      [[o[p], 0], [o[p], size], [o[p] + o[l], 0], [o[p] + o[l], size], [o[p] + o[l] / 2, size / 2]].forEach(function(c) { hit(c[0] - v - c[1], 0, { p: p, at: c[0] }); });
     });
-    if (best) return v + best.d;
-    var g = Math.round(v / CV_GRID) * CV_GRID;
-    return Math.abs(g - v) <= T ? g : v;
+    var row = others.filter(function(o) { return o[q] < cross + box[m] && o[q] + o[m] > cross; }).sort(function(a, b) { return a[p] - b[p]; });
+    row.forEach(function(a, i) {
+      var b = row[i + 1], g = b ? b[p] - a[p] - a[l] : 0;
+      if (b && g > 0) {
+        hit(b[p] + b[l] + g - v, 0.5, { p: p, gaps: [[a[p] + a[l], b[p]], [b[p] + b[l], b[p] + b[l] + g]] });
+        hit(a[p] - g - size - v, 0.5, { p: p, gaps: [[a[p] - g, a[p]], [a[p] + a[l], b[p]]] });
+      }
+      if (b && g >= size) { var s = (g - size) / 2; hit(a[p] + a[l] + s - v, 0.5, { p: p, gaps: [[a[p] + a[l], a[p] + a[l] + s], [b[p] - s, b[p]]] }); }
+    });
+    if (best) { marks.push(best.mark); return v + best.d; }
+    var grid = Math.round(v / CV_GRID) * CV_GRID;
+    return Math.abs(grid - v) <= T ? grid : v;
   }
-  return { x: axis(x, it.w, 'x', 'w'), y: axis(y, it.h, 'y', 'h') };
+  var nx = axis(x, 'x', 'w', 'y', 'h', y), ny = axis(y, 'y', 'h', 'x', 'w', nx);
+  return { x: nx, y: ny, marks: marks };
+}
+// Resizing a photo snaps to another photo's edge, or to the same width or height as another photo.
+function cvSnapSize(f, k, right, low, others) {
+  if (!cvSnapOn()) return { k: k, marks: [] };
+  var T = cvTol(), best = null;
+  function hit(c, len, mark) { var d = Math.abs(c - k) * len; if (c > 0 && d <= T && (!best || d < best.d)) best = { k: c, d: d, mark: mark }; }
+  others.forEach(function(o) {
+    [o.x, o.x + o.w].forEach(function(e) { hit((right ? e - f.x : f.x + f.w - e) / f.w, f.w, { p: 'x', at: e }); });
+    [o.y, o.y + o.h].forEach(function(e) { hit((low ? e - f.y : f.y + f.h - e) / f.h, f.h, { p: 'y', at: e }); });
+    hit(o.w / f.w, f.w, { same: o }); hit(o.h / f.h, f.h, { same: o });
+  });
+  return best ? { k: best.k, marks: [best.mark] } : { k: k, marks: [] };
+}
+function cvDrawGuides(marks, box, others) {
+  var host = document.getElementById('cvGuides'), t = 1.5 / cvState.scale;
+  host.innerHTML = '';
+  function bar(tag, x, y, w, h) { var i = document.createElement(tag); i.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px'; host.appendChild(i); }
+  (marks || []).forEach(function(m) {
+    if (m.same) { bar('b', m.same.x, m.same.y, m.same.w, m.same.h); return; }
+    var X = m.p === 'x', q = X ? 'y' : 'x', l = X ? 'h' : 'w', L = X ? 'w' : 'h', p = m.p;
+    if (m.gaps) { var c = box[q] + box[l] / 2; m.gaps.forEach(function(g) { if (X) bar('i', g[0], c, g[1] - g[0], t * 2); else bar('i', c, g[0], t * 2, g[1] - g[0]); }); return; }
+    var on = others.filter(function(o) { return [o[p], o[p] + o[L], o[p] + o[L] / 2].some(function(e) { return Math.abs(e - m.at) < 0.5; }); }).concat(box);
+    var a = Math.min.apply(null, on.map(function(o) { return o[q]; })), b = Math.max.apply(null, on.map(function(o) { return o[q] + o[l]; }));
+    if (X) bar('i', m.at - t / 2, a, t, b - a); else bar('i', a, m.at - t / 2, b - a, t);
+  });
 }
 
 function initCanvasViewport() {
@@ -2492,13 +2611,27 @@ function initCanvasViewport() {
     var p = Array.from(pts.values()), dx = p[0].x - p[1].x, dy = p[0].y - p[1].y;
     return { d: Math.max(1, Math.hypot(dx, dy)), x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
   }
+  // Trackpad and wheel move the canvas. Pinch, or Ctrl or Cmd with the wheel, zooms.
   vp.addEventListener('wheel', function(e) {
     e.preventDefault();
     var p = local(e);
-    canvasZoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.003)), p.x, p.y);
+    if (e.ctrlKey || e.metaKey) canvasZoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.01), p.x, p.y);
+    else { cvState.panX -= e.deltaX; cvState.panY -= e.deltaY; cvApplyTransform(); }
   }, { passive: false });
+  function marquee(a, b) {
+    var m = document.getElementById('cvMarquee').style;
+    m.display = a ? 'block' : 'none';
+    if (!a) return;
+    var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y), s = cvState.scale;
+    m.left = x + 'px'; m.top = y + 'px'; m.width = w + 'px'; m.height = h + 'px';
+    var wx = (x - cvState.panX) / s, wy = (y - cvState.panY) / s;
+    var ids = getCanvasForBoard(cvState.boardId).items.filter(function(i) { return !i.locked && i.x < wx + w / s && i.x + i.w > wx && i.y < wy + h / s && i.y + i.h > wy; }).map(function(i) { return i.id; });
+    ids = g.keep.concat(ids.filter(function(id) { return g.keep.indexOf(id) < 0; }));
+    if (ids.join() !== cvState.sel.join()) cvSetSel(ids);
+  }
+  function others() { return getCanvasForBoard(cvState.boardId).items.filter(function(i) { return cvState.sel.indexOf(i.id) < 0; }); }
   vp.addEventListener('pointerdown', function(e) {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType === 'mouse' && e.button > 1) return;
     if (e.target.closest('.canvas-item.editing textarea')) return; // typing
     if (document.activeElement && document.activeElement.classList.contains('canvas-text-content')) document.activeElement.blur();
     if (pts.size >= 2) return;
@@ -2506,14 +2639,20 @@ function initCanvasViewport() {
     try { vp.setPointerCapture(e.pointerId); } catch(err) {}
     cvState.busy = true;
     if (pts.size === 2) {
-      if (g && g.moved && g.kind !== 'pan') cvScheduleSave();
+      if (g && g.moved && g.kind !== 'pan' && g.kind !== 'marquee') cvScheduleSave();
+      marquee(null); cvDrawGuides([]);
       var q = pinch();
       g = { kind: 'pinch', d: q.d, wx: (q.x - cvState.panX) / cvState.scale, wy: (q.y - cvState.panY) / cvState.scale, scale: cvState.scale, moved: true };
       return;
     }
-    var h = e.target.closest('.canvas-resize-handle'), el = e.target.closest('.canvas-item'), it = el && cvItem(el.dataset.itemId), p = local(e);
-    var can = it && !it.locked && !VIEW_ONLY;
-    g = { kind: can && h ? 'resize' : can ? 'drag' : 'pan', id: it && it.id, el: el, corner: h && h.dataset.corner, x: p.x, y: p.y, panX: cvState.panX, panY: cvState.panY, from: it && { x: it.x, y: it.y, w: it.w, h: it.h }, moved: false };
+    var h = e.target.closest('.canvas-resize-handle'), el = e.target.closest('.canvas-item'), it = el && cvItem(el.dataset.itemId), p = local(e), mouse = e.pointerType === 'mouse';
+    var can = it && !it.locked && !VIEW_ONLY, inSel = it && cvState.sel.indexOf(it.id) >= 0, kind = 'pan';
+    if (mouse && e.button === 1) { can = false; it = null; }
+    else if (can && h) kind = 'resize';
+    else if (can && (!cvState.selecting || inSel)) kind = 'drag';
+    else if (!VIEW_ONLY && (cvState.selecting || (mouse && !it))) kind = 'marquee';
+    g = { kind: kind, id: it && it.id, el: el, corner: h && h.dataset.corner, x: p.x, y: p.y, panX: cvState.panX, panY: cvState.panY, from: it && { x: it.x, y: it.y, w: it.w, h: it.h },
+      keep: cvState.selecting || e.shiftKey ? cvState.sel.slice() : [], add: cvState.selecting || e.shiftKey, moved: false };
   });
   vp.addEventListener('pointermove', function(e) {
     if (!g || !pts.has(e.pointerId)) return;
@@ -2528,31 +2667,53 @@ function initCanvasViewport() {
     }
     var sx = p.x - g.x, sy = p.y - g.y;
     if (!g.moved && Math.hypot(sx, sy) < 5) return;
-    if (!g.moved) { g.moved = true; if (g.kind === 'pan') vp.classList.add('panning'); else if (cvState.selectedId !== g.id) cvSelectItem(g.id); }
-    if (g.kind === 'pan') { cvState.panX = g.panX + sx; cvState.panY = g.panY + sy; cvApplyTransform(); return; }
-    var it = cvItem(g.id), f = g.from, dx = sx / cvState.scale, dy = sy / cvState.scale;
-    if (!it) return;
-    if (g.kind === 'drag') {
-      var to = cvSnap(it, f.x + dx, f.y + dy);
-      it.x = Math.max(0, Math.min(CV_WORLD_SIZE - it.w, to.x)); it.y = Math.max(0, Math.min(CV_WORLD_SIZE - it.h, to.y));
-    } else {
-      var right = g.corner[1] === 'r', low = g.corner[0] === 'b', w = f.w + (right ? dx : -dx), h = f.h + (low ? dy : -dy);
-      if (it.type === 'image') { // photos keep their shape
-        var k = Math.max(w / f.w, h / f.h, 40 / Math.min(f.w, f.h));
-        w = f.w * k; h = f.h * k;
-      } else { w = Math.max(60, w); h = Math.max(36, h); }
-      it.w = w; it.h = h;
-      it.x = right ? f.x : f.x + f.w - w; it.y = low ? f.y : f.y + f.h - h;
+    if (!g.moved) {
+      g.moved = true;
+      if (g.kind === 'pan') vp.classList.add('panning');
+      if (g.kind === 'drag' || g.kind === 'resize') {
+        if (cvState.sel.indexOf(g.id) < 0) cvSelectItem(g.id);
+        g.all = cvState.sel.map(cvItem).filter(function(i) { return i && !i.locked; }).map(function(i) { return { id: i.id, x: i.x, y: i.y, w: i.w, h: i.h }; });
+        g.box = cvBounds(g.all);
+      }
     }
+    if (g.kind === 'pan') { cvState.panX = g.panX + sx; cvState.panY = g.panY + sy; cvApplyTransform(); return; }
+    if (g.kind === 'marquee') { marquee({ x: g.x, y: g.y }, p); return; }
+    var dx = sx / cvState.scale, dy = sy / cvState.scale, rest = others();
+    if (g.kind === 'drag') {
+      var b = g.box, to = cvSnap(b, b.x + dx, b.y + dy, rest);
+      to.x = Math.max(0, Math.min(CV_WORLD_SIZE - b.w, to.x)); to.y = Math.max(0, Math.min(CV_WORLD_SIZE - b.h, to.y));
+      g.all.forEach(function(o) {
+        var i = cvItem(o.id), el = document.querySelector('[data-item-id="' + o.id + '"]');
+        if (!i || !el) return;
+        i.x = o.x + to.x - b.x; i.y = o.y + to.y - b.y; applyCanvasItemPos(el, i);
+      });
+      cvDrawGuides(to.marks, { x: to.x, y: to.y, w: b.w, h: b.h }, rest);
+      return;
+    }
+    var it = cvItem(g.id), f = g.from, right = g.corner[1] === 'r', low = g.corner[0] === 'b', w = f.w + (right ? dx : -dx), h = f.h + (low ? dy : -dy), marks = [];
+    if (!it) return;
+    if (it.type === 'image') { // photos keep their shape
+      var fit = cvSnapSize(f, Math.max(w / f.w, h / f.h, 40 / Math.min(f.w, f.h)), right, low, rest);
+      w = f.w * fit.k; h = f.h * fit.k; marks = fit.marks;
+    } else { w = Math.max(60, w); h = Math.max(36, h); }
+    it.w = w; it.h = h;
+    it.x = right ? f.x : f.x + f.w - w; it.y = low ? f.y : f.y + f.h - h;
     applyCanvasItemPos(g.el, it);
+    cvDrawGuides(marks, it, rest);
   });
   function end(e, cancelled) {
     if (!pts.delete(e.pointerId) || !g) return;
     if (g.kind === 'pinch') { if (!pts.size) { g = null; cvState.busy = false; } return; }
-    var was = g; g = null; cvState.busy = false;
+    var was = g;
+    marquee(null); cvDrawGuides([]);
+    g = null; cvState.busy = false;
     vp.classList.remove('panning');
-    if (was.moved) { if (was.kind !== 'pan') cvScheduleSave(); return; }
+    if (was.moved) { if (was.kind === 'drag' || was.kind === 'resize') cvScheduleSave(); return; }
     if (cancelled) return;
+    if (was.add) { // choosing several: a tap adds or removes one
+      if (was.id) cvSetSel(cvState.sel.indexOf(was.id) >= 0 ? cvState.sel.filter(function(id) { return id !== was.id; }) : cvState.sel.concat(was.id));
+      return;
+    }
     var now = Date.now(), twice = was.id && lastTap.id === was.id && now - lastTap.at < 350, it = was.id && cvItem(was.id);
     lastTap = { id: was.id, at: now };
     if (twice && it && it.type === 'image') { openLb(it.postId); return; }
@@ -2562,6 +2723,11 @@ function initCanvasViewport() {
   vp.addEventListener('pointerup', function(e) { end(e, false); });
   vp.addEventListener('pointercancel', function(e) { end(e, true); });
 }
+document.addEventListener('keydown', function(e) {
+  if (currentBoardMode !== 'canvas' || currentId || document.querySelector('.modal-bg.open, .crop-modal-bg.open') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); cvUndo(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && cvState.sel.length) { e.preventDefault(); cvRemoveSel(); }
+});
 
 function buildCanvasTray() {
   var tray = document.getElementById('canvasTray'), board = getBoards().find(function(b) { return b.id === cvState.boardId; });
@@ -2578,8 +2744,6 @@ function buildCanvasTray() {
     function ratio() { return img.naturalWidth ? img.naturalWidth / img.naturalHeight : 0.8; }
     b.addEventListener('click', function() {
       if (drag && drag.done) { drag = null; return; }
-      var there = getCanvasForBoard(cvState.boardId).items.find(function(i) { return i.postId === post.id; });
-      if (there) { cvSelectItem(there.id); cvShow(there); return; } // already placed: show it instead of adding a second copy
       addImageToCanvas(post.id, ratio());
     });
     // A mouse can also drag a photo onto the canvas. A finger scrolls the tray.
@@ -2594,10 +2758,10 @@ function buildCanvasTray() {
   });
   markCanvasTray();
 }
-function markCanvasTray() {
-  var on = {};
-  getCanvasForBoard(cvState.boardId).items.forEach(function(i) { if (i.postId) on[i.postId] = true; });
-  document.querySelectorAll('.tray-photo').forEach(function(b) { b.classList.toggle('placed', !!on[b.dataset.id]); });
+function markCanvasTray() { // how many copies of each photo are on the canvas
+  var n = {};
+  getCanvasForBoard(cvState.boardId).items.forEach(function(i) { if (i.postId) n[i.postId] = (n[i.postId] || 0) + 1; });
+  document.querySelectorAll('.tray-photo').forEach(function(b) { b.classList.toggle('placed', !!n[b.dataset.id]); b.dataset.n = n[b.dataset.id] || ''; });
 }
 
 function setBoardMode(mode) {
@@ -2610,11 +2774,13 @@ function setBoardMode(mode) {
   document.getElementById('boardSelectBtn').style.display = canvas || VIEW_ONLY ? 'none' : '';
   document.getElementById('modeGalleryBtn').classList.toggle('active', !canvas);
   document.getElementById('modeCanvasBtn').classList.toggle('active', canvas);
-  if (!canvas) return;
+  if (!canvas) { cvFlush(); return; }
   var fresh = cvState.boardId !== currentBoardId;
   cvState.boardId = currentBoardId;
-  if (fresh) { cvState.selectedId = null; cvState.editing = false; }
+  cvState.sel = []; cvState.selectedId = null; cvState.editing = cvState.selecting = false;
+  document.getElementById('canvasSelBtn').setAttribute('aria-pressed', 'false');
   renderCanvasItems();
+  if (fresh) cvStartHistory();
   buildCanvasTray();
   if (fresh) canvasFit(); else cvApplyTransform();
 }
@@ -2666,7 +2832,7 @@ async function exportCanvasAsPng() {
     for (var n = 0; n < items.length; n++) {
       var it = items[n];
       if (it.type === 'image') {
-        var post = cvPost(it), src = post && bustUrl(post), m = post && post.image.match(/\/main\/(images\/[^?#]+)/);
+        var post = cvPost(it), src = post && cvSrc(post), m = src && src.match(/\/main\/((?:images|originals)\/[^?#]+)/);
         if (!post) continue;
         if (!/^(blob|data):/.test(src) && m) src = await directPhoto(src, m[1]); // straight from GitHub, so the browser allows saving the picture
         var im = new Image();
@@ -2732,19 +2898,44 @@ function editBoard(change) {
   var board = openBoardObj();
   if (!board || VIEW_ONLY) return Promise.resolve();
   change(board);
-  if (board.groups) board.groups = board.groups.filter(function(g) { return g.ids.length; });
   renderBoardGallery(board);
   return saveBoards(getBoards()).then(function(r) { if (!r.ok) alert('This changed here, but did not sync permanently:\n\n' + r.reason); return r; });
 }
+// Groups can hold photos and other groups. g.parent is the group it sits in, or null for the board itself.
+var openGroup = null, addTarget = null; // the group on screen; the group photos are being picked for
+function groupOf(board, id) { return (board.groups || []).find(function(g) { return g.id === id; }); }
+function parentOf(board, g) { return g.parent && g.parent !== g.id && groupOf(board, g.parent) ? g.parent : null; }
+function groupPath(board, id) { // from the top down, safe if two devices ever make a loop
+  var out = [], g = groupOf(board, id);
+  while (g && out.indexOf(g) < 0) { out.unshift(g); g = groupOf(board, parentOf(board, g)); }
+  return out;
+}
+function subGroups(board, id) {
+  var l = (board.groups || []).filter(function(g) { return parentOf(board, g) === (id || null); });
+  return l.filter(function(g) { return g.pinned; }).concat(l.filter(function(g) { return !g.pinned; }));
+}
+function goToGroup(id) { openGroup = id; renderBoardGallery(openBoardObj()); window.scrollTo(0, 0); }
+function boardBack() {
+  var board = openBoardObj(), g = board && openGroup && currentBoardMode === 'gallery' && groupOf(board, openGroup);
+  if (g) { endBoardSelect(); goToGroup(parentOf(board, g)); } else closeBoard();
+}
 function renderBoardGallery(board) {
-  var host = document.getElementById('boardGrid'), byId = {}, order = [], pins = {}, used = {};
+  if (openGroup && !groupOf(board, openGroup)) openGroup = null;
+  var host = document.getElementById('boardGrid'), here = openGroup ? groupOf(board, openGroup) : null, byId = {}, order = [], pins = {}, direct = {}, taken = {};
   getAllPosts().forEach(function(p) { if ((board.postIds || []).indexOf(p.id) >= 0) { byId[p.id] = p; order.push(p.id); } });
   (board.pins || []).forEach(function(id) { pins[id] = true; });
+  function pinsFirst(l) { return (board.pins || []).filter(function(id) { return l.indexOf(id) >= 0; }).concat(l.filter(function(id) { return !pins[id]; })); }
+  (board.groups || []).forEach(function(g) { direct[g.id] = pinsFirst(g.ids.filter(function(id) { if (!byId[id] || taken[id]) return false; taken[id] = true; return true; })); });
+  function inside(g, seen) { // its own photos, then those in the groups inside it
+    seen = seen || {};
+    if (seen[g.id]) return [];
+    seen[g.id] = true;
+    return subGroups(board, g.id).reduce(function(l, k) { return l.concat(inside(k, seen)); }, direct[g.id].slice());
+  }
   host.innerHTML = '';
-  function photos(ids) {
-    var g = mk('div', 'grid');
+  function photos(ids, cls) {
+    var g = mk('div', cls);
     ids.forEach(function(id) {
-      used[id] = true;
       var c = makeCard(byId[id], function() {
         if (!boardSel) { openLb(id); return; }
         if (boardSel[id]) delete boardSel[id]; else boardSel[id] = true;
@@ -2753,59 +2944,107 @@ function renderBoardGallery(board) {
       });
       c.classList.toggle('pinned', !!pins[id]);
       c.classList.toggle('picked', !!(boardSel && boardSel[id]));
+      if (!VIEW_ONLY) holdToSelect(c, id);
       g.appendChild(c);
     });
     host.appendChild(g);
   }
-  // A pinned photo inside a group leads its group. Other pinned photos lead the board.
-  var taken = {}, groups = (board.groups || []).map(function(g) {
-    var list = g.ids.filter(function(id) { return byId[id] && !taken[id]; });
-    list.forEach(function(id) { taken[id] = true; });
-    return { g: g, ids: list.filter(function(id) { return pins[id]; }).concat(list.filter(function(id) { return !pins[id]; })) };
-  }).filter(function(x) { return x.ids.length; });
-  var top = (board.pins || []).filter(function(id) { return byId[id] && !taken[id]; });
-  if (top.length) { host.appendChild(mkHead('Pinned', top.length)); photos(top); }
-  groups.filter(function(x) { return x.g.pinned; }).concat(groups.filter(function(x) { return !x.g.pinned; })).forEach(function(x) {
-    var h = mkHead(x.g.name, x.ids.length);
+  if (here) {
+    var crumbs = mk('div', 'crumbs');
+    crumbs.appendChild(mkBtn(board.name, function() { goToGroup(null); }, 'crumb'));
+    groupPath(board, here.id).forEach(function(g) {
+      crumbs.appendChild(mk('span', 'crumb-sep', '›'));
+      crumbs.appendChild(g === here ? mk('span', 'crumb-here', g.name) : mkBtn(g.name, function() { goToGroup(g.id); }, 'crumb'));
+    });
+    host.appendChild(crumbs);
     if (!VIEW_ONLY) {
-      h.appendChild(mkBtn(x.g.pinned ? 'Unpin' : 'Pin', function() { editBoard(function(b) { var g = b.groups.find(function(y) { return y.id === x.g.id; }); if (g) g.pinned = !g.pinned; }); }, '', (x.g.pinned ? 'Unpin ' : 'Pin ') + x.g.name));
-      h.appendChild(mkBtn('Edit', function() { openGroupSheet(x.g.id); }, '', 'Edit ' + x.g.name));
+      var bar = mk('div', 'group-bar');
+      bar.appendChild(mkBtn('Add photos', function() { pickForGroup(here.id); }, 'btn-go'));
+      bar.appendChild(mkBtn('Rename', function() { openGroupSheet(here.id); }));
+      bar.appendChild(mkBtn(here.pinned ? 'Unpin group' : 'Pin group', function() { editBoard(function(b) { var g = groupOf(b, here.id); if (g) g.pinned = !g.pinned; }); }));
+      host.appendChild(bar);
     }
-    host.appendChild(h); photos(x.ids);
+  }
+  var kids = subGroups(board, openGroup), own = here ? direct[here.id] : pinsFirst(order.filter(function(id) { return !taken[id]; }));
+  if (!VIEW_ONLY || kids.length) {
+    var h = mkHead(here ? 'Groups inside ' + here.name : 'Groups', kids.length || '');
+    if (!VIEW_ONLY) h.appendChild(mkBtn('+ New group', function() { openGroupSheet(); }));
+    host.appendChild(h);
+    if (!kids.length && (!here || own.length)) host.appendChild(mk('div', 'group-hint', here ? 'Split this group further, if you want to.' : 'Keep related photos together on this board, like Camo or Tartan. Make one here, or press and hold a photo to pick some.'));
+  }
+  kids.forEach(function(g) {
+    var ids = inside(g), n = subGroups(board, g.id).length, box = mk('button', 'group-open');
+    box.type = 'button'; box.onclick = function() { if (!boardSel) goToGroup(g.id); };
+    box.appendChild(mk('span', 'group-name', (g.pinned ? '• ' : '') + g.name));
+    box.appendChild(mk('span', 'group-count', ids.length + (ids.length === 1 ? ' photo' : ' photos') + (n ? ', ' + n + (n === 1 ? ' group' : ' groups') + ' inside' : '')));
+    box.appendChild(mk('span', 'group-go', 'Open ›'));
+    host.appendChild(box);
+    if (ids.length) photos(ids, 'group-strip');
   });
-  var rest = order.filter(function(id) { return !used[id]; });
-  if (rest.length) { if (top.length || groups.length) host.appendChild(mkHead('Everything else', rest.length)); photos(rest); }
+  if (own.length) {
+    if (kids.length || here) host.appendChild(mkHead(here ? 'Photos' : 'Not in a group', own.length)); else host.appendChild(mkHead('Photos', own.length));
+    photos(own, 'grid');
+  } else if (here && !kids.length) host.appendChild(mk('div', 'group-hint', 'No photos in this group yet. Tap Add photos.'));
   renderBoardSuggest(board);
 }
-function startBoardSelect() {
+// Press and hold a photo to start picking, with that photo picked. Moving the finger means a scroll.
+function holdToSelect(card, id) {
+  var timer = null, at = null, held = false;
+  function stop() { clearTimeout(timer); timer = null; }
+  card.addEventListener('pointerdown', function(e) {
+    held = false;
+    if (e.button || boardSel) return;
+    at = { x: e.clientX, y: e.clientY };
+    timer = setTimeout(function() {
+      timer = null; held = true;
+      startBoardSelect(id);
+      if (navigator.vibrate) navigator.vibrate(12);
+    }, 420);
+  });
+  card.addEventListener('pointermove', function(e) { if (timer && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 10) stop(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t) { card.addEventListener(t, stop); });
+  card.addEventListener('click', function(e) { if (held) { held = false; e.stopImmediatePropagation(); } }, true); // letting go is not a second tap
+  card.addEventListener('contextmenu', function(e) { if (timer || held) e.preventDefault(); });
+}
+// Starts in place, without redrawing, so nothing moves under the finger.
+function startBoardSelect(first) {
   boardSel = {};
+  if (first) boardSel[first] = true;
   document.getElementById('boardSelFind').value = '';
   document.getElementById('boardSelBar').style.display = 'block';
   document.body.classList.add('selecting');
-  updateBoardSel();
-  if (openBoardObj()) renderBoardGallery(openBoardObj());
+  markPicked();
+}
+function markPicked() {
+  document.querySelectorAll('#boardGrid .card').forEach(function(c) { c.classList.toggle('picked', !!(boardSel && boardSel[c._postId])); });
+  if (boardSel) updateBoardSel();
 }
 function endBoardSelect() {
   if (!boardSel) return;
-  boardSel = null;
+  boardSel = null; addTarget = null;
   document.getElementById('boardSelBar').style.display = 'none';
   document.body.classList.remove('selecting');
-  if (openBoardObj()) renderBoardGallery(openBoardObj());
+  markPicked();
 }
 function selectedIds() { return Object.keys(boardSel || {}); }
 function updateBoardSel() {
   var ids = selectedIds(), pins = (openBoardObj() || {}).pins || [];
   document.getElementById('boardSelCount').textContent = ids.length ? ids.length + ' selected' : 'Tap photos';
   document.querySelectorAll('#boardSelActions button').forEach(function(b) { b.disabled = !ids.length; });
-  document.getElementById('boardSelPin').textContent = ids.length && ids.every(function(id) { return pins.indexOf(id) >= 0; }) ? 'Unpin' : 'Pin to top';
+  var to = addTarget && groupOf(openBoardObj(), addTarget);
+  document.getElementById('boardSelGroup').textContent = to ? 'Add to ' + to.name : 'Group';
+  ['boardSelPin', 'boardSelCrop', 'boardSelRemove'].forEach(function(x) { document.getElementById(x).style.display = to ? 'none' : ''; });
+  document.getElementById('boardSelCrop').disabled = ids.length !== 1; // one photo at a time
+  document.getElementById('boardSelPin').textContent = ids.length && ids.every(function(id) { return pins.indexOf(id) >= 0; }) ? 'Unpin' : 'Pin';
 }
 document.getElementById('boardSelFind').addEventListener('input', function(e) {
   var term = e.target.value.toLowerCase().trim(), board = openBoardObj();
   if (!boardSel || !board) return;
   boardSel = {};
-  if (term.length > 1) getAllPosts().forEach(function(p) { if ((board.postIds || []).indexOf(p.id) >= 0 && match(p, term)) boardSel[p.id] = true; });
-  document.querySelectorAll('#boardGrid .card').forEach(function(c) { c.classList.toggle('picked', !!boardSel[c._postId]); });
-  updateBoardSel();
+  var shown = {};
+  document.querySelectorAll('#boardGrid .card').forEach(function(c) { shown[c._postId] = true; });
+  if (term.length > 1) getAllPosts().forEach(function(p) { if (shown[p.id] && match(p, term)) boardSel[p.id] = true; });
+  markPicked();
 });
 function setPins(ids, on) {
   return editBoard(function(b) {
@@ -2823,6 +3062,21 @@ function togglePinFromLb() {
   setPins([currentId], on);
   b.textContent = on ? 'Unpin' : 'Pin to top';
 }
+function cropSelected() {
+  var id = selectedIds()[0];
+  if (selectedIds().length !== 1) return;
+  endBoardSelect(); recropPhoto(id);
+}
+function groupSelected() {
+  if (!addTarget) { openGroupSheet(); return; }
+  var id = addTarget;
+  putInGroup(id); goToGroup(id);
+}
+function pickForGroup(id) { // pick from the level above, where the photos not yet in it are
+  var board = openBoardObj();
+  goToGroup(parentOf(board, groupOf(board, id)));
+  startBoardSelect(); addTarget = id; updateBoardSel();
+}
 function removeSelected() {
   var ids = selectedIds(), board = openBoardObj();
   if (!ids.length || !board) return;
@@ -2838,14 +3092,17 @@ function removeSelected() {
 }
 var groupEditing = null;
 function openGroupSheet(id) {
-  var board = openBoardObj(), g = id && board.groups.find(function(x) { return x.id === id; }), n = selectedIds().length, list = document.getElementById('groupList');
+  var board = openBoardObj(), g = id && groupOf(board, id), here = openGroup && groupOf(board, openGroup), n = selectedIds().length, list = document.getElementById('groupList');
   groupEditing = g ? g.id : null;
-  document.getElementById('groupTitle').textContent = g ? 'Edit group' : 'Group ' + n + (n === 1 ? ' photo' : ' photos');
+  document.getElementById('groupTitle').textContent = g ? 'Rename group' : n ? 'Group ' + n + (n === 1 ? ' photo' : ' photos') : 'New group' + (here ? ' inside ' + here.name : '');
   document.getElementById('groupName').value = g ? g.name : document.getElementById('boardSelFind').value.trim().replace(/^./, function(c) { return c.toUpperCase(); });
-  document.getElementById('groupSave').textContent = g ? 'Save' : 'Create group';
+  document.getElementById('groupSave').textContent = g ? 'Save name' : 'Create group';
   document.getElementById('groupUngroup').style.display = g ? '' : 'none';
   list.innerHTML = '';
-  if (!g) (board.groups || []).forEach(function(x) { list.appendChild(mkBtn('Add to ' + x.name, function() { putInGroup(x.id); })); });
+  if (!g && n && (board.groups || []).length) {
+    list.appendChild(mk('div', 'group-hint', 'Add to a group you have, or name a new one.'));
+    board.groups.forEach(function(x) { list.appendChild(mkBtn(groupPath(board, x.id).map(function(y) { return y.name; }).join(' › '), function() { putInGroup(x.id); })); });
+  }
   document.getElementById('groupModal').classList.add('open');
 }
 function closeGroupSheet() { document.getElementById('groupModal').classList.remove('open'); }
@@ -2856,20 +3113,32 @@ function putInGroup(gid, name) {
     b.groups = b.groups || [];
     b.groups.forEach(function(g) { g.ids = g.ids.filter(function(id) { return ids.indexOf(id) < 0; }); });
     var g = b.groups.find(function(x) { return x.id === gid; });
-    if (g) g.ids = g.ids.concat(ids); else b.groups.push({ id: 'g' + Date.now(), name: name, ids: ids, pinned: false });
+    if (g) g.ids = g.ids.concat(ids); else b.groups.push({ id: 'g' + Date.now(), name: name, ids: ids, pinned: false, parent: openGroup });
   });
 }
 function saveGroupSheet() {
   var name = document.getElementById('groupName').value.trim(), id = groupEditing;
   if (!name) { document.getElementById('groupName').focus(); return; }
-  if (!id) { putInGroup(null, name); return; }
+  if (!id) {
+    var empty = !selectedIds().length;
+    putInGroup(null, name);
+    if (empty) goToGroup(openBoardObj().groups[openBoardObj().groups.length - 1].id); // go in, ready to add photos
+    return;
+  }
   closeGroupSheet();
   editBoard(function(b) { var g = b.groups.find(function(x) { return x.id === id; }); if (g) g.name = name; });
 }
 function ungroup() {
   var id = groupEditing;
   closeGroupSheet();
-  editBoard(function(b) { b.groups = b.groups.filter(function(g) { return g.id !== id; }); });
+  editBoard(function(b) { // its photos and groups move up one level
+    var g = groupOf(b, id), up = g && parentOf(b, g);
+    if (!g) return;
+    if (up) groupOf(b, up).ids = groupOf(b, up).ids.concat(g.ids);
+    b.groups.forEach(function(x) { if (x.parent === id) x.parent = up; });
+    b.groups = b.groups.filter(function(x) { return x.id !== id; });
+    if (openGroup === id) openGroup = up;
+  });
 }
 
 // Photos that share what is particular to this board. A tag counts more when it is common here and rare elsewhere.
@@ -2901,7 +3170,7 @@ function suggestPhotosForBoard(board, n) {
 }
 function renderBoardSuggest(board) {
   var host = document.getElementById('boardSuggest'), old = host.querySelector('.suggest-row'), at = old && host.dataset.board === board.id ? old.scrollLeft : 0;
-  var list = VIEW_ONLY || boardSel ? [] : suggestPhotosForBoard(board);
+  var list = VIEW_ONLY || openGroup ? [] : suggestPhotosForBoard(board);
   host.dataset.board = board.id; host.innerHTML = '';
   if (!list.length) return;
   var row = mk('div', 'suggest-row');
@@ -3332,9 +3601,10 @@ function makeCard(post, onClick) {
   }
   card.appendChild(label);
   // Double tap a cropped photo to see the original in place. Only cropped photos wait for a second tap.
-  if (hasOriginal(post) && !boardSel) {
+  if (hasOriginal(post)) {
     var tap = null, showing = false;
     card.addEventListener('click', function(e) {
+      if (boardSel) { onClick(e); return; }
       if (!tap) { tap = setTimeout(function() { tap = null; onClick(e); }, 260); return; }
       clearTimeout(tap); tap = null; showing = !showing;
       if (showing) warmPhoto(post.original).then(function(u) { if (showing) img.src = u; }, function() { showing = false; toast('The original could not load. Check your connection.', 5000); });
@@ -3684,6 +3954,7 @@ function openBoard(id) {
   document.getElementById('boardDetail').style.display = 'block';
   document.getElementById('boardDetailName').textContent = board.name;
   endBoardSelect();
+  openGroup = null;
   document.getElementById('boardIdeas').innerHTML = '';
   renderBoardGallery(board);
   setBoardMode('gallery');
@@ -3700,8 +3971,9 @@ function closeBoard() {
   document.body.classList.remove('canvas-open');
   currentBoardId = null;
   currentBoardMode = 'gallery';
+  cvFlush();
   cvState.boardId = null;
-  cvState.selectedId = null;
+  cvState.sel = []; cvState.selectedId = null;
   document.getElementById('boardDetail').style.display = 'none';
   document.getElementById('canvasContainer').style.display = 'none';
   document.getElementById('boardGallery').style.display = '';
@@ -4178,6 +4450,7 @@ function drawCropFrame() {
   var st = document.getElementById('cropFrame').style;
   st.left = cropRect.l * 100 + '%'; st.top = cropRect.t * 100 + '%';
   st.right = (1 - cropRect.r) * 100 + '%'; st.bottom = (1 - cropRect.b) * 100 + '%';
+  document.getElementById('cropFullBtn').disabled = cropRect.l <= 0 && cropRect.t <= 0 && cropRect.r >= 1 && cropRect.b >= 1; // already the full photo
 }
 window.addEventListener('resize', layoutCrop);
 // Drag an edge, a corner (two edges at once) or the middle (moves the whole frame).
@@ -4789,8 +5062,8 @@ function deleteFromLb() {
 }
 
 // RECROP from lightbox. Always starts from the original, with the current crop as the frame.
-async function readRepoFile(path) {
-  var r = await fetch(ghUrl(path), { headers: ghHeaders(), cache: 'no-store' });
+async function readRepoFile(path, ref) {
+  var r = await fetch(ghUrl(path) + (ref ? '?ref=' + ref : ''), { headers: ghHeaders(), cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   var meta = await r.json(), b64 = meta.content;
   if (!b64 || !b64.trim()) { // over 1 MB: GitHub leaves the content out
@@ -4799,6 +5072,13 @@ async function readRepoFile(path) {
     b64 = (await r.json()).content;
   }
   return b64.replace(/\n/g, '');
+}
+// Photos recropped before originals were kept: the uncropped file is still in the storage history.
+async function firstVersion(path) {
+  try {
+    var r = await fetch(REPO_API + '/commits?path=' + encodeURIComponent(path) + '&per_page=100', { headers: ghHeaders(), cache: 'no-store' }), l = r.ok ? await r.json() : [];
+    return l.length > 1 ? await readRepoFile(path, l[l.length - 1].sha) : null;
+  } catch(e) { console.warn('first version not found', path, e); return null; }
 }
 // keepExisting: leave a file that is already there alone.
 async function putRepoFile(path, b64, message, keepExisting) {
@@ -4813,27 +5093,29 @@ async function putRepoFile(path, b64, message, keepExisting) {
   }
 }
 var _recropBusy = false;
-async function recropFromLb() {
-  var post = SEED_POSTS.find(function(p) { return p.id === currentId; }), btn = document.getElementById('recropBtn');
+function recropFromLb() { return recropPhoto(currentId); }
+async function recropPhoto(id) {
+  var post = SEED_POSTS.find(function(p) { return p.id === id; }), wasOpen = currentId, btn = document.getElementById('recropBtn');
   if (!post || _recropBusy) return;
   if (!getGhToken() || !STORE_OK) { alert('Moody is not connected to GitHub, so a crop cannot be saved right now.'); return; }
   _recropBusy = true;
   btn.textContent = 'Loading…'; btn.disabled = true;
   try {
-    var b64 = await readRepoFile((post.original || post.image).split('/main/')[1].split('?')[0]);
+    var path = (post.original || post.image).split('/main/')[1].split('?')[0];
+    var older = post.rev && !post.original ? await firstVersion(path) : null, b64 = older || await readRepoFile(path);
     var url = 'data:image/jpeg;base64,' + b64, probe = new Image();
     await new Promise(function(ok, no) { probe.onload = ok; probe.onerror = function() { no(new Error('not an image')); }; probe.src = url; });
     var w = probe.naturalWidth, h = probe.naturalHeight, c = post.crop;
-    var item = { recrop: true, srcUrl: url, b64: b64, w: w, h: h, left: 0, right: w, top: 0, bottom: h };
+    var item = { recrop: true, recovered: !!older, srcUrl: url, b64: b64, w: w, h: h, left: 0, right: w, top: 0, bottom: h };
     if (c) { item.left = c.x * w; item.right = (c.x + c.w) * w; item.top = c.y * h; item.bottom = (c.y + c.h) * h; }
-    else if (!post.original) try {
+    else if (!post.original && !older) try {
       var s = Math.min(1, 600 / h), pc = document.createElement('canvas');
       pc.width = Math.max(1, Math.round(w * s)); pc.height = Math.round(h * s);
       pc.getContext('2d').drawImage(probe, 0, 0, pc.width, pc.height);
       var found = detectCropBounds(pc.getContext('2d').getImageData(0, 0, pc.width, pc.height), pc.width, pc.height);
       item.top = Math.round(found.top / s); item.bottom = Math.round(found.bottom / s);
     } catch(e) { /* start from the full photo */ }
-    if (currentId !== post.id) return; // the photo was closed while loading
+    if (currentId !== wasOpen) return; // the photo was closed while loading
     cropQueue = [item];
     cropResolveQueue = [function(file, rect) { saveRecrop(post.id, item, file, rect); }];
     cropQueueIndex = 0;
@@ -4853,7 +5135,7 @@ async function saveRecrop(id, item, file, rect) {
     renderGrid();
   }
   var p = post(), before = LOCAL_IMG[id], oldCrop = getCrop(id), replaced = false;
-  if (!p || (!rect && !p.original)) return; // full photo, never cropped: nothing to change
+  if (!p || (!rect && !p.original && !item.recovered)) return; // full photo, never cropped: nothing to change
   var blob = file || await (await fetch(item.srcUrl)).blob();
   deleteCrop(id); // older crops were also kept on the device and would hide this one
   show(URL.createObjectURL(blob));
