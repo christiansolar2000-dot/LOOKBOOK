@@ -1,6 +1,6 @@
 // Moody image loader. Photos live in a private GitHub repo, so a plain <img> cannot
 // open them. This worker fetches them with the key saved on this device and keeps a copy.
-var IMG = /^\/christiansolar2000-dot\/moody-data\/main\/((?:images|thumbs)\/[^?#]+)$/;
+var IMG = /^\/christiansolar2000-dot\/moody-data\/main\/((?:images|thumbs|originals)\/[^?#]+)$/;
 self.addEventListener('install', function() { self.skipWaiting(); });
 self.addEventListener('activate', function(e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function(e) {
