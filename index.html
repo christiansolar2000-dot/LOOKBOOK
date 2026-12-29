@@ -513,17 +513,40 @@ body.canvas-open #toast, body.canvas-open #undoBar { right: 14px; bottom: calc(1
 .card.pinned::after { content: ''; position: absolute; left: 9px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--paper); }
 body.selecting .card.picked { outline: 3px solid var(--ink); outline-offset: -3px; } body.selecting .card.picked img { opacity: 0.55; }
 body.selecting .card.picked::before { content: '\2713'; position: absolute; right: 8px; top: 8px; z-index: 2; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 13px; }
-body.selecting #noteBtn { display: none; } body.selecting #boardSuggest, body.selecting .group-open, body.selecting .group-head .btn, body.selecting .group-bar, body.selecting .crumbs { opacity: 0.35; pointer-events: none; }
+body.selecting #noteBtn { display: none; } body.selecting #boardSuggest, body.selecting .group-head .btn, body.selecting .group-top > .btn { opacity: 0.35; pointer-events: none; }
 #boardGrid .card, #boardGrid .card img { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } #boardGrid .card img { pointer-events: none; }
-#boardSelActions .btn { padding: 0 8px !important; }
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 14px 16px 0; font-size: 15px; } .crumb-here { font-weight: 600; overflow-wrap: anywhere; } .crumb-sep { color: var(--muted); }
-.group-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; }
+#boardSelActions .btn { padding: 0 4px !important; min-width: 0; }
+#colorRow { display: block; } .wheel-box { display: flex; align-items: center; gap: 18px; padding: 6px 4px 8px; max-width: 520px; }
+.wheel { position: relative; flex: none; width: 160px; height: 160px; touch-action: none; cursor: crosshair; border-radius: 50%; } .wheel canvas { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: var(--lift); }
+.wheel-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.3); pointer-events: none; }
+.wheel-side { flex: 1; min-width: 0; } .wheel-light { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; border-radius: 10px; margin: 0 0 12px; border: 1px solid var(--faint); }
+.wheel-light::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,0.35); box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+.wheel-quick { display: flex; flex-wrap: wrap; gap: 0; } .lens-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.25); }
+.grid.in-rows { display: flex; columns: auto; gap: 8px; align-items: flex-start; } .grid.in-rows > div { flex: 1; min-width: 0; }
+.share-choice { display: block; width: 100%; text-align: left; padding: 14px 16px; margin: 0 0 8px; min-height: 60px; background: var(--paper); border: 1px solid var(--faint); border-radius: 14px; font-family: var(--f); color: var(--ink); cursor: pointer; }
+.share-choice b { display: block; font-size: 15px; font-weight: 500; } .share-choice span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+#shareNote { font-size: 14px; margin: 0 0 12px; line-height: 1.45; } #shareList .btn { width: 100%; margin-bottom: 8px; }
+.web-ask { display: flex; gap: 8px; margin: 10px 0 12px; } .web-ask .nb-input { flex: 1; min-width: 0; margin: 0; font-size: 16px; }
+.modal.web-modal { max-width: 900px; padding-bottom: 0; } #webNote { font-size: 14px; line-height: 1.45; margin-bottom: 12px; color: var(--ink); }
+#webGrid { columns: 5 150px; column-gap: 8px; min-height: 40px; }
+.web-pic { display: block; width: 100%; padding: 0; margin: 0 0 8px; border: none; background: var(--place); border-radius: 12px; overflow: hidden; cursor: pointer; position: relative; break-inside: avoid; } .web-pic[hidden] { display: none; }
+.web-pic img { width: 100%; display: block; } .web-pic[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--ink); } .web-pic[aria-pressed="true"]::after { content: '\2713'; position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; line-height: 28px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 15px; }
+#webHelp { margin: 14px 0; font-size: 14px; line-height: 1.5; } #webHelp summary { cursor: pointer; padding: 10px 0; } #webHelp p { margin: 0 0 10px; } #webMark { display: inline-flex; align-items: center; text-decoration: none; }
+body:has(.modal-bg.open) #noteBtn { display: none; } #webBar { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--bg-elevated); border-top: 1px solid var(--faint); }
+#webBoard { flex: 1; min-width: 0; min-height: 44px; font: 16px var(--f); color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 12px; padding: 0 10px; } #webSave { min-width: 96px; }
+.lb-from { display: block; color: inherit; padding: 8px 0; text-underline-offset: 3px; } @media (max-width: 640px) { #webGrid { columns: 2; } }
 .group-hint { padding: 6px 20px 0; font-size: 13px; line-height: 1.45; color: var(--muted); } #groupList .group-hint { padding: 0; width: 100%; }
-.group-open { display: flex; align-items: center; gap: 8px; width: calc(100% - 24px); margin: 12px 12px 0; padding: 12px 14px; font-family: var(--f); text-align: left; color: var(--ink); background: var(--paper); border: 1px solid var(--faint); border-radius: 14px; box-shadow: var(--lift); cursor: pointer; }
-button.group-open:not(:disabled):active { transform: scale(0.985); } .group-go { font-size: 13px; font-weight: 500; white-space: nowrap; }
-.card { -webkit-tap-highlight-color: transparent; } @media (hover: none) { .card:hover .card-label { opacity: 0; } .card:hover img { opacity: 1; } body.selecting .card.picked img { opacity: 0.55; } }
-.group-strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 6px; scrollbar-width: none; } .group-strip::-webkit-scrollbar { display: none; }
-.group-strip .card { flex: none; margin: 0; height: 128px; } .group-strip .card img { height: 128px; width: auto; min-width: 60px; max-width: 200px; object-fit: cover; } body.selecting #boardGrid { padding-bottom: 130px; }
+.group-box { margin: 14px 10px 0; background: var(--paper); border: 1px solid var(--faint); border-radius: 16px; box-shadow: var(--lift); overflow: hidden; }
+.group-box .group-box { margin: 10px 8px 0; background: var(--bg); box-shadow: none; }
+.group-top { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 4px; }
+.group-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 6px; background: none; border: none; font-family: var(--f); color: var(--ink); text-align: left; cursor: pointer; }
+button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
+.group-chev { font-size: 22px; line-height: 1; width: 20px; text-align: center; transform: rotate(90deg); transition: transform 0.18s; } .shut > .group-top .group-chev { transform: none; }
+.group-toggle .group-name { overflow: hidden; text-overflow: ellipsis; } .group-toggle .group-count { white-space: nowrap; }
+.group-peek { display: flex; flex: none; } .group-peek img { width: 34px; height: 40px; object-fit: cover; border-radius: 6px; margin-left: -10px; border: 2px solid var(--paper); background: var(--place); }
+.group-body { padding-bottom: 6px; animation: fadein 0.2s; } .group-body > .grid { padding: 8px 8px 2px; } .group-body > .btn { margin: 0 14px 10px; }
+.group-pick[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.board-card { position: relative; } .board-pin { position: absolute; top: 6px; right: 6px; width: 40px; padding: 0 !important; display: flex; align-items: center; justify-content: center; color: var(--ink); } .board-pin svg path { fill: none; } .board-pin.on { background: var(--ink); color: var(--bg); border-color: var(--ink); } .board-pin.on svg path { fill: currentColor; }
 #boardSelBar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 320; background: var(--bg); border-top: 1px solid var(--faint); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(60,50,40,0.10); }
 .sel-row { display: flex; align-items: center; gap: 8px; } .sel-row + .sel-row { margin-top: 8px; } #boardSelActions .btn { flex: 1; }
 #boardSelCount { font-size: 13px; white-space: nowrap; }
@@ -568,6 +591,7 @@ button.group-open:not(:disabled):active { transform: scale(0.985); } .group-go {
   <div id="colorRow" style="display:none"></div>
   <div id="filterPills" style="display:none"></div>
   <div class="grid" id="grid"></div>
+  <div id="colorFar"></div>
   <div id="gridMore"></div>
   <div class="empty" id="empty">Connecting…</div>
 </div>
@@ -581,7 +605,7 @@ button.group-open:not(:disabled):active { transform: scale(0.985); } .group-go {
   <div id="boardIdeas"></div>
   <div id="boardDetail">
     <div class="board-detail-header">
-      <button class="back-btn" onclick="boardBack()">← Back</button>
+      <button class="back-btn" onclick="closeBoard()">← Back</button>
       <span class="board-detail-name" id="boardDetailName"></span>
       <div class="board-header-actions">
         <div class="board-mode-tabs">
@@ -589,8 +613,8 @@ button.group-open:not(:disabled):active { transform: scale(0.985); } .group-go {
           <button class="board-mode-tab" id="modeCanvasBtn" onclick="setBoardMode('canvas')">Canvas</button>
         </div>
         <button class="board-action-btn" id="boardSelectBtn" onclick="startBoardSelect()">Select</button>
-        <button class="board-action-btn" id="boardShareBtn" onclick="copyBoardLink()" title="Copy share link">Share</button>
-        <button class="board-action-btn" id="boardExportBtn" onclick="exportBoard()">Export</button>
+        <button class="board-action-btn" id="boardShareBtn" onclick="shareBoard()">Share</button>
+        <button class="board-action-btn" id="boardAddBtn" onclick="openUpload(currentBoardId)">+ Add</button>
         <button class="board-delete-btn" onclick="deleteCurrentBoard()">Delete board</button>
       </div>
     </div>
@@ -630,7 +654,35 @@ button.group-open:not(:disabled):active { transform: scale(0.985); } .group-go {
     <button class="btn" id="boardSelPin" onclick="pinSelected()">Pin</button>
     <button class="btn btn-go" id="boardSelGroup" onclick="groupSelected()">Group</button>
     <button class="btn" id="boardSelCrop" onclick="cropSelected()">Crop</button>
+    <button class="btn" id="boardSelShare" onclick="shareSelected()">Share</button>
     <button class="btn btn-no" id="boardSelRemove" onclick="removeSelected()">Remove</button>
+  </div>
+</div>
+<div class="modal-bg" id="webModal">
+  <div class="modal web-modal">
+    <div class="modal-title" id="webTitle"></div>
+    <button class="modal-close" aria-label="Close" onclick="closeWeb()">×</button>
+    <div id="webNote" role="status"></div>
+    <div id="webGrid"></div>
+    <details id="webHelp">
+      <summary>Send pages to Moody without copying links</summary>
+      <p><b>On a computer.</b> Drag this button to your bookmarks bar. On any page, click it and the page's images open here. It works on sites you are signed in to.</p>
+      <p><a class="btn btn-go" id="webMark" draggable="true">Send to Moody</a></p>
+      <p><b>On iPhone.</b> In the Shortcuts app, make a new shortcut. Turn on Show in Share Sheet and set it to receive Safari web pages and URLs. Add the action Open URLs. In it, paste the address below, then add Shortcut Input right after it. From then on, Share a page and pick that shortcut.</p>
+      <p><button class="btn" type="button" onclick="copyGrabLink()">Copy the address</button></p>
+    </details>
+    <div id="webBar">
+      <select id="webBoard" aria-label="Board"></select>
+      <button class="btn btn-go" id="webSave" onclick="saveWeb()" disabled>Save</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="shareModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title" id="shareTitle"></div>
+    <button class="modal-close" aria-label="Close" onclick="closeShare()">×</button>
+    <div id="shareNote" role="status"></div>
+    <div id="shareList"></div>
   </div>
 </div>
 <div class="modal-bg" id="groupModal">
@@ -725,6 +777,7 @@ button.group-open:not(:disabled):active { transform: scale(0.985); } .group-go {
     </div>
     <div style="display:flex;gap:10px;align-items:center;padding:0 24px;margin-top:12px;flex-wrap:wrap;">
     <button class="lb-board-btn" onclick="openBoardPicker()" style="margin:0;">+ Add to board</button>
+    <button id="lbShareBtn" class="lb-board-btn" onclick="shareFromLb()" style="margin:0;">Share or save</button>
     <button id="recropBtn" class="lb-board-btn" onclick="recropFromLb()" style="margin:0;">Recrop</button>
     <button id="lbOriginalBtn" class="lb-board-btn" onclick="toggleLbOriginal()" style="margin:0;display:none;">See original</button>
     <button class="lb-board-btn" id="lbRetagBtn" onclick="retagFromLb()" style="margin:0;">Re-tag</button>
@@ -826,13 +879,17 @@ button.group-open:not(:disabled):active { transform: scale(0.985); } .group-go {
 <!-- UPLOAD MODAL -->
 <div class="modal-bg" id="uploadModal">
   <div class="modal">
-    <div class="modal-title">Add to Moody</div>
+    <div class="modal-title" id="uploadTitle">Add to Moody</div>
     <button class="modal-close" onclick="closeUpload()">×</button>
     <div class="drop-zone" id="dropZone">
       <input type="file" id="fileInput" accept="image/*" multiple>
       <div class="drop-hint">Tap to choose photos · drag & drop</div>
     </div>
     <button class="modal-save alt" onclick="pasteFromButton()" style="margin:8px 0 0;">Paste image</button>
+    <form class="web-ask" onsubmit="event.preventDefault(); grabPage(document.getElementById('webUrl').value, uploadBoard);">
+      <input id="webUrl" class="nb-input" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Or paste a web page link" aria-label="Web page link">
+      <button class="btn btn-go">Find images</button>
+    </form>
     <div class="drop-previews" id="dropPreviews"></div>
     <div id="scrapedResults" style="display:none">
       <div class="modal-status" id="scrapeStatus" style="text-align:left;margin-bottom:12px;"></div>
@@ -1220,10 +1277,12 @@ async function checkInbox() {
   _inboxBusy = true; _inboxAt = Date.now();
   try {
     var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
-    var n = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name); }).length : 0;
-    var added = await pullPosts(), old = oldWaiting();
+    var files = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file'; }).map(function(f) { return f.name; }) : [];
+    var n = files.filter(function(f) { return /\.(jpe?g|png|webp)$/i.test(f); }).length;
+    var added = await pullPosts(), web = l.ok || l.status === 404 ? webDone(files) : '', old = oldWaiting() + Object.keys(webWaiting()).length;
     dropUndone();
-    if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
+    if (web) toast(web + (added ? ' Find them in Sort or on their board.' : ''), 8000);
+    else if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
     else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
     _inboxSince = n || old ? _inboxSince || Date.now() : 0;
     // Look again while some are waiting, for up to 15 minutes.
@@ -1259,6 +1318,29 @@ function colorName(r, g, b) {
   if (h < 295) return 'purple';
   return 'pink';
 }
+// OKLab: a color space where distance is close to how different two colors look.
+function oklab(r, g, b) {
+  var q = [r, g, b].map(function(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  var l = Math.cbrt(0.4122214708 * q[0] + 0.5363325363 * q[1] + 0.0514459929 * q[2]), m = Math.cbrt(0.2119034982 * q[0] + 0.6806995451 * q[1] + 0.1073969566 * q[2]), s = Math.cbrt(0.0883024619 * q[0] + 0.2817188376 * q[1] + 0.6299787005 * q[2]);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function hexLab(h) { var n = parseInt(h.replace('#', ''), 16); return oklab(n >> 16, n >> 8 & 255, n & 255); }
+// Up to 8 colors with how much of the photo each covers. Same steps as tools/import_inbox.py in the data repo.
+function palette(px) {
+  var bins = {}, out = [], total = px.length / 4;
+  for (var i = 0; i < px.length; i += 4) {
+    var k = (px[i] >> 5) * 64 + (px[i + 1] >> 5) * 8 + (px[i + 2] >> 5), v = bins[k] = bins[k] || [0, 0, 0, 0];
+    v[0]++; v[1] += px[i]; v[2] += px[i + 1]; v[3] += px[i + 2];
+  }
+  Object.keys(bins).sort(function(a, b) { return bins[b][0] - bins[a][0] || a - b; }).forEach(function(k) {
+    var v = bins[k], rgb = [1, 2, 3].map(function(j) { return Math.floor(v[j] / v[0] + 0.5); }), lab = oklab(rgb[0], rgb[1], rgb[2]);
+    var near = out.find(function(o) { return Math.pow(o.lab[0] - lab[0], 2) + Math.pow(o.lab[1] - lab[1], 2) + Math.pow(o.lab[2] - lab[2], 2) < 0.0064; });
+    if (near) near.n += v[0]; else out.push({ n: v[0], rgb: rgb, lab: lab });
+  });
+  return out.sort(function(a, b) { return b.n - a.n; }).map(function(o) {
+    return [o.rgb.map(function(c) { return ('0' + c.toString(16)).slice(-2); }).join(''), Math.floor(100 * o.n / total + 0.5)];
+  }).filter(function(o) { return o[1] >= 2; }).slice(0, 8);
+}
 // One pass over the cleaned photo gives both the preview file and its main colors.
 function photoExtras(file) {
   return new Promise(function(resolve) {
@@ -1274,7 +1356,7 @@ function photoExtras(file) {
       for (var i = 0; i < px.length; i += 4) { var nm = colorName(px[i], px[i + 1], px[i + 2]); n[nm] = (n[nm] || 0) + 1; }
       var colors = Object.keys(n).filter(function(x) { return n[x] / total >= 0.08; }).sort(function(a, b) { return n[b] - n[a]; }).slice(0, 4);
       URL.revokeObjectURL(url);
-      c.toBlob(function(b) { resolve({ thumb: b, colors: colors }); }, 'image/jpeg', 0.75);
+      c.toBlob(function(b) { resolve({ thumb: b, colors: colors, pal: palette(px) }); }, 'image/jpeg', 0.75);
     };
     img.src = url;
   });
@@ -1295,7 +1377,7 @@ async function putThumb(id, blob) {
 // PASTE
 function pasteFiles(files) {
   if (VIEW_ONLY) return;
-  openUpload();
+  if (!document.getElementById('uploadModal').classList.contains('open')) openUpload();
   if (pendingFiles.length) { document.getElementById('uploadStatus').textContent = 'Save these first, then paste the next one.'; return; }
   handleFiles(files);
 }
@@ -1318,21 +1400,92 @@ async function pasteFromButton() {
   } catch(e) { st.textContent = 'The browser did not allow pasting. Copy the image and try again.'; }
 }
 
-// COLOR FILTER
-var activeColor = '', colorsOpen = false;
+// COLOR WHEEL: pick any color, see every photo in order of how much of it is close to that color.
+var activeColor = '', colorsOpen = false, wheel = { h: 215, s: 0.75, l: 0.45 }, _wheelTimer = null;
+var CLOSE = 0.12; // photos under this are 'further away'
+function hslRgb(h, s, l) {
+  var a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map(function(n) { var k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
+}
+function rgbHex(c) { return '#' + c.map(function(x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+function hexHsl(hex) {
+  var n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  return { h: d ? 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) : 0, s: d ? d / (1 - Math.abs(2 * l - 1)) : 0, l: l };
+}
+var _palLab = {};
+function colorScore(p, want) {
+  var pal = p.pal && p.pal.length ? p.pal : (p.colors || []).map(function(c, i) { return [COLOR_HEX[c].slice(1), [40, 25, 15, 10][i]]; }), c = Math.hypot(want[1], want[2]), s = 0;
+  // Soft colors sit close to gray, so they need a tighter match than strong ones. Lightness counts less: a darker blue is still blue.
+  var hue = c > 0.03 ? Math.max(0.035, Math.min(0.12, 0.55 * c)) : 0.045, light = c > 0.03 ? 0.19 : 0.085;
+  pal.forEach(function(x) {
+    var lab = _palLab[x[0]] || (_palLab[x[0]] = hexLab(x[0])), dl = lab[0] - want[0], da = lab[1] - want[1], db = lab[2] - want[2];
+    s += x[1] / 100 * Math.exp(-(dl * dl) / (light * light) - (da * da + db * db) / (hue * hue));
+  });
+  return s;
+}
+function byColor(posts) {
+  var want = hexLab(activeColor), pos = {};
+  return posts.map(function(p, i) { return { p: p, s: colorScore(p, want), i: i }; }).sort(function(a, b) { return b.s - a.s || b.i - a.i; });
+}
+function pickColor(hex, now) {
+  activeColor = hex;
+  clearTimeout(_wheelTimer);
+  _wheelTimer = setTimeout(function() { renderLensPills(); renderGrid(); }, now ? 0 : 140);
+}
+function drawWheel(c) {
+  var n = c.width, g = c.getContext('2d'), im = g.createImageData(n, n), r = n / 2;
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+    var dx = x + 0.5 - r, dy = y + 0.5 - r, d = Math.hypot(dx, dy) / r, i = (y * n + x) * 4;
+    if (d > 1.01) continue;
+    var rgb = hslRgb((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, Math.min(1, d), wheel.l);
+    im.data[i] = rgb[0]; im.data[i + 1] = rgb[1]; im.data[i + 2] = rgb[2]; im.data[i + 3] = d > 0.99 ? 130 : 255;
+  }
+  g.putImageData(im, 0, 0);
+}
 function renderColorRow() {
   var el = document.getElementById('colorRow');
-  el.style.display = colorsOpen ? 'flex' : 'none';
+  el.style.display = colorsOpen ? '' : 'none';
   el.innerHTML = '';
+  if (!colorsOpen) return;
+  var box = mk('div', 'wheel-box'), disc = mk('div', 'wheel'), c = mk('canvas'), dot = mk('span', 'wheel-dot'), side = mk('div', 'wheel-side');
+  c.width = c.height = 200; disc.appendChild(c); disc.appendChild(dot);
+  disc.tabIndex = 0; disc.setAttribute('role', 'slider'); disc.setAttribute('aria-label', 'Color. Left and right change the color, up and down how strong it is.');
+  var lightRow = mk('input', 'wheel-light');
+  lightRow.type = 'range'; lightRow.min = 4; lightRow.max = 97; lightRow.setAttribute('aria-label', 'Lighter or darker');
+  function show() {
+    var a = wheel.h * Math.PI / 180, hex = rgbHex(hslRgb(wheel.h, wheel.s, wheel.l));
+    dot.style.left = 50 + 50 * wheel.s * Math.cos(a) + '%'; dot.style.top = 50 + 50 * wheel.s * Math.sin(a) + '%'; dot.style.background = hex;
+    lightRow.value = Math.round(wheel.l * 100);
+    lightRow.style.background = 'linear-gradient(90deg,' + [0.04, 0.5, 0.97].map(function(l) { return rgbHex(hslRgb(wheel.h, wheel.s, l)); }).join(',') + ')';
+    disc.setAttribute('aria-valuemin', 0); disc.setAttribute('aria-valuemax', 360); disc.setAttribute('aria-valuenow', Math.round(wheel.h)); disc.setAttribute('aria-valuetext', nearestName(hex) + ', ' + hex);
+    return hex;
+  }
+  function at(e) {
+    var r = disc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+    wheel.h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; wheel.s = Math.min(1, Math.hypot(x, y));
+    pickColor(show());
+  }
+  disc.onpointerdown = function(e) { try { disc.setPointerCapture(e.pointerId); } catch(x) {} at(e); disc.onpointermove = at; };
+  disc.onpointerup = disc.onpointercancel = function() { disc.onpointermove = null; };
+  disc.onkeydown = function(e) {
+    var k = { ArrowRight: [6, 0], ArrowLeft: [-6, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
+    if (!k) return;
+    e.preventDefault(); wheel.h = (wheel.h + k[0] + 360) % 360; wheel.s = Math.max(0, Math.min(1, wheel.s + k[1])); pickColor(show());
+  };
+  lightRow.oninput = function() { wheel.l = lightRow.value / 100; drawWheel(c); pickColor(show()); };
+  drawWheel(c); show();
+  side.appendChild(lightRow);
+  var sw = mk('div', 'wheel-quick');
   Object.keys(COLOR_HEX).forEach(function(name) {
-    var b = document.createElement('button');
-    b.className = 'swatch' + (activeColor === name ? ' active' : '');
-    b.style.setProperty('--sw', COLOR_HEX[name]);
-    b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', activeColor === name); b.title = name;
-    b.onclick = function() { activeColor = activeColor === name ? '' : name; renderColorRow(); renderLensPills(); renderGrid(); };
-    el.appendChild(b);
+    var b = mk('button', 'swatch' + (activeColor === COLOR_HEX[name] ? ' active' : ''));
+    b.type = 'button'; b.style.setProperty('--sw', COLOR_HEX[name]); b.setAttribute('aria-label', name); b.title = name;
+    b.onclick = function() { wheel = hexHsl(COLOR_HEX[name]); pickColor(COLOR_HEX[name], true); renderColorRow(); };
+    sw.appendChild(b);
   });
+  side.appendChild(sw);
+  box.appendChild(disc); box.appendChild(side); el.appendChild(box);
 }
+function nearestName(hex) { var n = parseInt(hex.slice(1), 16); return colorName(n >> 16, n >> 8 & 255, n & 255); }
 
 // SEARCH BY MEANING: one small vector per photo, kept in data/vectors.json.
 var VECS = [], vecsReady = false, _vecTimer = null, _vecCache = {}, _queryCache = {};
@@ -1408,7 +1561,6 @@ async function updateVectors() {
 function words(s) { return String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
 function passesFilters(p) {
   if (activeUser !== 'all' && p.username !== activeUser) return false;
-  if (activeColor && (p.colors || []).indexOf(activeColor) < 0) return false;
   return activeLens === 'all' || activeLens === 'lately' || p.purpose === activeLens;
 }
 function linkedMatches(term, skip) {
@@ -1536,7 +1688,8 @@ function renderLensPills() {
     el.appendChild(b);
   });
   var c = document.createElement('button');
-  c.className = 'lens' + (activeColor ? ' active' : ''); c.textContent = activeColor ? 'Color: ' + activeColor : 'Color';
+  c.className = 'lens' + (activeColor ? ' active' : ''); c.textContent = activeColor ? 'Color: ' + nearestName(activeColor) : 'Color';
+  if (activeColor) { var cd = mk('span', 'lens-dot'); cd.style.background = activeColor; c.insertBefore(cd, c.firstChild); }
   c.setAttribute('aria-expanded', colorsOpen);
   c.onclick = function() { colorsOpen = !colorsOpen; if (!colorsOpen && activeColor) { activeColor = ''; renderGrid(); } renderColorRow(); renderLensPills(); };
   el.insertBefore(c, el.children[latelyOn() ? 2 : 1]);
@@ -2785,44 +2938,305 @@ function setBoardMode(mode) {
   if (fresh) canvasFit(); else cvApplyTransform();
 }
 
-// Copy shareable board link
-function copyBoardLink() {
-  alert('Share links are off while your photos are private. They only open on devices with your key.');
-  var board = getBoards().find(function(b) { return b.id === currentBoardId; });
-  if (!board) return;
-  var base = window.location.origin + window.location.pathname;
-  var url = base + '?board=' + encodeURIComponent(board.name) + '&mode=' + currentBoardMode;
-  navigator.clipboard.writeText(url).then(function() {
-    var btn = document.getElementById('boardShareBtn');
-    var orig = btn.textContent;
-    btn.textContent = 'Copied!';
-    setTimeout(function() { btn.textContent = orig; }, 1800);
-  }).catch(function() {
-    prompt('Copy this link:', url);
-  });
+// FROM A WEB PAGE. Browsers do not let one site read another, so there are two ways in:
+// a link, read by a GitHub Action in the data repo, or the Send to Moody button, which reads the page you are on.
+var webJob = 0, webPicks = {}, webFrom = '';
+function webId() { return Date.now() + ('000' + Math.floor(Math.random() * 1679616).toString(36)).slice(-4); }
+function siteName(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e) { return 'the page'; } }
+function isWeb(u) { return /^https?:\/\//i.test(u); }
+function closeWeb() { webJob++; webPicks = {}; document.getElementById('webGrid').innerHTML = ''; document.getElementById('webModal').classList.remove('open'); }
+function openWeb(title, note, board) {
+  closeUpload(); closeWeb(); 
+  document.getElementById('webTitle').textContent = title;
+  document.getElementById('webNote').textContent = note;
+  document.getElementById('webMark').href = sendButton();
+  document.getElementById('webMark').onclick = function(e) { e.preventDefault(); toast('Drag this up to your bookmarks bar, then click it on another site.', 6000); };
+  document.getElementById('webHelp').open = false;
+  var sel = document.getElementById('webBoard');
+  sel.innerHTML = '';
+  [{ id: '', name: 'No board, sort later' }].concat(sortedBoards()).forEach(function(b) { var o = mk('option', '', b.name); o.value = b.id; sel.appendChild(o); });
+  sel.value = board || '';
+  updateWeb();
+  document.getElementById('webModal').classList.add('open');
+  return webJob;
 }
-
-// Export board as PNG using html2canvas-style capture
-function exportBoard() {
-  if (currentBoardMode === 'gallery') {
-    exportGalleryAsPng();
-  } else {
-    exportCanvasAsPng();
-  }
-}
-
-function exportGalleryAsPng() {
-  var grid = document.getElementById('boardGrid');
-  if (!grid || !grid.children.length) { alert('No images in this board.'); return; }
-  // Use browser print / screenshot fallback
-  alert('To save the gallery view, use your browser\'s screenshot tool or print to PDF. (Full programmatic export requires a paid html2canvas library — we\'ll add this in a future update.)');
-}
-
-async function exportCanvasAsPng() {
-  var items = getCanvasForBoard(cvState.boardId).items.slice().sort(function(a, b) { return (a.z || 1) - (b.z || 1); });
-  if (!items.length) { toast('Nothing on this canvas yet.', 4000); return; }
-  toast('Making the picture…', 60000);
+async function grabPage(text, board) {
+  var m = String(text || '').match(/https?:\/\/\S+/i), url = m ? m[0] : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(String(text).trim()) ? 'https://' + String(text).trim() : '';
+  if (!url) { document.getElementById('uploadStatus').textContent = 'That does not look like a web link.'; return; }
+  if (!STORE_OK || !getGhToken()) { toast(STORE_MSG || 'Still connecting. Try again in a moment.', 6000); return; }
+  var job = openWeb('Images from ' + siteName(url), 'Reading the page. This takes about half a minute.', board), id = webId(), from = Date.now();
+  webFrom = url;
+  function say(t) { if (job === webJob) document.getElementById('webNote').textContent = t; }
   try {
+    var r = await fetch(REPO_API + '/dispatches', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ event_type: 'web-grab', client_payload: { id: id, url: url } }) });
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? 'your GitHub key is not allowed to start it' : 'GitHub said ' + r.status);
+    while (job === webJob && Date.now() - from < 150000) {
+      await lbDelay(3000);
+      if (job !== webJob) return;
+      var a = await fetch(ghUrl(id + '.json') + '?ref=web', { headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store' });
+      if (a.status === 404) continue;
+      if (!a.ok) throw new Error('GitHub said ' + a.status);
+      var d = await a.json();
+      if (job !== webJob) return;
+      if (d.error) {
+        say({ missing: 'That page does not exist.', address: 'That link cannot be opened.', empty: siteName(url) + ' did not show any images to Moody.', refused: siteName(url) + ' does not let Moody read its pages.', unreachable: siteName(url) + ' did not answer.' }[d.error] + (/empty|refused/.test(d.error) ? ' The button below reads the page from your own browser instead.' : ''));
+        document.getElementById('webHelp').open = /empty|refused/.test(d.error);
+        return;
+      }
+      webFrom = d.page || url;
+      showWeb(d.images, job);
+      return;
+    }
+    if (job === webJob) say('No answer after two and a half minutes. GitHub may be busy. Try again in a while.');
+  } catch(e) { console.warn('web page', e); say('The page could not be read: ' + e.message + '.'); }
+}
+function showWeb(images, job) {
+  var grid = document.getElementById('webGrid'), note = document.getElementById('webNote'), left = 0, shown = 0, seen = {};
+  images = images.filter(function(x) { if (!x || !isWeb(x.u) || seen[x.u]) return false; return seen[x.u] = true; }).slice(0, 150);
+  var had = getAllPosts().filter(function(p) { return p.link && p.link === webFrom; }).length;
+  function count() {
+    if (job !== webJob) return;
+    note.textContent = shown || left ? shown + (shown === 1 ? ' image' : ' images') + (left ? ' so far' : '') + '. Tap the ones you want.' + (had ? ' You saved ' + had + ' from this page before.' : '') : 'No images here that Moody can show.';
+  }
+  images.forEach(function(x) {
+    left++;
+    var b = mk('button', 'web-pic'), im = mk('img');
+    b.type = 'button'; b.hidden = true; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', x.a || 'Image from ' + siteName(webFrom));
+    im.alt = ''; im.referrerPolicy = 'no-referrer';
+    im.onload = function() { left--; if (Math.min(im.naturalWidth, im.naturalHeight) >= 120) { b.hidden = false; shown++; } else b.remove(); count(); };
+    im.onerror = function() { left--; b.remove(); count(); };
+    b.onclick = function() { if (webPicks[x.u]) delete webPicks[x.u]; else webPicks[x.u] = true; b.setAttribute('aria-pressed', !!webPicks[x.u]); updateWeb(); };
+    im.src = x.u; b.appendChild(im); grid.appendChild(b);
+  });
+  count();
+}
+function updateWeb() {
+  var n = Object.keys(webPicks).length, b = document.getElementById('webSave');
+  b.disabled = !n; b.textContent = n ? 'Save ' + n : 'Save';
+}
+// Only the addresses are saved from here. The Action downloads the full-size images, so Moody can be closed.
+async function saveWeb() {
+  var urls = Object.keys(webPicks), id = webId(), b = document.getElementById('webSave');
+  if (!urls.length) return;
+  if (!STORE_OK) { toast(STORE_MSG || 'Still connecting. Try again in a moment.', 6000); return; }
+  b.disabled = true; b.textContent = 'Saving…';
+  try {
+    var body = btoa(unescape(encodeURIComponent(JSON.stringify({ page: webFrom, board: document.getElementById('webBoard').value, picks: urls.map(function(u) { return { u: u }; }) }))));
+    await ghSerialize(function() { return putRepoFile('inbox/web-' + id + '.json', body, 'Save images from a web page'); });
+    var wait = webWaiting(); wait[id] = urls.length;
+    try { localStorage.setItem('m2_web_wait', JSON.stringify(wait)); } catch(e) {}
+    closeWeb();
+    toast(urls.length + (urls.length === 1 ? ' image is' : ' images are') + ' being saved. Ready in a minute or two. You can close Moody.', 8000);
+    checkInboxLater();
+  } catch(e) { updateWeb(); alert('Nothing was saved: ' + e.message); }
+}
+function webWaiting() { try { return JSON.parse(localStorage.getItem('m2_web_wait') || '{}'); } catch(e) { return {}; } }
+// Says how a batch turned out once the Action has been through it.
+function webDone(files) {
+  var wait = webWaiting(), said = '';
+  Object.keys(wait).forEach(function(id) {
+    var got = getAllPosts().filter(function(p) { return p.web === id; }).length, there = files.indexOf('web-' + id + '.json') >= 0;
+    if (!got && there && Date.now() - parseInt(id, 10) < 9e5) return; // not reached yet
+    said = got === wait[id] ? got + (got === 1 ? ' web image' : ' web images') + ' saved.' : got + ' of ' + wait[id] + ' web images saved. The rest were already in Moody or would not download.';
+    delete wait[id];
+  });
+  try { localStorage.setItem('m2_web_wait', JSON.stringify(wait)); } catch(e) {}
+  if (said) pullBoards();
+  return said;
+}
+// The Send to Moody button: runs on the page you are looking at and passes along its image addresses.
+function sendButton() {
+  var app = location.origin + location.pathname;
+  return 'javascript:' + encodeURIComponent('(function(){var o=[],s={},z=0;function a(u,t){try{u=new URL(u,location.href).href}catch(e){return}if(!/^https?:/.test(u)||s[u]||/\\.(svg|gif|ico)(\\?|$)/i.test(u)||o.length>149||z>45000)return;s[u]=1;z+=u.length;o.push({u:u,a:(t||"").slice(0,80)})}' +
+    'function g(i){var b="",n=0;(i.getAttribute("srcset")||"").split(/,\\s+/).forEach(function(p){var q=p.trim().split(/\\s+/),w=parseFloat(q[1])||1;if(q[0]&&w>n){n=w;b=q[0]}});return b||i.currentSrc||i.src}' +
+    '[].forEach.call(document.images,function(i){if(i.naturalWidth>149&&i.naturalHeight>149)a(g(i),i.alt)});' +
+    '[].slice.call(document.querySelectorAll("div,a,span,section,figure,li"),0,5000).forEach(function(e){var r=e.getBoundingClientRect();if(r.width<120||r.height<120)return;var m=getComputedStyle(e).backgroundImage.match(/url\\("?([^")]+)/);if(m)a(m[1])});' +
+    'var h=' + JSON.stringify(app) + '+"#web="+encodeURIComponent(JSON.stringify({p:location.href.slice(0,1500),i:o}));window.open(h,"_blank")||(location.href=h)})()');
+}
+function copyGrabLink() {
+  var u = location.origin + location.pathname + '#grab=';
+  navigator.clipboard.writeText(u).then(function() { toast('Copied.', 2500); }, function() { prompt('Copy this address:', u); });
+}
+// Opened by the button or the iPhone shortcut. Nothing is saved until you pick.
+function takeWebLink() {
+  var h = location.hash, m = h.match(/^#(web|grab)=([\s\S]+)/);
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
+  var tries = 0;
+  (function go() {
+    if (document.getElementById('lockOverlay') || !STORE_OK || !postsReady) { if (tries++ < 1200) setTimeout(go, 500); return; }
+    try {
+      if (m[1] === 'grab') { grabPage(/^https?%3A/i.test(m[2]) ? decodeURIComponent(m[2]) : m[2]); return; }
+      var d = JSON.parse(decodeURIComponent(m[2]));
+      webFrom = isWeb(d.p) ? d.p : '';
+      showWeb(Array.isArray(d.i) ? d.i : [], openWeb('Images from ' + siteName(webFrom), ''));
+    } catch(e) { console.warn('web link', e); toast('That link did not come through whole. Try the button again.', 6000); }
+  })();
+}
+window.addEventListener('hashchange', takeWebLink);
+
+// SHARE AND SAVE: files are made first, then one tap shares them, because phones only allow sharing right after a tap.
+var shareJob = 0, shareFiles = [];
+function fileName(t) { return String(t || '').replace(/[^\w \-]/g, '').trim().slice(0, 60) || 'Moody'; }
+function closeShare() { shareJob++; shareFiles = []; document.getElementById('shareModal').classList.remove('open'); }
+function openShare(title, choices) {
+  shareJob++; shareFiles = [];
+  document.getElementById('shareTitle').textContent = title;
+  document.getElementById('shareNote').textContent = '';
+  var list = document.getElementById('shareList');
+  list.innerHTML = '';
+  choices.forEach(function(c) {
+    var b = mk('button', 'share-choice'); b.type = 'button';
+    b.appendChild(mk('b', '', c.name)); b.appendChild(mk('span', '', c.about));
+    b.onclick = function() { makeShare(c); };
+    list.appendChild(b);
+  });
+  document.getElementById('shareModal').classList.add('open');
+  if (choices.length === 1) makeShare(choices[0]);
+}
+async function makeShare(choice) {
+  var job = ++shareJob, list = document.getElementById('shareList'), note = document.getElementById('shareNote');
+  function say(t) { if (job === shareJob) note.textContent = t; }
+  list.innerHTML = ''; say('Getting ready…');
+  try {
+    var files = await choice.make(function(t) { if (job !== shareJob) throw new Error('closed'); say(t); });
+    if (job !== shareJob) return;
+    shareFiles = files;
+    var mb = files.reduce(function(n, f) { return n + f.size; }, 0) / 1048576, can = false;
+    try { can = !!(navigator.canShare && navigator.canShare({ files: files })); } catch(e) {}
+    say(files.length + (files.length === 1 ? ' file' : ' files') + ', ' + (mb < 0.1 ? 'under 0.1' : mb.toFixed(1)) + ' MB. ' + (choice.note || ''));
+    if (can) list.appendChild(mkBtn(navigator.maxTouchPoints ? 'Share or save' : 'Share', function() {
+      navigator.share({ files: files }).then(closeShare, function(e) { if (e.name !== 'AbortError') say('This phone would not share that many at once. Use Download, or pick fewer photos.'); });
+    }, 'btn-go'));
+    list.appendChild(mkBtn('Download', async function() {
+      var f = files.length > 1 ? await zipFiles(files, fileName(choice.title) + '.zip') : files[0], a = document.createElement('a');
+      a.download = f.name; a.href = URL.createObjectURL(f); document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function() { URL.revokeObjectURL(a.href); }, 60000);
+    }, can ? '' : 'btn-go'));
+  } catch(e) { if (job === shareJob) { console.warn('share', e); say('That could not be made: ' + e.message); } }
+}
+async function photoBlob(p, original) {
+  var src = original ? p.original : bustUrl(p), m = src.match(/\/main\/((?:images|originals)\/[^?#]+)/);
+  var u = !/^(blob|data):/.test(src) && m ? await directPhoto(src, m[1]).catch(function(e) { delete _direct[src]; throw e; }) : src;
+  return (await fetch(u)).blob();
+}
+function photoName(p) { return fileName((p.visual_tags || []).slice(0, 3).join(' ') || 'photo') + ' ' + p.id; }
+// Photos one after another, so a big board does not fill the phone's memory at once.
+async function photoFiles(posts, tell, original) {
+  var out = [], lost = 0;
+  for (var i = 0; i < posts.length; i++) {
+    tell('Getting photo ' + (i + 1) + ' of ' + posts.length + '…');
+    try { var b = await photoBlob(posts[i], original), png = b.type === 'image/png' || /\.png/i.test(posts[i].image || ''); out.push(new File([b], (posts.length > 1 ? ('00' + (i + 1)).slice(-3) + ' ' : '') + photoName(posts[i]) + (png ? '.png' : '.jpg'), { type: png ? 'image/png' : 'image/jpeg' })); }
+    catch(e) { lost++; }
+  }
+  if (!out.length || lost) throw new Error((lost || 'No') + ' of ' + posts.length + ' photos did not load. Check your connection and try again.');
+  return out;
+}
+function loadPic(u) { return new Promise(function(ok, no) { var im = new Image(); im.onload = function() { ok(im); }; im.onerror = function() { no(new Error('a photo did not load')); }; im.src = u; }); }
+// One tall picture of the whole board, groups kept apart.
+async function boardSheet(title, parts, tell) {
+  var all = parts.reduce(function(n, s) { return n + s.posts.length; }, 0), cols = all < 5 ? 2 : all < 13 ? 3 : all < 40 ? 4 : 6, W = 2000, pad = 60, gap = 16, cw = (W - pad * 2 - gap * (cols - 1)) / cols, y = 190, draw = [], n = 0;
+  for (var s = 0; s < parts.length; s++) {
+    if (parts[s].name) { draw.push({ text: parts[s].name, y: y + 46 }); y += 74; }
+    var tops = []; for (var c = 0; c < cols; c++) tops.push(y);
+    for (var i = 0; i < parts[s].posts.length; i++) {
+      tell('Placing photo ' + (++n) + ' of ' + all + '…');
+      var b = await photoBlob(parts[s].posts[i]), u = URL.createObjectURL(b), im = await loadPic(u), small = document.createElement('canvas');
+      small.width = Math.round(cw); small.height = Math.round(cw * im.naturalHeight / im.naturalWidth);
+      small.getContext('2d').drawImage(im, 0, 0, small.width, small.height); URL.revokeObjectURL(u);
+      var k = tops.indexOf(Math.min.apply(null, tops));
+      draw.push({ pic: small, x: pad + k * (cw + gap), y: tops[k] }); tops[k] += small.height + gap;
+    }
+    y = Math.max.apply(null, tops) + 34;
+  }
+  var scale = Math.min(1, 8000 / y, Math.sqrt(16e6 / (W * y))), cv = document.createElement('canvas'), g = cv.getContext('2d'); // phones refuse bigger pictures
+  cv.width = Math.round(W * scale); cv.height = Math.round(y * scale); g.scale(scale, scale);
+  g.fillStyle = '#F0EEE9'; g.fillRect(0, 0, W, y); g.fillStyle = '#111';
+  g.font = '500 64px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.fillText(title, pad, 122, W - pad * 2);
+  g.font = '500 36px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  draw.forEach(function(d) { if (d.pic) g.drawImage(d.pic, d.x, d.y); else g.fillText(d.text, pad, d.y, W - pad * 2); });
+  var out = await new Promise(function(r) { cv.toBlob(r, 'image/jpeg', 0.9); });
+  return [new File([out], fileName(title) + '.jpg', { type: 'image/jpeg' })];
+}
+// The board as one page that opens in any browser, with the photos inside it.
+async function boardPage(title, parts, tell) {
+  var all = parts.reduce(function(n, s) { return n + s.posts.length; }, 0), n = 0, h = ['<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escHtml(title) + '</title><style>body{margin:0;background:#F0EEE9;color:#111;font:16px "Helvetica Neue",Helvetica,Arial,sans-serif;padding:28px 20px 60px}h1{font-size:30px;font-weight:500;margin:0 0 18px}summary{font-size:19px;padding:14px 0;cursor:pointer}.g{columns:4 220px;column-gap:10px}.g img{width:100%;display:block;margin:0 0 10px;border-radius:10px}@media(max-width:600px){.g{columns:2}}</style></head><body><h1>' + escHtml(title) + '</h1>'];
+  for (var s = 0; s < parts.length; s++) {
+    h.push(parts[s].name ? '<details open><summary>' + escHtml(parts[s].name) + ' (' + parts[s].posts.length + ')</summary><div class="g">' : '<div class="g">');
+    for (var i = 0; i < parts[s].posts.length; i++) {
+      tell('Adding photo ' + (++n) + ' of ' + all + '…');
+      var p = parts[s].posts[i], u = URL.createObjectURL(await photoBlob(p)), im = await loadPic(u), k = Math.min(1, 1100 / im.naturalWidth, 1600 / im.naturalHeight), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      h.push('<img alt="' + escHtml(p.description || '').replace(/"/g, '&quot;') + '" src="' + c.toDataURL('image/jpeg', 0.8) + '">');
+    }
+    h.push(parts[s].name ? '</div></details>' : '</div>');
+  }
+  h.push('</body></html>');
+  return [new File(h, fileName(title) + '.html', { type: 'text/html' })];
+}
+// A plain .zip. Photos are already compressed, so they go in as they are.
+async function zipFiles(files, name) {
+  var T = zipFiles.t; if (!T) { T = zipFiles.t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } }
+  var out = [], dir = [], at = 0, size = 0;
+  for (var i = 0; i < files.length; i++) {
+    var d = new Uint8Array(await files[i].arrayBuffer()), nm = new TextEncoder().encode(files[i].name), crc = 0xFFFFFFFF;
+    for (var j = 0; j < d.length; j++) crc = T[(crc ^ d[j]) & 255] ^ (crc >>> 8);
+    crc = (crc ^ 0xFFFFFFFF) >>> 0;
+    var shared = function(v, o) { v.setUint16(o, 20, true); v.setUint16(o + 2, 0x800, true); v.setUint16(o + 8, 0x21, true); v.setUint32(o + 10, crc, true); v.setUint32(o + 14, d.length, true); v.setUint32(o + 18, d.length, true); v.setUint16(o + 22, nm.length, true); };
+    var a = new DataView(new ArrayBuffer(30)); a.setUint32(0, 0x04034b50, true); shared(a, 4);
+    var b = new DataView(new ArrayBuffer(46)); b.setUint32(0, 0x02014b50, true); b.setUint16(4, 20, true); shared(b, 6); b.setUint32(42, at, true);
+    out.push(a.buffer, nm, d); dir.push(b.buffer, nm); at += 30 + nm.length + d.length; size += 46 + nm.length;
+  }
+  var e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  return new File(out.concat(dir, [e.buffer]), name, { type: 'application/zip' });
+}
+// Groups become sections. Without one, everything is a single section.
+function boardParts(board, gid) {
+  var byId = {}, inAny = {}, parts = [];
+  getAllPosts().forEach(function(p) { if ((board.postIds || []).indexOf(p.id) >= 0) byId[p.id] = p; });
+  (function walk(up, seen) {
+    subGroups(board, up).forEach(function(g) {
+      if (seen.indexOf(g.id) >= 0) return;
+      var kids = subGroups(board, g.id).reduce(function(l, k) { return l.concat(k.ids); }, []), mine = g.ids.filter(function(id, i) { return byId[id] && kids.indexOf(id) < 0 && g.ids.indexOf(id) === i; });
+      g.ids.forEach(function(id) { inAny[id] = true; });
+      if ((!gid || groupPath(board, g.id).some(function(x) { return x.id === gid; })) && mine.length) parts.push({ name: groupPath(board, g.id).map(function(x) { return x.name; }).join(' \u203a '), posts: mine.map(function(id) { return byId[id]; }) });
+      walk(g.id, seen.concat(g.id));
+    });
+  })(null, []);
+  if (!gid) { var rest = board.postIds.filter(function(id) { return byId[id] && !inAny[id]; }).map(function(id) { return byId[id]; }); if (rest.length) parts.push({ name: parts.length ? 'More' : '', posts: rest }); }
+  return parts;
+}
+function shareParts(title, parts) {
+  var once = {}, posts = [];
+  parts.forEach(function(s) { s.posts.forEach(function(p) { if (!once[p.id]) { once[p.id] = true; posts.push(p); } }); });
+  if (!posts.length) { toast('There are no photos here yet.', 4000); return; }
+  openShare('Share ' + title, [
+    { name: posts.length === 1 ? 'The photo' : 'All ' + posts.length + ' photos', about: 'The image files, full size', title: title, make: function(t) { return photoFiles(posts, t); } },
+    { name: 'One picture', about: 'Everything laid out together, to post or send', title: title, make: function(t) { return boardSheet(title, parts, t); } },
+    { name: 'A page', about: 'One file that opens in any browser, no Moody needed', title: title, make: function(t) { return boardPage(title, parts, t); } }
+  ]);
+}
+function shareBoard() {
+  if (currentBoardMode === 'canvas') { openShare('Share this canvas', [{ title: 'canvas', make: exportCanvasAsPng }]); return; }
+  var b = openBoardObj(); shareParts(b.name, boardParts(b));
+}
+function shareGroup(id) { var b = openBoardObj(); shareParts(groupOf(b, id).name, boardParts(b, id)); }
+function shareSelected() {
+  var ids = selectedIds(), b = openBoardObj(), posts = ids.map(postById).filter(Boolean);
+  if (posts.length) shareParts(posts.length === 1 ? '1 photo' : posts.length + ' photos', [{ name: '', posts: posts }]);
+}
+function shareFromLb() {
+  var p = postById(currentId);
+  if (!p) return;
+  var c = [{ name: hasOriginal(p) ? 'Your crop' : 'The photo', about: 'As it looks in Moody', title: photoName(p), make: function(t) { return photoFiles([p], t); } }];
+  if (hasOriginal(p)) c.push({ name: 'The original', about: 'Before you cropped it', title: photoName(p), make: function(t) { return photoFiles([p], t, true); } });
+  openShare('Share or save', c);
+}
+
+async function exportCanvasAsPng(tell) {
+  var items = getCanvasForBoard(cvState.boardId).items.slice().sort(function(a, b) { return (a.z || 1) - (b.z || 1); });
+  if (!items.length) throw new Error('nothing is on this canvas yet');
+  {
     var min = function(k) { return Math.min.apply(null, items.map(function(i) { return i[k]; })) - 40; };
     var x = min('x'), y = min('y');
     var w = Math.max.apply(null, items.map(function(i) { return i.x + i.w; })) + 40 - x, h = Math.max.apply(null, items.map(function(i) { return i.y + i.h; })) + 40 - y;
@@ -2857,12 +3271,8 @@ async function exportCanvasAsPng() {
     }
     var blob = await new Promise(function(r) { c.toBlob(r, 'image/png'); }), board = getBoards().find(function(b) { return b.id === cvState.boardId; });
     var file = new File([blob], ((board && board.name) || 'canvas').replace(/[^\w -]/g, '') + '.png', { type: 'image/png' });
-    toast('');
-    if (navigator.maxTouchPoints && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return; } catch(e) { if (e.name === 'AbortError') return; }
-    }
-    var a = document.createElement('a'); a.download = file.name; a.href = URL.createObjectURL(blob); a.click();
-  } catch(e) { console.warn('export', e); toast('The picture could not be made: ' + e.message, 6000); }
+    return [file];
+  }
 }
 
 // Handle URL params for shared board links
@@ -2902,7 +3312,7 @@ function editBoard(change) {
   return saveBoards(getBoards()).then(function(r) { if (!r.ok) alert('This changed here, but did not sync permanently:\n\n' + r.reason); return r; });
 }
 // Groups can hold photos and other groups. g.parent is the group it sits in, or null for the board itself.
-var openGroup = null, addTarget = null; // the group on screen; the group photos are being picked for
+var addTarget = null, newGroupIn = null; // the group photos are being picked for; where a new group goes
 function groupOf(board, id) { return (board.groups || []).find(function(g) { return g.id === id; }); }
 function parentOf(board, g) { return g.parent && g.parent !== g.id && groupOf(board, g.parent) ? g.parent : null; }
 function groupPath(board, id) { // from the top down, safe if two devices ever make a loop
@@ -2914,77 +3324,76 @@ function subGroups(board, id) {
   var l = (board.groups || []).filter(function(g) { return parentOf(board, g) === (id || null); });
   return l.filter(function(g) { return g.pinned; }).concat(l.filter(function(g) { return !g.pinned; }));
 }
-function goToGroup(id) { openGroup = id; renderBoardGallery(openBoardObj()); window.scrollTo(0, 0); }
-function boardBack() {
-  var board = openBoardObj(), g = board && openGroup && currentBoardMode === 'gallery' && groupOf(board, openGroup);
-  if (g) { endBoardSelect(); goToGroup(parentOf(board, g)); } else closeBoard();
+// Which groups are closed is kept on this device.
+function foldedGroups() { try { return JSON.parse(localStorage.getItem('m2_folded') || '{}'); } catch(e) { return {}; } }
+function foldGroups(ids, closed) {
+  var f = foldedGroups();
+  ids.forEach(function(id) { if (closed) f[id] = 1; else delete f[id]; });
+  try { localStorage.setItem('m2_folded', JSON.stringify(f)); } catch(e) {}
+  renderBoardGallery(openBoardObj());
 }
 function renderBoardGallery(board) {
-  if (openGroup && !groupOf(board, openGroup)) openGroup = null;
-  var host = document.getElementById('boardGrid'), here = openGroup ? groupOf(board, openGroup) : null, byId = {}, order = [], pins = {}, direct = {}, taken = {};
+  var host = document.getElementById('boardGrid'), byId = {}, order = [], pins = {}, inAny = {}, folded = foldedGroups();
   getAllPosts().forEach(function(p) { if ((board.postIds || []).indexOf(p.id) >= 0) { byId[p.id] = p; order.push(p.id); } });
   (board.pins || []).forEach(function(id) { pins[id] = true; });
   function pinsFirst(l) { return (board.pins || []).filter(function(id) { return l.indexOf(id) >= 0; }).concat(l.filter(function(id) { return !pins[id]; })); }
-  (board.groups || []).forEach(function(g) { direct[g.id] = pinsFirst(g.ids.filter(function(id) { if (!byId[id] || taken[id]) return false; taken[id] = true; return true; })); });
-  function inside(g, seen) { // its own photos, then those in the groups inside it
-    seen = seen || {};
-    if (seen[g.id]) return [];
-    seen[g.id] = true;
-    return subGroups(board, g.id).reduce(function(l, k) { return l.concat(inside(k, seen)); }, direct[g.id].slice());
-  }
-  host.innerHTML = '';
-  function photos(ids, cls) {
-    var g = mk('div', cls);
+  function photos(ids, to) {
+    var g = mk('div', 'grid');
     ids.forEach(function(id) {
       var c = makeCard(byId[id], function() {
         if (!boardSel) { openLb(id); return; }
         if (boardSel[id]) delete boardSel[id]; else boardSel[id] = true;
-        c.classList.toggle('picked', !!boardSel[id]);
-        updateBoardSel();
+        markPicked(); // the same photo can show in more than one group
       });
       c.classList.toggle('pinned', !!pins[id]);
       c.classList.toggle('picked', !!(boardSel && boardSel[id]));
       if (!VIEW_ONLY) holdToSelect(c, id);
       g.appendChild(c);
     });
-    host.appendChild(g);
+    to.appendChild(g);
   }
-  if (here) {
-    var crumbs = mk('div', 'crumbs');
-    crumbs.appendChild(mkBtn(board.name, function() { goToGroup(null); }, 'crumb'));
-    groupPath(board, here.id).forEach(function(g) {
-      crumbs.appendChild(mk('span', 'crumb-sep', '›'));
-      crumbs.appendChild(g === here ? mk('span', 'crumb-here', g.name) : mkBtn(g.name, function() { goToGroup(g.id); }, 'crumb'));
-    });
-    host.appendChild(crumbs);
-    if (!VIEW_ONLY) {
-      var bar = mk('div', 'group-bar');
-      bar.appendChild(mkBtn('Add photos', function() { pickForGroup(here.id); }, 'btn-go'));
-      bar.appendChild(mkBtn('Rename', function() { openGroupSheet(here.id); }));
-      bar.appendChild(mkBtn(here.pinned ? 'Unpin group' : 'Pin group', function() { editBoard(function(b) { var g = groupOf(b, here.id); if (g) g.pinned = !g.pinned; }); }));
-      host.appendChild(bar);
+  function section(g, seen) { // returns every photo in the group and the groups inside it
+    var box = mk('section', 'group-box'), body = mk('div', 'group-body'), all = {}, kids = seen[g.id] ? [] : subGroups(board, g.id), shut = !!folded[g.id];
+    seen[g.id] = true;
+    var parts = kids.map(function(k) { var s = section(k, seen); Object.keys(s.all).forEach(function(id) { all[id] = true; }); return s.box; });
+    // A photo that is also in a group inside this one shows there, not twice.
+    var own = pinsFirst(g.ids.filter(function(id, i) { return byId[id] && !all[id] && g.ids.indexOf(id) === i; }));
+    own.forEach(function(id) { all[id] = true; });
+    var n = Object.keys(all).length, head = mk('div', 'group-top'), t = mk('button', 'group-toggle');
+    Object.keys(all).forEach(function(id) { inAny[id] = true; });
+    t.type = 'button'; t.setAttribute('aria-expanded', !shut);
+    t.onclick = function() { foldGroups([g.id], !shut); };
+    t.appendChild(mk('span', 'group-chev', '›'));
+    t.appendChild(mk('span', 'group-name', g.name));
+    t.appendChild(mk('span', 'group-count', (g.pinned ? 'Pinned · ' : '') + n + (n === 1 ? ' photo' : ' photos')));
+    if (shut) { var peek = mk('span', 'group-peek'); Object.keys(all).slice(0, 3).forEach(function(id) { var i = mk('img'); i.alt = ''; useThumb(i, byId[id]); peek.appendChild(i); }); t.appendChild(peek); }
+    head.appendChild(t);
+    if (!VIEW_ONLY) head.appendChild(mkBtn('Edit', function() { openGroupSheet(g.id); }, '', 'Edit ' + g.name));
+    box.appendChild(head);
+    if (!shut) {
+      parts.forEach(function(p) { body.appendChild(p); });
+      if (own.length) photos(own, body);
+      if (!n) body.appendChild(mkBtn('Add photos', function() { pickForGroup(g.id); }, 'btn-go'));
+      box.appendChild(body);
     }
+    box.classList.toggle('shut', shut);
+    return { box: box, all: all };
   }
-  var kids = subGroups(board, openGroup), own = here ? direct[here.id] : pinsFirst(order.filter(function(id) { return !taken[id]; }));
-  if (!VIEW_ONLY || kids.length) {
-    var h = mkHead(here ? 'Groups inside ' + here.name : 'Groups', kids.length || '');
+  host.innerHTML = '';
+  var top = subGroups(board, null), seen = {}, groups = board.groups || [];
+  if (!VIEW_ONLY || top.length) {
+    var h = mkHead('Groups', groups.length || '');
+    if (groups.length > 1) {
+      var allShut = groups.every(function(g) { return folded[g.id]; });
+      h.appendChild(mkBtn(allShut ? 'Open all' : 'Close all', function() { foldGroups(groups.map(function(g) { return g.id; }), !allShut); }));
+    }
     if (!VIEW_ONLY) h.appendChild(mkBtn('+ New group', function() { openGroupSheet(); }));
     host.appendChild(h);
-    if (!kids.length && (!here || own.length)) host.appendChild(mk('div', 'group-hint', here ? 'Split this group further, if you want to.' : 'Keep related photos together on this board, like Camo or Tartan. Make one here, or press and hold a photo to pick some.'));
+    if (!top.length) host.appendChild(mk('div', 'group-hint', 'Keep related photos together on this board, like Camo or Tartan. Make one here, or press and hold a photo to pick some.'));
   }
-  kids.forEach(function(g) {
-    var ids = inside(g), n = subGroups(board, g.id).length, box = mk('button', 'group-open');
-    box.type = 'button'; box.onclick = function() { if (!boardSel) goToGroup(g.id); };
-    box.appendChild(mk('span', 'group-name', (g.pinned ? '• ' : '') + g.name));
-    box.appendChild(mk('span', 'group-count', ids.length + (ids.length === 1 ? ' photo' : ' photos') + (n ? ', ' + n + (n === 1 ? ' group' : ' groups') + ' inside' : '')));
-    box.appendChild(mk('span', 'group-go', 'Open ›'));
-    host.appendChild(box);
-    if (ids.length) photos(ids, 'group-strip');
-  });
-  if (own.length) {
-    if (kids.length || here) host.appendChild(mkHead(here ? 'Photos' : 'Not in a group', own.length)); else host.appendChild(mkHead('Photos', own.length));
-    photos(own, 'grid');
-  } else if (here && !kids.length) host.appendChild(mk('div', 'group-hint', 'No photos in this group yet. Tap Add photos.'));
+  top.forEach(function(g) { host.appendChild(section(g, seen).box); });
+  var rest = pinsFirst(order.filter(function(id) { return !inAny[id]; }));
+  if (rest.length) { host.appendChild(mkHead(top.length ? 'Not in a group' : 'Photos', rest.length)); photos(rest, host); }
   renderBoardSuggest(board);
 }
 // Press and hold a photo to start picking, with that photo picked. Moving the finger means a scroll.
@@ -3033,7 +3442,7 @@ function updateBoardSel() {
   document.querySelectorAll('#boardSelActions button').forEach(function(b) { b.disabled = !ids.length; });
   var to = addTarget && groupOf(openBoardObj(), addTarget);
   document.getElementById('boardSelGroup').textContent = to ? 'Add to ' + to.name : 'Group';
-  ['boardSelPin', 'boardSelCrop', 'boardSelRemove'].forEach(function(x) { document.getElementById(x).style.display = to ? 'none' : ''; });
+  ['boardSelPin', 'boardSelCrop', 'boardSelShare', 'boardSelRemove'].forEach(function(x) { document.getElementById(x).style.display = to ? 'none' : ''; });
   document.getElementById('boardSelCrop').disabled = ids.length !== 1; // one photo at a time
   document.getElementById('boardSelPin').textContent = ids.length && ids.every(function(id) { return pins.indexOf(id) >= 0; }) ? 'Unpin' : 'Pin';
 }
@@ -3041,9 +3450,7 @@ document.getElementById('boardSelFind').addEventListener('input', function(e) {
   var term = e.target.value.toLowerCase().trim(), board = openBoardObj();
   if (!boardSel || !board) return;
   boardSel = {};
-  var shown = {};
-  document.querySelectorAll('#boardGrid .card').forEach(function(c) { shown[c._postId] = true; });
-  if (term.length > 1) getAllPosts().forEach(function(p) { if (shown[p.id] && match(p, term)) boardSel[p.id] = true; });
+  if (term.length > 1) getAllPosts().forEach(function(p) { if ((board.postIds || []).indexOf(p.id) >= 0 && match(p, term)) boardSel[p.id] = true; }); // closed groups count too
   markPicked();
 });
 function setPins(ids, on) {
@@ -3069,14 +3476,11 @@ function cropSelected() {
 }
 function groupSelected() {
   if (!addTarget) { openGroupSheet(); return; }
-  var id = addTarget;
-  putInGroup(id); goToGroup(id);
+  var id = addTarget, ids = selectedIds();
+  endBoardSelect();
+  setMembers(ids, id, true);
 }
-function pickForGroup(id) { // pick from the level above, where the photos not yet in it are
-  var board = openBoardObj();
-  goToGroup(parentOf(board, groupOf(board, id)));
-  startBoardSelect(); addTarget = id; updateBoardSel();
-}
+function pickForGroup(id) { startBoardSelect(); addTarget = id; updateBoardSel(); }
 function removeSelected() {
   var ids = selectedIds(), board = openBoardObj();
   if (!ids.length || !board) return;
@@ -3090,43 +3494,63 @@ function removeSelected() {
     saveBoards(getBoards()); refreshBoardsView();
   });
 }
-var groupEditing = null;
-function openGroupSheet(id) {
-  var board = openBoardObj(), g = id && groupOf(board, id), here = openGroup && groupOf(board, openGroup), n = selectedIds().length, list = document.getElementById('groupList');
-  groupEditing = g ? g.id : null;
-  document.getElementById('groupTitle').textContent = g ? 'Rename group' : n ? 'Group ' + n + (n === 1 ? ' photo' : ' photos') : 'New group' + (here ? ' inside ' + here.name : '');
-  document.getElementById('groupName').value = g ? g.name : document.getElementById('boardSelFind').value.trim().replace(/^./, function(c) { return c.toUpperCase(); });
-  document.getElementById('groupSave').textContent = g ? 'Save name' : 'Create group';
+var groupEditing = null, groupMarks = {}; // marks: which groups the picked photos go in or come out of
+function openGroupSheet(id, inside) {
+  var board = openBoardObj(), g = id && groupOf(board, id), ids = selectedIds(), n = ids.length, list = document.getElementById('groupList'), up = inside && groupOf(board, inside);
+  groupEditing = g ? g.id : null; newGroupIn = inside || null; groupMarks = {};
+  document.getElementById('groupTitle').textContent = g ? 'Edit group' : n ? 'Groups for ' + n + (n === 1 ? ' photo' : ' photos') : 'New group' + (up ? ' inside ' + up.name : '');
+  var name = document.getElementById('groupName');
+  name.value = g ? g.name : n ? document.getElementById('boardSelFind').value.trim().replace(/^./, function(c) { return c.toUpperCase(); }) : '';
+  name.placeholder = !g && n && (board.groups || []).length ? 'Or name a new group' : 'Group name, like Tartan';
+  document.getElementById('groupSave').textContent = g ? 'Save name' : n ? 'Done' : 'Create group';
   document.getElementById('groupUngroup').style.display = g ? '' : 'none';
   list.innerHTML = '';
-  if (!g && n && (board.groups || []).length) {
-    list.appendChild(mk('div', 'group-hint', 'Add to a group you have, or name a new one.'));
-    board.groups.forEach(function(x) { list.appendChild(mkBtn(groupPath(board, x.id).map(function(y) { return y.name; }).join(' › '), function() { putInGroup(x.id); })); });
+  if (g) {
+    list.appendChild(mkBtn('Add photos', function() { closeGroupSheet(); pickForGroup(g.id); }, 'btn-go'));
+    list.appendChild(mkBtn('+ Group inside', function() { openGroupSheet(null, g.id); }));
+    list.appendChild(mkBtn(g.pinned ? 'Unpin group' : 'Pin to top', function() { closeGroupSheet(); editBoard(function(b) { var x = groupOf(b, g.id); if (x) x.pinned = !x.pinned; }); }));
+    list.appendChild(mkBtn('Share', function() { closeGroupSheet(); shareGroup(g.id); }));
+  } else if (n && (board.groups || []).length) {
+    list.appendChild(mk('div', 'group-hint', 'A photo can be in as many groups as you like.'));
+    board.groups.forEach(function(x) {
+      var k = ids.filter(function(i) { return x.ids.indexOf(i) >= 0; }).length, b = mkBtn('', null, 'group-pick');
+      function draw() {
+        var m = groupMarks[x.id], on = m === undefined ? k === n : m;
+        b.textContent = (on ? '\u2713 ' : '') + groupPath(board, x.id).map(function(y) { return y.name; }).join(' \u203a ') + (m === undefined && k && k < n ? ' (' + k + ' of ' + n + ')' : '');
+        b.setAttribute('aria-pressed', on);
+      }
+      b.onclick = function() { var m = groupMarks[x.id]; groupMarks[x.id] = !(m === undefined ? k === n : m); draw(); };
+      draw(); list.appendChild(b);
+    });
   }
   document.getElementById('groupModal').classList.add('open');
 }
 function closeGroupSheet() { document.getElementById('groupModal').classList.remove('open'); }
-function putInGroup(gid, name) {
-  var ids = selectedIds();
-  closeGroupSheet(); endBoardSelect();
-  editBoard(function(b) {
-    b.groups = b.groups || [];
-    b.groups.forEach(function(g) { g.ids = g.ids.filter(function(id) { return ids.indexOf(id) < 0; }); });
-    var g = b.groups.find(function(x) { return x.id === gid; });
-    if (g) g.ids = g.ids.concat(ids); else b.groups.push({ id: 'g' + Date.now(), name: name, ids: ids, pinned: false, parent: openGroup });
+function setMembers(ids, gid, on) {
+  return editBoard(function(b) {
+    var g = groupOf(b, gid);
+    if (!g) return;
+    g.ids = g.ids.filter(function(id) { return ids.indexOf(id) < 0; });
+    if (on) g.ids = g.ids.concat(ids);
   });
 }
 function saveGroupSheet() {
-  var name = document.getElementById('groupName').value.trim(), id = groupEditing;
-  if (!name) { document.getElementById('groupName').focus(); return; }
-  if (!id) {
-    var empty = !selectedIds().length;
-    putInGroup(null, name);
-    if (empty) goToGroup(openBoardObj().groups[openBoardObj().groups.length - 1].id); // go in, ready to add photos
-    return;
-  }
-  closeGroupSheet();
-  editBoard(function(b) { var g = b.groups.find(function(x) { return x.id === id; }); if (g) g.name = name; });
+  var box = document.getElementById('groupName'), name = box.value.trim(), id = groupEditing, ids = selectedIds(), marks = groupMarks, up = newGroupIn;
+  if (!name && !Object.keys(marks).length) { if (ids.length && (openBoardObj().groups || []).length) { closeGroupSheet(); return; } box.focus(); return; }
+  closeGroupSheet(); endBoardSelect();
+  editBoard(function(b) {
+    b.groups = b.groups || [];
+    if (id) { var g = groupOf(b, id); if (g && name) g.name = name; return; }
+    Object.keys(marks).forEach(function(k) {
+      var x = groupOf(b, k);
+      if (!x) return;
+      if (marks[k]) x.ids = x.ids.concat(ids.filter(function(i) { return x.ids.indexOf(i) < 0; }));
+      else x.ids = x.ids.filter(function(i) { return ids.indexOf(i) < 0; });
+    });
+    var same = name && b.groups.find(function(x) { return x.name.toLowerCase() === name.toLowerCase() && parentOf(b, x) === up; });
+    if (same) same.ids = same.ids.concat(ids.filter(function(i) { return same.ids.indexOf(i) < 0; })); // the name of a group that exists adds to it
+    else if (name) b.groups.push({ id: 'g' + Date.now(), name: name, ids: ids, pinned: false, parent: up });
+  });
 }
 function ungroup() {
   var id = groupEditing;
@@ -3134,10 +3558,9 @@ function ungroup() {
   editBoard(function(b) { // its photos and groups move up one level
     var g = groupOf(b, id), up = g && parentOf(b, g);
     if (!g) return;
-    if (up) groupOf(b, up).ids = groupOf(b, up).ids.concat(g.ids);
+    if (up) groupOf(b, up).ids = groupOf(b, up).ids.concat(g.ids.filter(function(i) { return groupOf(b, up).ids.indexOf(i) < 0; }));
     b.groups.forEach(function(x) { if (x.parent === id) x.parent = up; });
     b.groups = b.groups.filter(function(x) { return x.id !== id; });
-    if (openGroup === id) openGroup = up;
   });
 }
 
@@ -3170,7 +3593,7 @@ function suggestPhotosForBoard(board, n) {
 }
 function renderBoardSuggest(board) {
   var host = document.getElementById('boardSuggest'), old = host.querySelector('.suggest-row'), at = old && host.dataset.board === board.id ? old.scrollLeft : 0;
-  var list = VIEW_ONLY || openGroup ? [] : suggestPhotosForBoard(board);
+  var list = VIEW_ONLY ? [] : suggestPhotosForBoard(board);
   host.dataset.board = board.id; host.innerHTML = '';
   if (!list.length) return;
   var row = mk('div', 'suggest-row');
@@ -3528,6 +3951,12 @@ function homeMix(posts) {
 // Invalidate session order after uploads so new photos appear
 function resetSessionOrder() { _sessionOrder = null; }
 
+// Best match first, reading left to right. The normal grid runs down each column instead.
+function inRows(host, posts) {
+  var n = window.innerWidth <= 640 ? 2 : Math.max(2, Math.min(5, Math.floor((window.innerWidth - 40) / 188))), cols = [];
+  for (var i = 0; i < n; i++) { cols.push(mk('div')); host.appendChild(cols[i]); }
+  posts.forEach(function(p, i) { cols[i % n].appendChild(makeCard(p, function() { openLb(p.id); })); });
+}
 // GRID
 function renderGrid() {
   // Explore grid
@@ -3550,7 +3979,17 @@ function renderGrid() {
     else filtered = latelyPosts(filtered);
   }
   var ordered = activeLens === 'lately' && !activeSearch ? filtered : (activeUser === 'all' && !activeSearch && !activeColor && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
-  ordered.forEach(function(p) { grid.appendChild(makeCard(p, function() { openLb(p.id); })); });
+  document.getElementById('colorFar').innerHTML = '';
+  grid.classList.toggle('in-rows', !!activeColor);
+  if (activeColor) {
+    var ranked = byColor(filtered), near = ranked.filter(function(x) { return x.s >= CLOSE; }), far = ranked.slice(near.length), more = document.getElementById('colorFar');
+    inRows(grid, near.map(function(x) { return x.p; }));
+    if (far.length) {
+      more.appendChild(mk('div', 'grid-heading', near.length ? 'Further away' : 'Nothing close to this color. Nearest first'));
+      var g2 = mk('div', 'grid in-rows'); more.appendChild(g2);
+      inRows(g2, far.map(function(x) { return x.p; }));
+    }
+  } else ordered.forEach(function(p) { grid.appendChild(makeCard(p, function() { openLb(p.id); })); });
   renderMore(filtered);
 
   // If a board is open, refresh it too so crops show there
@@ -3734,6 +4173,7 @@ function openLb(id) {
   userEl.onclick = function() { closeLb(); setUser(post.username); };
   document.getElementById('lbCaption').textContent = post.caption || post.description || '';
   document.getElementById('lbDate').textContent = infoLine(post);
+  if (isWeb(post.link || '')) { var from = mk('a', 'lb-from', 'From ' + siteName(post.link)); from.href = post.link; from.target = '_blank'; from.rel = 'noopener noreferrer'; document.getElementById('lbDate').appendChild(from); }
   document.getElementById('lbImg').alt = post.description || '';
   renderLbPurpose(post);
 
@@ -3859,6 +4299,31 @@ document.getElementById('lb').addEventListener('click', function(e) { if (e.targ
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { closeLb(); closeUpload(); boardPickerCancel(); document.getElementById('settingsModal').classList.remove('open'); } });
 
 // BOARDS
+// Opens are counted on this device and fade over two weeks. Adding a photo counts too, and is shared between devices.
+function boardUse() { try { return JSON.parse(localStorage.getItem('m2_board_use') || '{}'); } catch(e) { return {}; } }
+function noteBoardOpen(id) {
+  var u = boardUse(), now = Date.now();
+  u[id] = (u[id] || []).filter(function(t) { return now - t < 60 * 864e5; });
+  if (!u[id].length || now - u[id][u[id].length - 1] > 6e4) u[id].push(now); // going back and forth is one visit
+  u[id] = u[id].slice(-60);
+  try { localStorage.setItem('m2_board_use', JSON.stringify(u)); } catch(e) {}
+}
+function sortedBoards() {
+  var u = boardUse(), now = Date.now();
+  function fade(t, days) { return t ? Math.exp(-(now - t) / (days * 864e5)) : 0; }
+  return getBoards().map(function(b, i) {
+    var opens = u[b.id] || [], s = 2.5 * fade(b.lastAddedAt, 5) + 1.5 * fade(opens[opens.length - 1], 3);
+    opens.forEach(function(t) { s += fade(t, 14); });
+    return { b: b, s: s, i: i };
+  }).sort(function(x, y) { return (y.b.pinned || 0) - (x.b.pinned || 0) || y.s - x.s || x.i - y.i; }).map(function(x) { return x.b; });
+}
+function pinBoard(id) {
+  var b = getBoards().find(function(x) { return x.id === id; });
+  if (!b) return;
+  if (b.pinned) delete b.pinned; else b.pinned = Date.now(); // newest pin first
+  renderBoards();
+  saveBoards(getBoards()).then(function(r) { if (!r.ok) alert('Pinned here, but it did not sync:\n\n' + r.reason); });
+}
 function renderBoards() {
   var boards = getBoards();
   var grid = document.getElementById('boardsGrid');
@@ -3867,7 +4332,7 @@ function renderBoards() {
     grid.innerHTML = '<div style="padding:40px;color:var(--muted);font-size:12px;letter-spacing:0.06em;grid-column:1/-1">No boards yet. Create one to start curating.</div>';
     return;
   }
-  boards.forEach(function(board) {
+  sortedBoards().forEach(function(board) {
     var card = document.createElement('div');
     card.className = 'board-card';
     card.onclick = function() { openBoard(board.id); };
@@ -3892,6 +4357,12 @@ function renderBoards() {
     info.className = 'board-info';
     info.innerHTML = '<div class="board-name">' + escHtml(board.name) + '</div><div class="board-count">' + posts.length + ' image' + (posts.length !== 1 ? 's' : '') + '</div>';
     card.appendChild(info);
+    if (!VIEW_ONLY) {
+      var pin = mkBtn('', function(e) { e.stopPropagation(); pinBoard(board.id); }, 'board-pin' + (board.pinned ? ' on' : ''), (board.pinned ? 'Unpin ' : 'Pin ') + board.name);
+      pin.setAttribute('aria-pressed', !!board.pinned);
+      pin.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 3h8l-1.2 6.5L18 13v2h-5v6l-1 1-1-1v-6H6v-2l3.2-3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+      card.appendChild(pin);
+    }
     grid.appendChild(card);
   });
   renderBoardIdeas();
@@ -3954,14 +4425,14 @@ function openBoard(id) {
   document.getElementById('boardDetail').style.display = 'block';
   document.getElementById('boardDetailName').textContent = board.name;
   endBoardSelect();
-  openGroup = null;
+  noteBoardOpen(id);
   document.getElementById('boardIdeas').innerHTML = '';
   renderBoardGallery(board);
   setBoardMode('gallery');
   // Hide delete/share/export if view-only
   if (VIEW_ONLY) {
     document.getElementById('boardShareBtn').style.display = 'none';
-    document.getElementById('boardExportBtn').style.display = 'none';
+    document.getElementById('boardAddBtn').style.display = 'none';
     document.querySelector('.board-delete-btn').style.display = 'none';
     document.querySelector('.new-board-btn').style.display = 'none';
   }
@@ -4171,7 +4642,13 @@ function createBoardFromPicker() {
 
 // UPLOAD
 var pendingFiles = [];
-function openUpload() { renderUploadPurpose(); document.getElementById('uploadModal').classList.add('open'); }
+var uploadBoard = null; // photos added from a board go on that board
+function openUpload(boardId) {
+  var b = boardId && getBoards().find(function(x) { return x.id === boardId; });
+  uploadBoard = b ? b.id : null;
+  document.getElementById('uploadTitle').textContent = b ? 'Add to ' + b.name : 'Add to Moody';
+  document.getElementById('webUrl').value = '';
+  renderUploadPurpose(); document.getElementById('uploadModal').classList.add('open'); }
 function closeUpload() {
   document.getElementById('uploadModal').classList.remove('open');
   pendingFiles = []; scrapedData = [];
@@ -4776,7 +5253,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
       post_date: info.date || '', post_key: username + '_' + id,
       visual_tags: normTags((opt.tags || []).concat(info.visual_tags || [])),
       purpose: opt.purpose || info.purpose || '', purpose_confirmed: !!opt.purpose,
-      description: info.description || '', image_text: info.image_text || '', linked: normTags(info.linked), colors: extra.colors, thumb: thumb,
+      description: info.description || '', image_text: info.image_text || '', linked: normTags(info.linked), colors: extra.colors, pal: extra.pal, thumb: thumb,
       added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
       set_members: [], notes: opt.note || '', fingerprint: fm.hash || '',
       image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + id + '.' + ext
@@ -4804,6 +5281,8 @@ async function saveUpload() {
   var extraTags = (document.getElementById('upTags').value || '').split(',').map(function(t) { return t.trim(); }).filter(Boolean);
   var manualUser = (document.getElementById('upUser').value || '').trim().replace(/^@/, '');
 
+  var toBoard = uploadBoard, before = {};
+  getAllPosts().forEach(function(p) { before[p.id] = true; });
   var res = await saveBatch(batch, infos, metas, { user: manualUser, tags: extraTags, purpose: chosen, note: note }, function(t) { status.textContent = t; });
     if (!res.ok) {
       status.textContent = (batch.length - res.errors) + ' saved, but metadata failed to sync permanently: ' + res.reason;
@@ -4812,6 +5291,14 @@ async function saveUpload() {
       pendingFiles = []; scrapedData = [];
       return;
     }
+  var target = toBoard && getBoards().find(function(b) { return b.id === toBoard; }), mine = metas.map(function(m) { return m.hash; });
+  if (target) {
+    getAllPosts().forEach(function(p) { if (!before[p.id] && mine.indexOf(p.fingerprint) >= 0 && target.postIds.indexOf(p.id) < 0) target.postIds.push(p.id); });
+    target.lastAddedAt = Date.now();
+    var put = await saveBoards(getBoards());
+    refreshBoardsView();
+    if (!put.ok) alert('Saved to Moody, but the board did not sync:\n\n' + put.reason);
+  }
   status.textContent = res.errors ? (batch.length - res.errors) + ' saved, ' + res.errors + ' failed: ' + res.details.join('; ')   : batch.length + ' saved and synced!';
   pendingFiles = []; scrapedData = [];
   if (!res.errors) setTimeout(closeUpload, 1200);
@@ -5159,7 +5646,7 @@ async function saveRecrop(id, item, file, rect) {
     });
     p = post();
     if (!p) return;
-    p.thumb = thumb; p.colors = ex.colors; p.rev = Date.now(); // no new preview: the full photo is used
+    p.thumb = thumb; p.colors = ex.colors; if (ex.pal) p.pal = ex.pal; else delete p.pal; p.rev = Date.now(); // no new preview: the full photo is used
     if (rect) p.crop = rect; else delete p.crop;
     if (currentId === id) updateLbOriginal(p);
     renderGrid();
@@ -6000,6 +6487,7 @@ async function startCensorAudit() {
       if (cachedBoards) BOARDS = JSON.parse(cachedBoards);
     } catch(e) {}
     renderLensPills(); buildPills(); renderGrid();
+    takeWebLink();
     // ...then fetch the canonical, up-to-date lists from GitHub and re-render
     // ONLY if something actually changed. Unconditionally re-rendering after
     // the fetch was what made the home grid visibly flash and re-pop its
