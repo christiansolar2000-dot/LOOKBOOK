@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F0EEE9">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('m2_theme') || 'light'; } catch(e) {}</script>
+<script>try { var look = localStorage.getItem('m2_look') || (localStorage.getItem('m2_theme') === 'dark' ? 'dark' : 'auto'); document.documentElement.dataset.theme = look === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : look; } catch(e) {}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Moody">
@@ -592,7 +592,6 @@ body { font-size: 16px; padding-bottom: calc(96px + env(safe-area-inset-bottom))
 #dock { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 310; display: flex; gap: 6px; padding: 6px; background: var(--paper); border: 1px solid var(--faint); border-radius: 999px; box-shadow: 0 2px 6px rgba(60,50,40,0.10), 0 8px 24px rgba(60,50,40,0.14); }
 #dock button { flex: 1; height: 46px; white-space: nowrap; margin: 0; border: 0 !important; border-radius: 999px !important; background: none; color: var(--muted); font: 500 15px var(--f) !important; cursor: pointer; padding: 0 6px !important; } #dock button.active { color: var(--ink); background: var(--place); } #dock .nav-add { background: var(--ok); color: var(--ink); border: 1px solid var(--ok-b) !important; box-shadow: none; }
 body.selecting #dock, body.canvas-open #dock { display: none; }
-#homeTop { display: none; padding: 0 20px; } body[data-page="explore"] #homeTop { display: block; }
 #searchInput { display: block; width: 100%; max-width: none; min-width: 0; height: 48px; box-sizing: border-box; border: 0 !important; border-radius: 999px; background: var(--field); font: 400 16px var(--f) !important; padding: 0 18px; box-shadow: inset 0 0 0 1px var(--faint); }
 #colorRow { padding: 8px 20px 0; }
 .home-row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-weight: 600; } .home-row .text-btn { font-weight: 500 !important; color: var(--muted); }
@@ -675,7 +674,7 @@ body { font: var(--t3); }
 #boardGrid .grid.by-color, .grid.in-rows { gap: 12px; }
 @media (max-width: 640px) { #boardGrid .grid { columns: 3; column-gap: 8px; padding: 0 12px; } #boardGrid .card { padding: 5px; margin-bottom: 8px; border-radius: 12px !important; } #boardGrid .card.fabric { padding: 0; } #boardGrid .grid.by-color, .grid.in-rows { gap: 8px; } }
 /* Home: one row above the wall */
-#top, #homeTop, #explorePage, #boardsPage, #deletedPage { max-width: 1440px; margin-left: auto; margin-right: auto; box-sizing: border-box; } #top { padding: calc(10px + env(safe-area-inset-top)) 10px 6px 16px; } #homeTop { padding: 0 16px; } #navLogo svg { width: 158px; height: auto; }
+#top, #explorePage, #boardsPage, #deletedPage { max-width: 1440px; margin-left: auto; margin-right: auto; box-sizing: border-box; } #top { padding: calc(10px + env(safe-area-inset-top)) 10px 6px 16px; } #navLogo svg { width: 158px; height: auto; }
 #searchInput { height: 46px; box-shadow: inset 0 0 0 1px var(--edge-c); }
 #homeRow { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 14px; scrollbar-width: none; } #homeRow::-webkit-scrollbar { display: none; } #homeRow > div { display: contents !important; }
 #homeRow .lens, #homeRow .hb, #homeRow .text-btn { flex: none; white-space: nowrap; } .lens, .sort-filter-pill, .btn, .board-action-btn, .new-board-btn, .board-delete-btn, .lb-board-btn { font: 500 15px/1.2 var(--f) !important; min-height: 46px; border-color: var(--edge-c); box-shadow: var(--soft); } .lens.active, .sort-filter-pill.active { border-color: var(--ink); }
@@ -715,30 +714,81 @@ body { font: var(--t3); }
 #sortImgWrap { border-radius: 2px !important; box-shadow: none; } #sortCard { background: var(--paper); border: 1px solid var(--edge-c); border-radius: var(--r); box-shadow: var(--lift); padding: 11px; overflow: hidden; } #sortCard.fabric { padding: 0; } #sortCard.fabric #sortImgWrap { border-radius: 0 !important; } #sortCard.fabric #sortImg { width: min(320px, 70vw) !important; } .sort-actions button { border-color: transparent; } #sortBtnSave { background: var(--save); } .sort-up { border-color: transparent; } .up-menu, .next-row { border-color: var(--edge-c); }
 @media (min-width: 900px) { #homeRow { padding-left: 16px; } .thumb-row { margin: 0; padding-left: 0; } }
 @media print { #dock { display: none; } }
-#boardSwitch, .board-switch { max-width: 360px; } #homeTop > * { max-width: 640px; }
+#boardSwitch, .board-switch { max-width: 360px; }
 #manualFields summary { list-style: none; gap: 8px; } #manualFields summary::-webkit-details-marker { display: none; } #manualFields summary::before { content: ''; width: 7px; height: 7px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; } #manualFields[open] summary::before { transform: rotate(45deg); }
 .lb-label dl { align-items: baseline; } .lb-label dd .lb-tag { min-height: 44px; margin: -11px 0; }
 ::view-transition-group(photo) { animation-duration: 0.32s; animation-timing-function: cubic-bezier(.3,0,.1,1); } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+/* ═══ QUIET, Moody 2.5 ═══ Pictures are objects, the app is not. Only pictures have a card. Buttons are flat, bars float. */
+:root { --fill: rgba(70,58,44,0.075); --fill2: rgba(70,58,44,0.13); --glass: rgba(250,249,246,0.72); --rim: rgba(255,255,255,0.75); --float: 0 1px 2px rgba(70,58,44,0.10), 0 10px 34px rgba(70,58,44,0.18);
+  --lift: 0 1px 1px rgba(70,58,44,0.05), 0 6px 20px rgba(70,58,44,0.08); --soft: none; --give: cubic-bezier(.2,.9,.3,1); --t1: 900 34px/1.02 'Moody Title', var(--f); }
+html[data-theme="dark"] { --fill: rgba(255,255,255,0.09); --fill2: rgba(255,255,255,0.16); --glass: rgba(48,45,52,0.86); --rim: rgba(255,255,255,0.12); --float: 0 10px 34px rgba(0,0,0,0.5); --lift: 0 1px 2px rgba(0,0,0,0.35), 0 6px 20px rgba(0,0,0,0.22); --soft: none; }
+.glass { background: var(--glass) !important; -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); border: 0 !important; box-shadow: var(--float), inset 0 0 0 1px var(--rim) !important; }
+/* flat controls */
+.btn, .board-action-btn, .new-board-btn, .lens, .sort-filter-pill, .lb-board-btn, .hb { background: var(--fill); border-color: transparent; box-shadow: none; transition: transform 0.32s var(--give), background-color 0.15s, color 0.15s; }
+.btn:active, .board-action-btn:active, .new-board-btn:active, .lens:active, .sort-filter-pill:active, .hb:active, .icon-btn:active, .sort-actions button:active, .modal-save:active { transform: scale(0.96) !important; transition-duration: 0.06s; }
+.btn-go { background: var(--save); } .btn-no, .board-delete-btn { background: var(--no); } #boardAddBtn { background: var(--ok); } .lens.active, .sort-filter-pill.active, .hb[aria-pressed="true"], #canvasSelBtn[aria-pressed="true"], .group-pick[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.text-btn { background: none !important; } .modal-save.alt, .modal-save[style*="transparent"] { background: var(--fill) !important; border-color: transparent !important; } .icon-btn { width: 46px; height: 46px; transition: transform 0.32s var(--give), background-color 0.15s; } .icon-btn:hover, .modal-close { background: var(--fill); }
+@media (hover: hover) { .btn:hover, .board-action-btn:hover, .new-board-btn:hover, .lens:not(.active):hover, .hb:not([aria-pressed="true"]):hover { border-color: transparent; background-image: linear-gradient(var(--fill), var(--fill)); } .card, .board-card .card { transition: box-shadow 0.2s; } .wall .card:hover, #boardGrid .card:hover { box-shadow: var(--float); } .board-card:hover { transform: none; box-shadow: none; } }
+.share-choice, .next-row, .scraped-card { background: var(--fill); border-color: transparent; box-shadow: none; } .web-ask, .lb-notes, .modal .field input, .nb-input { box-shadow: none; background: var(--fill); } .web-ask .nb-input { background: none; } .modal .field input, .modal > .nb-input { border: 0 !important; border-radius: 14px; min-height: 48px; padding: 0 16px; } .board-switch { background: var(--fill); } .sort-up { box-shadow: none; }
+/* top: logo, search, settings. Pictures pass under it. */
+#top { position: sticky; top: 0; z-index: 300; pointer-events: none; gap: 2px; min-height: 60px; padding: calc(7px + env(safe-area-inset-top)) 8px 7px 16px; } #top > * { position: relative; } #top button, #top input { pointer-events: auto; }
+#top::before { content: ''; position: absolute; inset: 0 calc(50% - 50vw) -24px; background: linear-gradient(var(--bg) 45%, transparent); opacity: var(--under, 0); } body.selecting #top, body[data-page="sort"] #top { visibility: hidden; }
+#navLogo { margin-left: -2px; height: 46px; display: flex; align-items: center; } #navLogo svg { width: auto; height: 27px; } .mark { fill: currentColor; stroke: none; }
+#find { display: none; flex: 1; align-items: center; gap: 4px; } body.finding #find { display: flex; } body.finding #top > :not(#find) { display: none; } #find input { flex: 1; max-width: 640px !important; } #searchInput::-webkit-search-cancel-button { display: none; } #find .btn { background: none; margin-left: auto; }
+#homeRow { padding-top: 4px; }
+/* bottom: places on the left, adding on the right */
+#dock { left: 50%; right: auto; width: max-content; max-width: calc(100% - 16px); transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); padding: 0; gap: 10px; align-items: center; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.dock-bar { position: relative; display: flex; padding: 5px; border-radius: 999px; min-width: 0; } #dock .dock-bar button { position: relative; z-index: 1; flex: none; height: 48px; padding: 0 19px !important; color: var(--sub); font: 500 16px/1 var(--f) !important; background: none; box-shadow: none; } #dock .dock-bar button.active { color: var(--ink); font-weight: 700 !important; background: none; } html[data-theme="dark"] #dock .dock-bar button { color: var(--ink); }
+#dockThumb { position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; background: var(--fill2); } #dock .nav-add { flex: none; width: 58px; height: 58px; padding: 0 !important; display: grid; place-items: center; background: var(--ok); color: var(--ink); border: 0 !important; box-shadow: var(--float) !important; } #dock .nav-add:hover { background: var(--ok); color: var(--ink); }
+@media (max-width: 380px) { #dock .dock-bar button { padding: 0 14px !important; } #dock { gap: 6px; } }
+/* boards are piles of prints */
+.boards-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 30px 18px; padding: 18px 18px 24px !important; } @media (min-width: 800px) { .boards-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 46px 34px; } }
+.board-card { border: 0; background: none; box-shadow: none; padding: 0; overflow: visible; border-radius: 12px; transition: transform 0.32s var(--give); } .board-card:active { transform: scale(0.97); transition-duration: 0.06s; }
+.board-heap { position: relative; display: block; aspect-ratio: 1; margin-bottom: 16px; } .board-heap .card, #fly .card { position: absolute; margin: 0; cursor: pointer; } .board-heap .card { inset: 0; margin: auto; width: 78%; height: 92%; } .board-heap .pic, #fly .pic { height: 100%; } .board-heap .card img, #fly .card img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: top; opacity: 1; }
+.board-heap .card[data-k="1"] { transform: rotate(-6deg) translate(-9%,1%); } .board-heap .card[data-k="2"] { transform: rotate(7deg) translate(9%,1%); } .board-heap .none { position: absolute; inset: 4% 11%; border-radius: var(--r); background: var(--fill); display: grid; place-items: center; font: var(--t3); color: var(--muted); }
+.board-info { padding: 0 44px 0 2px !important; } .board-name { font: 900 20px/1.1 'Moody Title', var(--f); } .board-card .board-pin { right: -6px; bottom: -4px; background: none; } .board-pin.on { background: none; color: var(--ink); }
+.board-detail-header { margin: 0 16px 14px; padding: 4px 0 0; background: none; border: 0; box-shadow: none; } #boardBack { padding: 0 8px; } #boardBack .icon-btn { background: var(--fill); }
+#fly { position: fixed; inset: 0; z-index: 305; pointer-events: none; overflow: hidden; } #fly:empty { display: none; }
+/* one photo: grows out of its card, pulls down to close */
+#lb { background: none; overscroll-behavior: contain; } #lbVeil { position: fixed; inset: 0; z-index: -1; background: var(--bg); } #lb .lb-close { left: auto; right: 12px; width: 46px; height: 46px; } #lb.leaving { pointer-events: none; } .lb-img-wrap { transform-origin: 0 0; position: relative; z-index: 2; } #lb .lb-close, .modal-close { font-size: 24px; font-weight: 300; } .lb-step { background: var(--paper); box-shadow: var(--lift); } .lb-inner { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+/* sheets */
+.modal-bg { background: rgba(40,34,28,calc(0.34 * var(--dimmed, 1))); } #askModal { z-index: 960; } #askSub { margin: 8px 0 16px; font: var(--t3); color: var(--muted); } #askSub:empty { margin: 0 0 12px; } #askModal .modal { max-width: 430px; } #askModal .modal-save + .modal-save { margin-top: 8px; } #askField { width: 100%; margin-bottom: 12px; } .modal-save.no { background: var(--no); color: var(--ink); border-color: transparent; }
+.modal { border-radius: 28px; box-shadow: var(--float); } .modal-bg.open .modal { animation: none; } .modal-bg .modal { transform: scale(0.96); opacity: 0; transition: transform 0.3s var(--give), opacity 0.2s; } .modal-bg.open .modal { transform: none; opacity: 1; } .modal-bg { transition: display 0.3s allow-discrete, background-color 0.3s; } .modal-bg:not(.open) { background: transparent; pointer-events: none; }
+@starting-style { .modal-bg.open { background: transparent; } .modal-bg.open .modal { transform: scale(0.96); opacity: 0; } }
+@media (max-width: 640px) {
+  .modal-bg { align-items: flex-end !important; } .modal-bg .modal, #sheet .modal, .pick-modal { width: 100% !important; max-width: none !important; margin: 0 !important; border-radius: 28px 28px 0 0; padding: 30px 18px calc(22px + env(safe-area-inset-bottom)); max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); overscroll-behavior: contain; box-sizing: border-box; }
+  .modal.web-modal { padding-bottom: 0; } .modal-bg .modal { transform: translateY(105%); opacity: 1; transition: transform 0.38s var(--give); } .modal::before { content: ''; position: absolute; top: 9px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 9px; background: var(--fill2); } .modal-close { top: 18px; right: 12px; }
+  @starting-style { .modal-bg.open .modal { transform: translateY(105%); opacity: 1; } }
+}
+.look { display: flex; max-width: none; } .look button { padding: 0 4px; white-space: nowrap; } .look button:first-child { flex: 1.5; } .look button[aria-pressed="true"] { background: var(--ink) !important; color: var(--bg) !important; }
+/* sort: the bar fills as the card goes up */
+.sort-up { position: relative; overflow: hidden; } .sort-up::before { content: ''; position: absolute; inset: 0; background: var(--save-b); transform-origin: 0 50%; transform: scaleX(var(--pull, 0)); } .sort-up > button { position: relative; } .sort-up.ready { transform: none; } .sort-up.ready::before { background: var(--ink); transform: none; } .sort-actions button { border: 0 !important; } #sortCard { transition: none; transform-origin: 50% 60%; }
+/* opening */
+#opening svg { overflow: visible; } #opening .w { fill: none; stroke: currentColor; stroke-width: 23; stroke-linecap: round; stroke-linejoin: round; } #opening path.f { fill: currentColor; stroke: none; stroke-dasharray: none; opacity: 0; animation: inked 0.14s linear both; } @keyframes write { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } } @keyframes inked { to { opacity: 1; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .glass { background: var(--paper) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } #top::before { background: var(--bg); bottom: 0; } }
+@media (prefers-contrast: more) { :root { --muted: #3B3632; --edge-c: #8D867C; } html[data-theme="dark"] { --muted: #D8D4DA; --edge-c: #87828C; } .btn, .lens, .hb, .board-action-btn, .new-board-btn, .sort-filter-pill, .modal-save.alt, .glass { box-shadow: inset 0 0 0 1px currentColor !important; } }
+.board-tools #detailColor { display: contents; } .board-tools > #colorRow { flex: 1 0 100%; padding: 8px 0 0; } .board-detail-header .board-row { margin-top: 10px !important; } #boardDetailCount { margin-top: 3px; }
+#explorePage .next:empty { display: none; } #askField { border: 0; border-radius: 14px; min-height: 50px; padding: 0 16px; } .sort-actions button { box-shadow: none !important; }
 </style>
 </head>
 <body data-page="explore">
 
-<div id="opening" aria-hidden="true"><svg class="mark" viewBox="-6 -4 436 124" width="340" height="97" aria-hidden="true"><g transform="translate(20 0) skewX(-10)"><path d="M10 105 Q20 60 27 12 Q35 48 47 72 Q62 42 86 12 Q80 58 78 105" pathLength="1" style="animation-duration:0.32s;animation-delay:0.15s"></path><path d="M140 15 Q110 30 110 64 Q113 104 136 101 Q164 90 164 50 Q161 14 135 16" pathLength="1" style="animation-duration:0.20s;animation-delay:0.45s"></path><path d="M216 15 Q186 30 186 64 Q189 104 212 101 Q240 90 240 50 Q237 14 211 16" pathLength="1" style="animation-duration:0.20s;animation-delay:0.64s"></path><path d="M279 14 Q272 60 264 104" pathLength="1" style="animation-duration:0.13s;animation-delay:0.83s"></path><path d="M262 16 Q318 12 319 52 Q312 92 254 100" pathLength="1" style="animation-duration:0.20s;animation-delay:0.96s"></path><path d="M340 12 Q346 42 364 58" pathLength="1" style="animation-duration:0.10s;animation-delay:1.15s"></path><path d="M406 12 Q376 42 362 60 Q354 82 351 105" pathLength="1" style="animation-duration:0.18s;animation-delay:1.24s"></path></g></svg></div>
+<div id="opening" aria-hidden="true"><svg viewBox="0 0 520.7 106.8" aria-hidden="true"><g transform="translate(-0.2 103.6) skewX(-12) translate(0 -100)"><path class="w" d="M13 89 C14 60 16 36 20 11" pathLength="1" style="animation-duration:0.10s;animation-delay:0.15s"></path><path class="w" d="M19 12 C26 38 35 60 46 77 C58 58 72 34 88 11" pathLength="1" style="animation-duration:0.17s;animation-delay:0.24s"></path><path class="w" d="M87 11 C85 36 84 62 86 89" pathLength="1" style="animation-duration:0.10s;animation-delay:0.40s"></path></g><path class="f" fill-rule="evenodd" style="animation-delay:0.48s" d="M22.4 17.8L17.6 33.1L5.7 72.0L0.4 90.1L0.0 93.5L0.4 99.6L0.9 101.5L1.4 102.8L2.2 104.0L3.8 105.3L5.1 105.8L8.0 106.2L10.0 106.0L12.2 105.6L19.9 103.5L22.2 102.7L25.5 101.0L27.8 98.9L29.4 96.4L29.8 95.0L32.7 81.7L33.0 81.2L33.5 81.0L34.1 81.0L34.6 81.5L37.7 89.3L38.3 90.2L39.2 91.2L41.1 92.1L42.4 92.4L44.0 92.5L47.6 92.0L54.7 90.1L56.9 89.3L59.9 87.7L63.0 85.5L75.6 70.6L76.3 70.2L77.1 70.5L77.3 71.3L74.6 85.6L73.6 91.5L73.4 93.4L73.9 99.6L74.3 101.3L75.5 103.5L76.4 104.5L78.4 105.5L81.2 105.8L83.1 105.6L85.3 105.3L92.8 103.2L96.6 101.7L99.4 99.7L101.2 97.6L102.4 94.9L104.3 81.5L106.2 69.5L107.6 61.9L110.4 49.9L113.8 37.9L118.5 23.0L119.4 20.3L120.5 18.4L121.0 16.9L121.4 13.6L121.0 7.7L120.6 5.8L120.1 4.6L119.3 3.5L117.7 2.2L115.7 1.3L112.9 0.9L110.9 1.1L108.6 1.5L100.9 3.6L97.0 5.2L94.3 7.0L92.2 9.3L90.8 12.5L76.9 28.7L58.8 50.8L58.1 51.1L57.4 51.0L57.0 50.3L55.2 40.5L54.0 31.8L52.8 17.8L53.3 15.6L53.4 13.8L53.0 7.7L52.6 5.9L52.1 4.6L50.7 2.8L49.6 2.1L48.3 1.6L45.7 1.3L43.7 1.5L41.5 1.9L34.1 3.9L31.9 4.7L28.8 6.2L26.0 8.0L24.0 10.4L22.8 13.1L22.5 14.7Z"></path><g transform="translate(108.4 103.6) skewX(-12) translate(0 -100)"><path class="w" d="M53 11 C28 9 10 30 10 55 C10 78 23 90 41 89 C62 87 77 68 77 44 C77 23 66 10 48 11" pathLength="1" style="animation-duration:0.26s;animation-delay:0.50s"></path></g><path class="f" fill-rule="evenodd" style="animation-delay:0.72s" d="M139.2 16.3L134.0 20.7L128.5 26.6L123.7 33.1L121.9 35.9L118.4 42.8L115.6 50.2L113.7 57.7L113.2 60.7L112.7 65.5L112.6 68.5L112.7 74.3L113.3 80.2L114.2 84.5L115.0 87.3L116.5 90.9L118.0 93.3L118.7 94.4L121.1 97.2L123.1 99.1L126.2 101.2L128.8 102.5L132.4 103.8L136.7 104.7L139.6 105.1L144.1 105.2L148.8 104.8L154.0 103.9L164.2 101.1L169.2 99.4L172.3 98.1L176.9 95.8L183.8 91.5L187.7 88.5L190.3 86.3L193.7 82.9L198.0 77.9L202.5 71.3L206.3 64.3L209.1 57.2L210.9 51.1L212.4 43.6L212.9 35.9L212.6 30.0L212.0 24.2L210.9 19.6L209.5 15.9L208.3 13.4L206.0 10.1L203.3 7.4L200.0 5.1L196.5 3.4L193.9 2.5L192.2 2.2L190.3 1.3L189.0 1.0L184.3 0.8L176.3 1.5L171.0 2.5L160.4 5.3L155.1 7.2L150.4 9.3L147.4 10.9L143.2 13.4ZM141.0 68.4L141.1 65.5L141.9 60.8L143.5 55.3L145.5 50.4L147.9 45.9L149.7 43.1L152.9 39.0L156.5 35.1L159.0 32.9L162.9 30.2L167.0 28.1L170.0 28.0L174.6 28.2L176.5 28.9L178.2 29.7L179.8 30.8L181.0 32.0L182.1 33.5L183.0 35.2L183.6 36.8L184.1 38.6L183.9 41.8L183.4 44.8L182.4 49.4L180.8 54.0L179.6 57.0L177.2 61.6L173.9 66.6L172.4 68.6L168.7 72.5L164.6 76.0L162.2 77.7L158.6 79.6L157.8 79.9L156.9 80.0L152.9 79.7L149.2 78.7L147.2 77.7L145.6 76.6L144.3 75.4L143.1 73.8L142.1 72.1L141.5 70.6Z"></path><g transform="translate(209.1 103.6) skewX(-12) translate(0 -100)"><path class="w" d="M55 11 C29 8 10 31 10 56 C10 79 24 90 42 89 C63 87 78 66 78 42 C77 22 66 9 49 12" pathLength="1" style="animation-duration:0.26s;animation-delay:0.74s"></path></g><path class="f" fill-rule="evenodd" style="animation-delay:0.97s" d="M240.5 16.4L236.7 19.5L234.3 21.8L231.0 25.2L228.8 27.8L224.1 34.3L220.2 41.1L218.8 44.1L217.1 48.3L215.2 54.3L213.7 61.8L213.1 69.6L213.7 78.3L214.0 81.2L215.0 85.6L216.4 89.3L217.6 91.7L219.9 95.1L222.4 97.8L224.6 99.6L227.9 101.6L231.4 103.1L234.2 104.0L238.1 104.8L241.2 105.1L245.5 105.2L250.3 104.8L255.5 103.9L265.6 101.1L270.7 99.3L275.4 97.2L282.5 93.1L286.4 90.3L291.6 85.9L297.1 80.1L302.0 73.8L305.4 68.2L308.9 61.2L311.7 53.9L313.6 46.5L314.3 40.5L314.5 35.7L313.9 27.0L313.5 24.0L312.6 19.8L311.6 17.1L309.9 13.4L307.7 10.1L305.0 7.3L301.9 5.1L298.2 3.5L295.6 2.7L294.1 1.7L291.7 1.0L287.1 0.7L284.1 0.8L279.1 1.2L273.8 2.1L263.2 4.9L255.0 7.8L250.3 10.1L245.9 12.6ZM241.5 68.5L242.0 63.7L243.0 59.1L244.6 54.5L247.1 49.2L250.0 44.3L253.1 40.2L255.4 37.6L259.1 34.1L263.2 30.9L267.4 28.6L269.8 28.8L273.8 28.4L276.8 28.5L278.4 29.0L280.0 29.7L281.5 30.7L282.6 31.9L283.8 33.4L284.7 35.2L285.2 36.7L285.7 38.8L285.6 41.6L285.2 44.3L283.2 51.4L282.2 53.8L279.7 59.0L276.7 64.0L273.6 68.2L271.4 70.7L267.7 74.3L263.5 77.5L259.0 79.9L256.6 80.0L252.6 79.4L250.4 78.8L248.4 77.9L246.8 76.9L245.2 75.5L243.9 74.1L243.0 72.7L242.2 71.0Z"></path><g transform="translate(306.0 103.6) skewX(-12) translate(0 -100)"><path class="w" d="M16 11 C15 38 14 62 13 89" pathLength="1" style="animation-duration:0.10s;animation-delay:0.99s"></path><path class="w" d="M10 12 C48 7 77 22 77 49 C77 75 50 90 14 88" pathLength="1" style="animation-duration:0.19s;animation-delay:1.09s"></path></g><path class="f" fill-rule="evenodd" style="animation-delay:1.25s" d="M319.8 104.9L324.9 104.8L332.8 104.3L339.0 103.5L344.3 102.6L354.2 100.3L361.0 98.3L366.1 96.5L372.1 94.1L376.8 91.8L383.9 87.6L390.5 82.6L393.9 79.3L396.3 76.8L399.1 73.2L401.1 70.3L403.3 66.3L404.7 63.5L405.8 60.4L407.2 56.1L408.1 51.6L408.5 48.5L408.7 43.9L408.0 35.1L407.2 30.8L406.3 27.9L404.8 24.1L402.9 20.7L401.4 18.5L399.6 16.4L396.8 13.6L392.4 10.4L389.1 8.4L384.0 6.0L380.2 4.7L374.6 3.2L370.4 2.4L361.6 1.4L357.0 1.2L350.8 1.2L347.9 0.9L346.1 1.1L342.5 1.8L337.8 2.5L330.0 4.5L327.7 5.4L324.4 7.2L322.1 9.2L320.6 11.5L320.1 12.9L319.7 14.7L319.6 16.5L320.1 22.6L320.4 24.3L321.1 25.9L322.6 27.9L322.7 28.5L319.1 45.2L315.3 60.2L307.1 90.0L306.7 93.4L307.1 99.4L307.5 101.1L308.1 102.6L309.5 104.4L311.6 105.4L313.1 105.7L316.2 105.7ZM340.7 78.5L339.9 78.2L339.7 77.4L342.5 64.9L346.3 49.9L352.3 29.0L353.1 28.6L356.3 29.1L360.9 30.2L363.7 31.1L367.8 32.7L370.2 34.0L373.8 36.5L376.9 39.6L378.4 41.5L380.0 44.8L380.6 46.9L380.0 51.4L378.5 56.1L377.3 58.7L374.6 62.9L371.2 66.7L367.3 70.0L363.2 72.7L359.0 74.9L355.0 76.5L353.0 77.0L345.9 78.1Z"></path><g transform="translate(396.4 103.6) skewX(-12) translate(0 -100)"><path class="w" d="M10 11 C16 32 27 47 42 55" pathLength="1" style="animation-duration:0.10s;animation-delay:1.27s"></path><path class="w" d="M90 10 C73 30 56 46 44 60 C42 70 41 80 40 90" pathLength="1" style="animation-duration:0.11s;animation-delay:1.36s"></path></g><path class="f" fill-rule="evenodd" style="animation-delay:1.44s" d="M420.6 3.5L416.5 5.2L413.9 7.0L411.9 9.3L411.1 10.7L410.3 13.5L410.2 15.4L410.3 18.6L410.9 23.9L412.2 30.3L413.7 36.2L415.8 42.2L418.8 49.4L421.8 54.9L424.8 59.5L427.4 62.7L432.2 67.7L432.2 68.3L428.4 78.9L424.3 91.0L423.9 92.7L423.8 94.5L424.3 100.6L424.7 102.3L425.9 104.5L426.8 105.5L428.8 106.5L431.6 106.8L433.5 106.6L439.4 105.3L445.2 103.5L448.4 101.8L450.8 99.7L452.3 97.5L452.8 96.1L458.4 77.7L460.3 72.2L461.8 68.6L467.5 63.3L475.2 56.5L504.1 32.3L518.1 20.0L519.7 17.5L520.5 14.6L520.7 12.6L520.2 6.5L519.8 4.6L519.3 3.3L518.5 2.1L516.7 0.7L514.2 0.0L510.8 0.1L508.4 0.5L500.8 2.5L496.7 4.2L493.9 6.1L484.2 15.5L471.7 27.0L459.1 38.3L454.5 42.2L453.9 42.4L453.2 42.2L451.3 40.5L447.9 36.6L446.1 34.1L445.1 32.4L443.0 27.7L441.8 23.5L440.9 18.7L440.0 7.3L439.1 4.4L438.3 3.1L436.6 1.8L435.4 1.3L434.0 1.0L432.3 0.9L428.2 1.5Z"></path></svg></div>
 <header id="top">
-  <button id="navLogo" type="button" aria-label="Moody, go to Home"><svg class="mark" viewBox="-6 -4 436 124" width="190" height="54" aria-hidden="true"><g transform="translate(20 0) skewX(-10)"><path d="M10 105 Q20 60 27 12 Q35 48 47 72 Q62 42 86 12 Q80 58 78 105"></path><path d="M140 15 Q110 30 110 64 Q113 104 136 101 Q164 90 164 50 Q161 14 135 16"></path><path d="M216 15 Q186 30 186 64 Q189 104 212 101 Q240 90 240 50 Q237 14 211 16"></path><path d="M279 14 Q272 60 264 104"></path><path d="M262 16 Q318 12 319 52 Q312 92 254 100"></path><path d="M340 12 Q346 42 364 58"></path><path d="M406 12 Q376 42 362 60 Q354 82 351 105"></path></g></svg></button>
-  <button class="icon-btn" id="themeBtn" type="button" onclick="toggleTheme()" aria-label="Use dark mode"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"></path></svg></button>
-  <button class="icon-btn" type="button" onclick="openSettings()" aria-label="Settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h9M16 7h3M3 15h3M10 15h9"></path><circle cx="14" cy="7" r="2"></circle><circle cx="8" cy="15" r="2"></circle></svg></button>
+  <button id="navLogo" type="button" aria-label="Moody, go to Home"><svg class="mark" viewBox="0 0 520.7 106.8" width="132" height="27" aria-hidden="true"><path fill-rule="evenodd" d="M22.4 17.8L17.6 33.1L5.7 72.0L0.4 90.1L0.0 93.5L0.4 99.6L0.9 101.5L1.4 102.8L2.2 104.0L3.8 105.3L5.1 105.8L8.0 106.2L10.0 106.0L12.2 105.6L19.9 103.5L22.2 102.7L25.5 101.0L27.8 98.9L29.4 96.4L29.8 95.0L32.7 81.7L33.0 81.2L33.5 81.0L34.1 81.0L34.6 81.5L37.7 89.3L38.3 90.2L39.2 91.2L41.1 92.1L42.4 92.4L44.0 92.5L47.6 92.0L54.7 90.1L56.9 89.3L59.9 87.7L63.0 85.5L75.6 70.6L76.3 70.2L77.1 70.5L77.3 71.3L74.6 85.6L73.6 91.5L73.4 93.4L73.9 99.6L74.3 101.3L75.5 103.5L76.4 104.5L78.4 105.5L81.2 105.8L83.1 105.6L85.3 105.3L92.8 103.2L96.6 101.7L99.4 99.7L101.2 97.6L102.4 94.9L104.3 81.5L106.2 69.5L107.6 61.9L110.4 49.9L113.8 37.9L118.5 23.0L119.4 20.3L120.5 18.4L121.0 16.9L121.4 13.6L121.0 7.7L120.6 5.8L120.1 4.6L119.3 3.5L117.7 2.2L115.7 1.3L112.9 0.9L110.9 1.1L108.6 1.5L100.9 3.6L97.0 5.2L94.3 7.0L92.2 9.3L90.8 12.5L76.9 28.7L58.8 50.8L58.1 51.1L57.4 51.0L57.0 50.3L55.2 40.5L54.0 31.8L52.8 17.8L53.3 15.6L53.4 13.8L53.0 7.7L52.6 5.9L52.1 4.6L50.7 2.8L49.6 2.1L48.3 1.6L45.7 1.3L43.7 1.5L41.5 1.9L34.1 3.9L31.9 4.7L28.8 6.2L26.0 8.0L24.0 10.4L22.8 13.1L22.5 14.7Z"></path><path fill-rule="evenodd" d="M139.2 16.3L134.0 20.7L128.5 26.6L123.7 33.1L121.9 35.9L118.4 42.8L115.6 50.2L113.7 57.7L113.2 60.7L112.7 65.5L112.6 68.5L112.7 74.3L113.3 80.2L114.2 84.5L115.0 87.3L116.5 90.9L118.0 93.3L118.7 94.4L121.1 97.2L123.1 99.1L126.2 101.2L128.8 102.5L132.4 103.8L136.7 104.7L139.6 105.1L144.1 105.2L148.8 104.8L154.0 103.9L164.2 101.1L169.2 99.4L172.3 98.1L176.9 95.8L183.8 91.5L187.7 88.5L190.3 86.3L193.7 82.9L198.0 77.9L202.5 71.3L206.3 64.3L209.1 57.2L210.9 51.1L212.4 43.6L212.9 35.9L212.6 30.0L212.0 24.2L210.9 19.6L209.5 15.9L208.3 13.4L206.0 10.1L203.3 7.4L200.0 5.1L196.5 3.4L193.9 2.5L192.2 2.2L190.3 1.3L189.0 1.0L184.3 0.8L176.3 1.5L171.0 2.5L160.4 5.3L155.1 7.2L150.4 9.3L147.4 10.9L143.2 13.4ZM141.0 68.4L141.1 65.5L141.9 60.8L143.5 55.3L145.5 50.4L147.9 45.9L149.7 43.1L152.9 39.0L156.5 35.1L159.0 32.9L162.9 30.2L167.0 28.1L170.0 28.0L174.6 28.2L176.5 28.9L178.2 29.7L179.8 30.8L181.0 32.0L182.1 33.5L183.0 35.2L183.6 36.8L184.1 38.6L183.9 41.8L183.4 44.8L182.4 49.4L180.8 54.0L179.6 57.0L177.2 61.6L173.9 66.6L172.4 68.6L168.7 72.5L164.6 76.0L162.2 77.7L158.6 79.6L157.8 79.9L156.9 80.0L152.9 79.7L149.2 78.7L147.2 77.7L145.6 76.6L144.3 75.4L143.1 73.8L142.1 72.1L141.5 70.6Z"></path><path fill-rule="evenodd" d="M240.5 16.4L236.7 19.5L234.3 21.8L231.0 25.2L228.8 27.8L224.1 34.3L220.2 41.1L218.8 44.1L217.1 48.3L215.2 54.3L213.7 61.8L213.1 69.6L213.7 78.3L214.0 81.2L215.0 85.6L216.4 89.3L217.6 91.7L219.9 95.1L222.4 97.8L224.6 99.6L227.9 101.6L231.4 103.1L234.2 104.0L238.1 104.8L241.2 105.1L245.5 105.2L250.3 104.8L255.5 103.9L265.6 101.1L270.7 99.3L275.4 97.2L282.5 93.1L286.4 90.3L291.6 85.9L297.1 80.1L302.0 73.8L305.4 68.2L308.9 61.2L311.7 53.9L313.6 46.5L314.3 40.5L314.5 35.7L313.9 27.0L313.5 24.0L312.6 19.8L311.6 17.1L309.9 13.4L307.7 10.1L305.0 7.3L301.9 5.1L298.2 3.5L295.6 2.7L294.1 1.7L291.7 1.0L287.1 0.7L284.1 0.8L279.1 1.2L273.8 2.1L263.2 4.9L255.0 7.8L250.3 10.1L245.9 12.6ZM241.5 68.5L242.0 63.7L243.0 59.1L244.6 54.5L247.1 49.2L250.0 44.3L253.1 40.2L255.4 37.6L259.1 34.1L263.2 30.9L267.4 28.6L269.8 28.8L273.8 28.4L276.8 28.5L278.4 29.0L280.0 29.7L281.5 30.7L282.6 31.9L283.8 33.4L284.7 35.2L285.2 36.7L285.7 38.8L285.6 41.6L285.2 44.3L283.2 51.4L282.2 53.8L279.7 59.0L276.7 64.0L273.6 68.2L271.4 70.7L267.7 74.3L263.5 77.5L259.0 79.9L256.6 80.0L252.6 79.4L250.4 78.8L248.4 77.9L246.8 76.9L245.2 75.5L243.9 74.1L243.0 72.7L242.2 71.0Z"></path><path fill-rule="evenodd" d="M319.8 104.9L324.9 104.8L332.8 104.3L339.0 103.5L344.3 102.6L354.2 100.3L361.0 98.3L366.1 96.5L372.1 94.1L376.8 91.8L383.9 87.6L390.5 82.6L393.9 79.3L396.3 76.8L399.1 73.2L401.1 70.3L403.3 66.3L404.7 63.5L405.8 60.4L407.2 56.1L408.1 51.6L408.5 48.5L408.7 43.9L408.0 35.1L407.2 30.8L406.3 27.9L404.8 24.1L402.9 20.7L401.4 18.5L399.6 16.4L396.8 13.6L392.4 10.4L389.1 8.4L384.0 6.0L380.2 4.7L374.6 3.2L370.4 2.4L361.6 1.4L357.0 1.2L350.8 1.2L347.9 0.9L346.1 1.1L342.5 1.8L337.8 2.5L330.0 4.5L327.7 5.4L324.4 7.2L322.1 9.2L320.6 11.5L320.1 12.9L319.7 14.7L319.6 16.5L320.1 22.6L320.4 24.3L321.1 25.9L322.6 27.9L322.7 28.5L319.1 45.2L315.3 60.2L307.1 90.0L306.7 93.4L307.1 99.4L307.5 101.1L308.1 102.6L309.5 104.4L311.6 105.4L313.1 105.7L316.2 105.7ZM340.7 78.5L339.9 78.2L339.7 77.4L342.5 64.9L346.3 49.9L352.3 29.0L353.1 28.6L356.3 29.1L360.9 30.2L363.7 31.1L367.8 32.7L370.2 34.0L373.8 36.5L376.9 39.6L378.4 41.5L380.0 44.8L380.6 46.9L380.0 51.4L378.5 56.1L377.3 58.7L374.6 62.9L371.2 66.7L367.3 70.0L363.2 72.7L359.0 74.9L355.0 76.5L353.0 77.0L345.9 78.1Z"></path><path fill-rule="evenodd" d="M420.6 3.5L416.5 5.2L413.9 7.0L411.9 9.3L411.1 10.7L410.3 13.5L410.2 15.4L410.3 18.6L410.9 23.9L412.2 30.3L413.7 36.2L415.8 42.2L418.8 49.4L421.8 54.9L424.8 59.5L427.4 62.7L432.2 67.7L432.2 68.3L428.4 78.9L424.3 91.0L423.9 92.7L423.8 94.5L424.3 100.6L424.7 102.3L425.9 104.5L426.8 105.5L428.8 106.5L431.6 106.8L433.5 106.6L439.4 105.3L445.2 103.5L448.4 101.8L450.8 99.7L452.3 97.5L452.8 96.1L458.4 77.7L460.3 72.2L461.8 68.6L467.5 63.3L475.2 56.5L504.1 32.3L518.1 20.0L519.7 17.5L520.5 14.6L520.7 12.6L520.2 6.5L519.8 4.6L519.3 3.3L518.5 2.1L516.7 0.7L514.2 0.0L510.8 0.1L508.4 0.5L500.8 2.5L496.7 4.2L493.9 6.1L484.2 15.5L471.7 27.0L459.1 38.3L454.5 42.2L453.9 42.4L453.2 42.2L451.3 40.5L447.9 36.6L446.1 34.1L445.1 32.4L443.0 27.7L441.8 23.5L440.9 18.7L440.0 7.3L439.1 4.4L438.3 3.1L436.6 1.8L435.4 1.3L434.0 1.0L432.3 0.9L428.2 1.5Z"></path></svg></button>
+  <button class="icon-btn" id="findBtn" type="button" onclick="openFind()" aria-label="Search"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9.5" cy="9.5" r="6.5"></circle><path d="m14.5 14.5 5 5"></path></svg></button>
+  <button class="icon-btn" id="optsBtn" type="button" onclick="openSettings()" aria-label="Settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7h8M17 7h2M3 15h2M11 15h8"></path><circle cx="14" cy="7" r="2.6"></circle><circle cx="8" cy="15" r="2.6"></circle></svg></button>
+  <form id="find" role="search" onsubmit="event.preventDefault(); document.getElementById('searchInput').blur()"><input id="searchInput" name="moody-search" type="search" placeholder="Search" aria-label="Search your photos" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><button class="btn" type="button" onclick="closeFind()">Cancel</button></form>
 </header>
 <nav id="dock" aria-label="Main">
-  <button class="nav-tab active" id="tabExplore" onclick="goHome()">Home</button>
-  <button class="nav-tab" id="tabBoards" onclick="showBoards()">Boards</button>
-  <button class="nav-tab" id="tabSort" onclick="showSort()">Sort</button>
-  <button class="nav-add" onclick="openUpload(document.body.dataset.page === 'boards' ? currentBoardId : null)">Add</button>
+  <div class="dock-bar glass"><i id="dockThumb"></i>
+    <button class="nav-tab active" id="tabExplore" onclick="goHome()">Home</button>
+    <button class="nav-tab" id="tabBoards" onclick="showBoards()">Boards</button>
+    <button class="nav-tab" id="tabSort" onclick="showSort()">Sort</button>
+  </div>
+  <button class="nav-add" onclick="openUpload(document.body.dataset.page === 'boards' ? currentBoardId : null)" aria-label="Add photos"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M13 4.5v17M4.5 13h17"></path></svg></button>
 </nav>
 
-<section id="homeTop" aria-label="Find">
-  <input id="searchInput" name="moody-search" type="search" placeholder="Search" aria-label="Search your photos" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
-</section>
 <div id="explorePage">
   <div id="homeRow"><div id="lensPills"></div><div id="homeBoards"></div><div id="lensEnd"></div></div>
   <div id="colorRow" style="display:none"></div>
@@ -772,6 +822,7 @@ body { font: var(--t3); }
         <button class="board-action-btn" id="boardAddBtn" onclick="openUpload(currentBoardId)">Add photos</button>
         <button class="board-action-btn" id="boardSortBtn" onclick="sortIn(currentBoardId)">Sort</button>
         <button class="board-action-btn" type="button" onclick="boardMore()">More</button>
+        <div class="lens-row" id="detailColor"></div>
         <div id="boardMoreSrc" hidden>
           <button id="boardSelectBtn" onclick="startBoardSelect()">Select photos</button>
           <button id="boardPinBtn" onclick="pinBoard(currentBoardId)">Pin to Home</button>
@@ -780,7 +831,6 @@ body { font: var(--t3); }
         </div>
       </div>
     </div>
-    <div class="lens-row" id="detailColor"></div>
     <!-- GALLERY MODE -->
     <div id="boardGallery">
       <div id="boardSuggest"></div>
@@ -925,7 +975,8 @@ body { font: var(--t3); }
 
 <!-- LIGHTBOX -->
 <div class="lb" id="lb">
-  <button class="lb-close" onclick="closeFrom()" aria-label="Close">×</button>
+  <div id="lbVeil"></div>
+  <button class="lb-close glass" onclick="closeFrom()" aria-label="Close">×</button>
   <div class="lb-inner">
     <div class="lb-img-wrap" id="lbImgWrap">
       <div id="lbPic"><img class="lb-img" id="lbImg" src="" alt="" draggable="false"></div>
@@ -992,6 +1043,9 @@ body { font: var(--t3); }
     <button class="btn" id="viewerOriginal" onclick="toggleLbOriginal()">See original</button>
   </div>
 </div>
+
+<div class="modal-bg" id="askModal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="askTitle"><div class="modal-title" id="askTitle"></div><button class="modal-close" aria-label="Close" onclick="askNo()">×</button><p id="askSub"></p>
+  <form onsubmit="event.preventDefault(); askYes()"><input class="nb-input" id="askField" autocomplete="off"><button class="modal-save" id="askOk"></button><button class="modal-save alt" id="askNo" type="button" onclick="askNo()">Cancel</button></form></div></div>
 
 <!-- DELETE CONFIRM -->
 <div class="confirm-modal" id="confirmModal">
@@ -1084,6 +1138,7 @@ body { font: var(--t3); }
   </div>
 </div>
 
+<div id="fly" aria-hidden="true"></div>
 <div id="toast" role="status" style="display:none"></div>
 <div id="undoBar" role="status" style="display:none"><span id="undoText"></span><button id="undoBtn">Undo</button></div>
 <button id="noteBtn" onclick="openNotes()">Note</button>
@@ -1139,6 +1194,7 @@ body { font: var(--t3); }
   <div class="modal" id="settingsModalInner">
     <div class="modal-title">Settings</div>
     <button class="modal-close" onclick="document.getElementById('settingsModal').classList.remove('open')">×</button>
+    <div class="board-switch look" id="lookRow" role="group" aria-label="Light or dark" style="margin-bottom:14px"><button type="button" data-look="auto" onclick="setTheme('auto')">Like my device</button><button type="button" data-look="light" onclick="setTheme('light')">Light</button><button type="button" data-look="dark" onclick="setTheme('dark')">Dark</button></div>
     <div class="setting-links"><button class="btn" type="button" onclick="closeSettings(); showDeleted()">Recently deleted</button><button class="btn" type="button" onclick="closeSettings(); openNotes()">Write a note</button></div>
     <p class="setting-note">The storage key opens your private photos on GitHub. The tagging key sends each photo you add to Google’s Gemini, which writes its tags.</p>
     <div class="field">
@@ -1159,7 +1215,7 @@ body { font: var(--t3); }
     <div id="dupeScanStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div id="auditCensorStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div class="modal-status" id="settingsStatus"></div>
-    <p class="app-version">Moody 2.4.1</p>
+    <p class="app-version">Moody 2.5</p>
   </div>
 </div>
 
@@ -3278,7 +3334,7 @@ function sendButton() {
 }
 function copyGrabLink() {
   var u = location.origin + location.pathname + '#grab=';
-  navigator.clipboard.writeText(u).then(function() { toast('Copied.', 2500); }, function() { prompt('Copy this address:', u); });
+  navigator.clipboard.writeText(u).then(function() { toast('Copied.', 2500); }, function() { ask({ title: 'Copy this address', field: 'Address', value: u, copy: true, ok: 'Done' }); });
 }
 // Opened by the button or the iPhone shortcut. Nothing is saved until you pick.
 function takeWebLink() {
@@ -4034,12 +4090,13 @@ document.addEventListener('visibilitychange', function() { if (document.visibili
 
 // NAV
 function setActivePage(page) {
+  land();
   endBoardSelect();
   document.body.classList.remove('canvas-open');
   [['explore', 'explorePage', 'block'], ['boards', 'boardsPage', 'block'], ['sort', 'sortPage', 'flex'], ['pair', 'pairPage', 'block'], ['deleted', 'deletedPage', 'block']].forEach(function(x) { document.getElementById(x[1]).style.display = x[0] === page ? x[2] : 'none'; });
   document.body.dataset.page = page;
   document.getElementById('tabExplore').classList.toggle('active', page === 'explore'); document.getElementById('tabBoards').classList.toggle('active', page === 'boards');
-  document.getElementById('tabSort').classList.toggle('active', page === 'sort');
+  document.getElementById('tabSort').classList.toggle('active', page === 'sort'); dockThumb(); syncFind();
   if (page === 'explore' || page === 'boards') renderBoardColor();
 }
 function showExplore() { setActivePage('explore'); renderHomeTop(); if (_wallColor !== activeColor + secondColor) { renderLensPills(); renderGrid(); } }
@@ -4048,8 +4105,9 @@ function goHome() {
   var there = document.body.dataset.page === 'explore' && window.scrollY < 60;
   if (currentId) closeLb();
   if (currentBoardId) closeBoard();
+  if (there) { findOpen = false; syncFind(); }
   if (there && (activeSearch || activeColor || activeLike || homeBoard || activeLens !== 'all')) {
-    document.getElementById('searchInput').value = ''; activeSearch = ''; activeLike = null; homeBoard = ''; activeColor = secondColor = ''; activeLens = 'all'; colorsOpen = addingColor = false; renderColorRow(); renderLensPills(); renderGrid();
+    document.getElementById('searchInput').value = ''; activeSearch = ''; activeLike = null; homeBoard = ''; activeColor = secondColor = ''; activeLens = 'all'; colorsOpen = addingColor = false; findOpen = false; renderColorRow(); renderLensPills(); renderGrid();
   }
   showExplore(); window.scrollTo(0, 0);
 }
@@ -4106,8 +4164,8 @@ function renderDeleted() {
     var killBtn = document.createElement('button');
     killBtn.textContent = 'Delete';
     killBtn.style.cssText = 'flex:1;font-size:13px;background:var(--no);border:1px solid var(--no-b);color:var(--ink);padding:6px 0;cursor:pointer;font-family:var(--f);';
-    killBtn.onclick = function() {
-      if (!confirm('Permanently delete this photo now? This cannot be undone.')) return;
+    killBtn.onclick = async function() {
+      if (!await ask({ title: 'Delete this photo for good?', sub: 'This can’t be undone.', ok: 'Delete for good', no: true })) return;
       killBtn.disabled = true;
       deleteForeverFromTrash(t.post.id).then(function(r) {
         if (!r.ok) notSynced(r.reason);
@@ -4304,17 +4362,7 @@ function makeCard(post, onClick) {
     label.appendChild(capSpan);
   }
   card.appendChild(label);
-  // Double tap a cropped photo to see the original in place. Only cropped photos wait for a second tap.
-  if (hasOriginal(post)) {
-    var tap = null, showing = false;
-    card.addEventListener('click', function(e) {
-      if (boardSel) { onClick(e); return; }
-      if (!tap) { tap = setTimeout(function() { tap = null; onClick(e); }, 260); return; }
-      clearTimeout(tap); tap = null; showing = !showing;
-      if (showing) warmPhoto(post.original).then(function(u) { if (showing) img.src = u; }, function() { showing = false; toast('The original could not load. Check your connection.', 5000); });
-      else useThumb(img, post);
-    });
-  } else card.addEventListener('click', onClick);
+  card.addEventListener('click', onClick);
   card._postId = post.id;
   return card;
 }
@@ -4541,7 +4589,7 @@ function openLb(id, passing) {
   if (onBoard) pinBtn.textContent = (ctxBoard.pins || []).indexOf(id) >= 0 ? 'Unpin' : 'Pin to top';
   renderLbPairs(id);
 
-  document.getElementById('lb').classList.add('open');
+  document.getElementById('lb').classList.add('open'); lbRest();
   document.body.style.overflow = 'hidden';
 }
 function makeThumb(src, onClick) {
@@ -4553,13 +4601,13 @@ function makeThumb(src, onClick) {
   return img;
 }
 function closeLb() {
-  closeViewer();
+  closeViewer(); lbRest();
   document.getElementById('lb').classList.remove('open');
   document.body.style.overflow = '';
   currentId = null;
 }
 document.getElementById('lb').addEventListener('click', function(e) { if (e.target.id === 'lb') closeLb(); });
-document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { closeLb(); closeUpload(); boardPickerCancel(); document.getElementById('settingsModal').classList.remove('open'); } });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { if (viewerOpen()) closeViewer(); else closeFrom(); closeUpload(); boardPickerCancel(); document.getElementById('settingsModal').classList.remove('open'); } });
 
 // BOARDS
 // Opens are counted on this device and fade over two weeks. Adding a photo counts too, and is shared between devices.
@@ -4638,27 +4686,12 @@ function renderBoards() {
     var card = document.createElement('div');
     card.className = 'board-card';
     card.dataset.id = board.id; card.tabIndex = 0; card.setAttribute('role', 'button');
-    card.onclick = function() { openBoardFrom(card, board.id, 'boards'); };
+    card.onclick = function() { openPile(card, board.id); };
     card.onkeydown = function(e) { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.onclick(); } };
     var posts = getAllPosts().filter(function(p) { return (board.postIds || []).indexOf(p.id) >= 0; });
     if (activeColor) posts = byColor(posts).map(function(x) { return x.p; });
     else posts.sort(function(a, b) { return board.postIds.indexOf(b.id) - board.postIds.indexOf(a.id); }); // newest on the board first
-    var imgs = posts.slice(0, 3).map(function(p) { return thumbUrl(p); }).filter(Boolean);
-    if (imgs.length) {
-      var cover = document.createElement('div');
-      cover.className = 'board-cover';
-      imgs.forEach(function(src) {
-        var img = document.createElement('img');
-        img.src = src; img.alt = '';
-        cover.appendChild(img);
-      });
-      card.appendChild(cover);
-    } else {
-      var empty = document.createElement('div');
-      empty.className = 'board-cover-empty';
-      empty.textContent = 'empty';
-      card.appendChild(empty);
-    }
+    card.appendChild(heap(posts));
     var info = document.createElement('div');
     info.className = 'board-info';
     info.innerHTML = '<div class="board-name">' + escHtml(board.name) + '</div><div class="board-count">' + posts.length + ' photo' + (posts.length !== 1 ? 's' : '') + '</div>';
@@ -4918,9 +4951,9 @@ function boardPickerCancel() {
   if (ctx && ctx.onCancel) ctx.onCancel();
 }
 
-function createBoardFromPicker() {
-  var name = prompt(pickerCtx && pickerCtx.groupsOf ? 'Group name:' : 'Board name:');
-  if (!name || !name.trim()) return;
+async function createBoardFromPicker() {
+  var ctx = pickerCtx, name = await ask(ctx && ctx.groupsOf ? { title: 'New group', field: 'Name, like Camo', ok: 'Create group' } : { title: 'New board', field: 'Name', ok: 'Create board' });
+  if (!name || !name.trim() || ctx !== pickerCtx) return;
   if (!pickerCtx) return;
   // Held here until Done. Closing the picker, or unticking it, means it is never created.
   var b = { id: (pickerCtx.groupsOf ? 'g' : '') + Date.now().toString(), name: name.trim(), postIds: [] };
@@ -4939,6 +4972,7 @@ function openUpload(boardId) {
   document.getElementById('webUrl').value = '';
   renderUploadPurpose(); document.getElementById('uploadModal').classList.add('open'); }
 function closeUpload() {
+  _sortNext = null;
   document.getElementById('uploadModal').classList.remove('open');
   pendingFiles = []; scrapedData = [];
   if (!(bigSet && bigSet.sending)) { bigSet = null; document.getElementById('bigSet').style.display = 'none'; document.getElementById('saveBtn').textContent = 'Save'; }
@@ -5367,8 +5401,8 @@ function updateCredentialStatus() {
     var clearBtn = document.createElement('span');
     clearBtn.className = 'clear-link';
     clearBtn.textContent = 'Clear';
-    clearBtn.onclick = function() {
-      if (confirm('Remove the saved GitHub token from this device? Uploads, crops, and edits will only save locally until you add it again.')) {
+    clearBtn.onclick = async function() {
+      if (await ask({ title: 'Disconnect Moody on this device?', sub: 'Nothing new will save until you connect again.', ok: 'Disconnect', no: true })) {
         localStorage.removeItem('lb_gh_token');
         forgetDevice();
       }
@@ -5389,8 +5423,8 @@ function updateCredentialStatus() {
     var clearBtnG = document.createElement('span');
     clearBtnG.className = 'clear-link';
     clearBtnG.textContent = 'Clear';
-    clearBtnG.onclick = function() {
-      if (confirm('Remove the saved Gemini key from this device? Auto-tagging will stop working until you add it again.')) {
+    clearBtnG.onclick = async function() {
+      if (await ask({ title: 'Turn off tagging on this device?', sub: 'New photos will have no tags until you turn it on.', ok: 'Turn off', no: true })) {
         localStorage.removeItem('lb_gemini_key');
         updateCredentialStatus();
       }
@@ -5552,13 +5586,20 @@ async function _saveBatch(batch, infos, metas, opt, say) {
   if (newPosts.length) { say('Saving details…'); sync = await syncPostsToGitHub(); }
   return { saved: saved, errors: errors, details: errorDetails, ok: sync.ok, reason: sync.reason };
 }
+var _sortNext = null; // photos just added, waiting to be sorted
+function sortFresh(ids) {
+  closeUpload(); try { localStorage.setItem('m2_sort_filter', 'unsorted'); } catch(e) {}
+  showSort(); var first = sortQueue.slice(sortIndex).filter(function(p) { return ids.indexOf(p.id) >= 0; }); if (!first.length) return;
+  sortQueue = sortQueue.slice(0, sortIndex).concat(first, sortQueue.slice(sortIndex).filter(function(p) { return first.indexOf(p) < 0; })); saveSortState(); showSortCard();
+}
 async function saveUpload() {
+  if (_sortNext) { sortFresh(_sortNext); return; }
   if (bigSet) return sendBigSet();
   var status = document.getElementById('uploadStatus');
   var token = getGhToken();
   if (!pendingFiles.length) return;
   if (!STORE_OK) { status.textContent = (STORE_MSG || 'Still connecting. Try again in a moment.') + ' Nothing was saved.'; return; }
-  if (!token) { status.textContent = 'Add your GitHub token in Settings first. Nothing was saved.'; return; }
+  if (!token) { status.textContent = 'Not saved. Connect Moody in Settings, then try again.'; return; }
   // Work from a copy so closing the window mid-save cannot drop photos.
   var batch = pendingFiles.slice(), infos = scrapedData.slice(), metas = pendingMeta.slice();
   var note = document.getElementById('upNote').value.trim(), chosen = uploadPurpose;
@@ -5571,7 +5612,7 @@ async function saveUpload() {
   getAllPosts().forEach(function(p) { before[p.id] = true; });
   var res = await saveBatch(batch, infos, metas, { user: manualUser, tags: extraTags, purpose: chosen, note: note }, function(t) { status.textContent = t; });
     if (!res.ok) {
-      status.textContent = (batch.length - res.errors) + ' saved, but metadata failed to sync permanently: ' + res.reason;
+      status.textContent = (batch.length - res.errors) + ' saved here. The tags have not synced yet.';
       oops('Saved here. The tags have not synced yet.\n\n' + res.reason);
       setTimeout(closeUpload, 3200);
       pendingFiles = []; scrapedData = [];
@@ -5585,8 +5626,12 @@ async function saveUpload() {
     refreshBoardsView();
     if (!put.ok) notSynced(put.reason);
   }
-  status.textContent = res.errors ? (batch.length - res.errors) + ' saved, ' + res.errors + ' failed: ' + res.details.join('; ')   : batch.length + ' saved and synced!';
+  status.textContent = res.errors ? (batch.length - res.errors) + ' saved, ' + res.errors + ' failed: ' + res.details.join('; ')   : batch.length + (batch.length === 1 ? ' photo saved.' : ' photos saved.');
   pendingFiles = []; scrapedData = [];
+  if (!res.errors && !target && document.getElementById('uploadModal').classList.contains('open')) {
+    var fresh = getAllPosts().filter(function(p) { return !before[p.id] && mine.indexOf(p.fingerprint) >= 0; }).map(function(p) { return p.id; }), go = document.getElementById('saveBtn');
+    if (fresh.length) { _sortNext = fresh; go.textContent = 'Sort ' + (fresh.length === 1 ? 'the new photo' : fresh.length + ' new photos'); go.disabled = false; document.getElementById('scrapedResults').style.display = 'none'; document.getElementById('dropPreviews').innerHTML = ''; return; }
+  }
   if (!res.errors) setTimeout(closeUpload, 1200);
 }
 
@@ -5696,7 +5741,7 @@ function handleFiles(files) {
   if (bigSet && bigSet.sending) { document.getElementById('uploadStatus').textContent = 'Still sending the last set. Add more when it finishes.'; return; }
   var all = Array.from(files).filter(function(f) { return f.type.indexOf('image/') === 0 || isZip(f) || isPhoto(f.name || ''); });
   if (all.length > BIG || all.some(isZip)) { offerBigSet(all); return; }
-  bigSet = null; document.getElementById('bigSet').style.display = 'none'; document.getElementById('saveBtn').textContent = 'Save';
+  bigSet = null; document.getElementById('bigSet').style.display = 'none'; _sortNext = null; document.getElementById('saveBtn').textContent = 'Save';
   var raw = all;
   if (!raw.length) { if (files.length) document.getElementById('uploadStatus').textContent = 'Moody can add photos and zips of photos.'; return; }
   scrapedData = [];
@@ -5790,14 +5835,14 @@ function handleFiles(files) {
       }
       return scrapeNext().then(function() {
         if (scrapeErrors) {
-          document.getElementById('scrapeStatus').textContent = scrapeErrors + ' of ' + pendingFiles.length + ' failed to auto-tag: ' + (lastGeminiError || 'unknown error') + '. You can still fill in the fields below.';
+          document.getElementById('scrapeStatus').textContent = scrapeErrors + ' of ' + pendingFiles.length + ' photos have no tags yet' + (lastGeminiError ? ' (' + lastGeminiError + ')' : '') + '. You can add them below, or save now.';
         }
         return scrapedData.slice(0, pendingFiles.length);
       });
     }).then(function(infos) {
       if (!infos) return;
       document.getElementById('saveBtn').disabled = !pendingFiles.length;
-      if (!document.getElementById('scrapeStatus').textContent.includes('failed')) {
+      if (!document.getElementById('scrapeStatus').textContent.includes('have no tags yet')) {
         document.getElementById('scrapeStatus').textContent = pendingFiles.length + ' photo' + (pendingFiles.length > 1 ? 's' : '') + ' ready';
       }
       var cards = document.getElementById('scrapedCards');
@@ -6164,14 +6209,14 @@ function saveRetag() {
 }
 
 // ── BULK RETAG: find all unknown/untagged posts and retag them ──
-function bulkRetag() {
+async function bulkRetag() {
   var geminiKey = getGeminiKey();
   if (!geminiKey) { oops('Add a tagging key in Settings first.'); return; }
   var posts = getAllPosts().filter(function(p) {
     return (p.visual_tags || []).length === 0;
   });
   if (!posts.length) { oops('Every photo has tags.'); return; }
-  if (!confirm('Write tags for ' + posts.length + ' photos? Keep this page open until it is done.')) return;
+  if (!await ask({ title: 'Write tags for ' + posts.length + (posts.length === 1 ? ' photo?' : ' photos?'), sub: 'Keep Moody open until it is done.', ok: 'Write tags' })) return;
 
   var i = 0;
   var done = 0, failed = 0;
@@ -6386,9 +6431,7 @@ function showSortCard() {
   }
   done.style.display = 'none';
   card.style.display = '';
-  card.style.transition = 'none';
-  card.style.transform = 'none';
-  card.style.opacity = '1';
+  sortArrive();
   var post = sortQueue[sortIndex];
   if (oldMode) { showOldCard(post); return; }
   showSortImage(post);
@@ -6402,17 +6445,14 @@ function showSortCard() {
 var _sortMoving = false; // a double tap must not act on the next photo unseen
 function sortAnimateAndAdvance(dir, cb, down) {
   _sortMoving = true;
-  var card = document.getElementById('sortCard');
-  card.style.transition = 'transform 0.15s ease-out, opacity 0.15s ease-out';
-  card.style.transform = dir ? 'translateX(' + (dir * 140) + 'px) rotate(' + (dir * 8) + 'deg)' : 'translateY(' + (down ? 180 : -220) + 'px) scale(0.8)';
-  card.style.opacity = '0';
+  sortLeave(dir, down);
   setTimeout(function() {
     _sortMoving = false;
     sortIndex++;
     saveSortState();
     if (cb) cb();
     showSortCard();
-  }, 150);
+  }, STILL.matches ? 0 : 200);
 }
 
 function sortSkip() {
@@ -6481,15 +6521,10 @@ function sortSave() {
   if (oldMode) return oldDecide(true);
   var post = sortQueue[sortIndex];
   if (!post || _sortMoving) return;
-  if (sortScope) { var cd = document.getElementById('sortCard'); cd.style.transition = 'transform 0.2s, opacity 0.2s'; cd.style.transform = 'none'; cd.style.opacity = '1'; openGroupPicker(post); return; }
+  sortBack();
+  if (sortScope) { openGroupPicker(post); return; }
   var undo = sortSnapshot(post, 'board');
-  // Snap the card back to neutral while the picker is open (a swipe may have
-  // left it half-dragged). It only animates away after Done — closing the
-  // picker without Done leaves the photo exactly where it was.
-  var card = document.getElementById('sortCard');
-  card.style.transition = 'transform 0.2s, opacity 0.2s';
-  card.style.transform = 'none';
-  card.style.opacity = '1';
+  // The card goes back while the picker is open. It only leaves after Done.
   openBoardPicker({
     postId: post.id,
     onDone: function(added, removed, how) {
@@ -6510,12 +6545,15 @@ function sortDelete() {
   _sortUndo.push(sortSnapshot(post, 'delete'));
   // No confirmation — deletes go to Recently Deleted and are restorable for
   // 7 days from the Deleted tab, so an instant delete is now safe.
-  sortQueue.splice(sortIndex, 1);
-  saveSortState();
-  showSortCard();
   trashPost(postId).then(function(r) {
     if (!r.ok) notSynced(r.reason);
   });
+  _sortMoving = true; sortLeave(0, 1);
+  setTimeout(function() {
+    _sortMoving = false; var at = sortQueue.findIndex(function(p) { return p.id === postId; });
+    if (at >= 0) sortQueue.splice(at, 1);
+    saveSortState(); showSortCard();
+  }, STILL.matches ? 0 : 200);
 }
 
 // ── OLD PHOTOS (2026-12-17): swipe the collection archived on 2026-12-16 ─────
@@ -6695,72 +6733,39 @@ function oldUndo() {
 // out of the transform string on release, which was both fragile and the cause
 // of janky end-of-swipe behaviour).
 var _sortSwipeBound = false;
+// The card follows the finger. A flick counts for where it was heading, not only for how far it went.
+var _sc = { x: 0, y: 0, k: 1 }, _scRuns = [], _scV = [0, 0];
+function scStop() { _scRuns.forEach(function(r) { r.stop(); }); _scRuns = []; }
+function scDraw() {
+  var up = upTarget && -_sc.y > Math.abs(_sc.x) ? Math.max(0, Math.min(1, -_sc.y / 110)) : 0, bar = document.getElementById('sortUps');
+  document.getElementById('sortCard').style.transform = _sc.x || _sc.y || _sc.k !== 1 ? 'translate(' + _sc.x + 'px,' + _sc.y + 'px) rotate(' + _sc.x / 34 + 'deg) scale(' + _sc.k + ')' : '';
+  bar.style.setProperty('--pull', up); bar.classList.toggle('ready', up > 0.55);
+}
+function scGo(x, y, o) { scStop(); _scRuns = [spring(_sc.x, x, _scV[0], o, function(v) { _sc.x = v; scDraw(); }), spring(_sc.y, y, _scV[1], o, function(v) { _sc.y = v; scDraw(); })]; _scV = [0, 0]; }
+function sortBack() { scGo(0, 0, { damp: 0.8, resp: 0.36 }); }
+function sortLeave(dir, down) { _sc.k = 1; scGo(dir ? dir * window.innerWidth * 1.2 : _sc.x * 1.4, dir ? _sc.y * 1.4 : (down ? 1 : -1) * window.innerHeight, { resp: 0.36 }); }
+function sortArrive() { scStop(); _scV = [0, 0]; _sc = { x: 0, y: 0, k: 0.94 }; scDraw(); _scRuns = [spring(0.94, 1, 0, { resp: 0.3 }, function(v) { _sc.k = v; scDraw(); })]; }
 function initSortSwipe() {
-  if (_sortSwipeBound) return; // bind once — initSort runs on every tab visit
+  if (_sortSwipeBound) return; // bind once, initSort runs on every visit
   _sortSwipeBound = true;
-  var card = document.getElementById('sortCard');
-  var startX = 0, startY = 0, dx = 0, dy = 0;
-  var dragging = false, vertical = false, up = false, raf = 0, lift = document.getElementById('sortUps');
-  function applyDrag() {
-    raf = 0;
-    if (!dragging) return;
-    lift.classList.toggle('ready', up && dy < -80);
-    if (up) { card.style.transform = 'translate(' + dx * 0.6 + 'px,' + dy * 0.6 + 'px) rotate(' + Math.max(-4, Math.min(4, dx * 0.05)) + 'deg)'; card.style.opacity = '1'; }
-    else if (vertical) {
-      card.style.transform = 'translateY(' + dy + 'px) scale(' + Math.max(0.92, 1 - dy / 600) + ')';
-      card.style.opacity = String(Math.max(0.4, 1 - dy / 220));
-    } else {
-      card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx * 0.06) + 'deg)';
-      card.style.opacity = String(Math.max(0.4, 1 - Math.abs(dx) / 320));
+  var card = document.getElementById('sortCard'), was = null;
+  pan(card, {
+    grab: true,
+    from: function(e) { return !_sortMoving && !e.target.closest('button'); },
+    start: function() { scStop(); _sc.k = 1; was = { x: _sc.x, y: _sc.y }; card.classList.add('dragging'); },
+    move: function(dx, dy) { _sc.x = was.x + dx; _sc.y = was.y + dy; scDraw(); },
+    end: function(dx, dy, vx, vy) {
+      card.classList.remove('dragging'); _scV = [vx, vy];
+      function far(p, v) { return p + heading(v) > 110 || (p > 80 && v > -100); }
+      var X = _sc.x + heading(vx), Y = _sc.y + heading(vy), tall = Math.abs(Y) > Math.abs(X) * 1.1;
+      if (tall && Y < 0 && upTarget && far(-_sc.y, -vy)) sortQuick();
+      else if (tall && Y > 0 && far(_sc.y, vy)) sortDelete();
+      else if (!tall && X > 0 && far(_sc.x, vx)) sortSave();
+      else if (!tall && X < 0 && far(-_sc.x, -vx)) sortSkip();
+      else sortBack();
     }
-  }
-  function onStart(e) {
-    if (document.getElementById('sortPage').style.display === 'none' || _sortMoving) return;
-    if (!e.touches) {
-      if (e.button || e.target.closest('button')) return;
-      e.preventDefault(); // otherwise the browser picks the picture up itself and the swipe never ends
-    }
-    var t = e.touches ? e.touches[0] : e;
-    startX = t.clientX; startY = t.clientY; dx = 0; dy = 0;
-    dragging = true; vertical = up = false;
-    card.classList.add('dragging');
-  }
-  function onMove(e) {
-    if (!dragging) return;
-    var t = e.touches ? e.touches[0] : e;
-    dx = t.clientX - startX;
-    dy = t.clientY - startY;
-    if (!vertical && dy > 20 && dy > Math.abs(dx)) vertical = true;
-    // Up or sideways is settled early and then kept, so the two are never confused.
-    if (!vertical && !up && upTarget && dy < -20 && -dy > Math.abs(dx) * 1.3) up = true;
-    if (up && dy > -8) up = false;
-    e.preventDefault();
-    if (!raf) raf = requestAnimationFrame(applyDrag);
-  }
-  function onEnd() {
-    if (!dragging) return;
-    dragging = false;
-    card.classList.remove('dragging');
-    lift.classList.remove('ready');
-    if (up && dy < -80) { sortQuick(); }
-    else if (!up && vertical && dy > 80) {
-      card.style.transition = 'transform 0.15s ease-out, opacity 0.15s ease-out';
-      card.style.transform = 'translateY(180px)';
-      card.style.opacity = '0';
-      setTimeout(function() { sortDelete(); }, 130);
-    }
-    else if (!up && !vertical && dx > 80) { sortSave(); }
-    else if (!up && !vertical && dx < -80) { sortSkip(); }
-    else { card.style.transition = 'transform 0.18s, opacity 0.18s'; card.style.transform = 'none'; card.style.opacity = '1'; }
-  }
-  card.addEventListener('touchstart', onStart, { passive: true });
-  card.addEventListener('touchmove', onMove, { passive: false });
-  card.addEventListener('touchend', onEnd);
-  card.addEventListener('touchcancel', function() { dx = dy = 0; onEnd(); });
+  });
   card.addEventListener('dragstart', function(e) { e.preventDefault(); });
-  card.addEventListener('mousedown', onStart);
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onEnd);
 }
 
 // ── AUTO-CENSOR ──────────────────────────────────────────────────────────────
@@ -6813,10 +6818,10 @@ Be conservative — only flag genuinely explicit content, not suggestive or arti
 async function autoCensorFromLb() {
   if (!currentId) return;
   var btn = document.getElementById('lbCensorBtn');
-  btn.textContent = 'Analysing…';
+  btn.textContent = 'Looking…';
   btn.disabled = true;
   var result = await detectSensitiveAreas(currentId);
-  btn.textContent = 'Auto-censor';
+  btn.textContent = 'Cover part of it';
   btn.disabled = false;
   if (!result) return;
   if (!result.is_sensitive || !result.boxes || !result.boxes.length) {
@@ -6824,7 +6829,7 @@ async function autoCensorFromLb() {
     return;
   }
   // Preview boxes on the lightbox image
-  var wrap = document.getElementById('lbImgWrap');
+  var wrap = document.getElementById('lbPic');
   var previews = [];
   result.boxes.forEach(function(box) {
     var el = document.createElement('div');
@@ -6833,10 +6838,10 @@ async function autoCensorFromLb() {
     wrap.appendChild(el);
     previews.push(el);
   });
-  if (!confirm('The red outlines show what would be covered. Save them?')) {
+  var id = currentId;
+  if (!await ask({ title: 'Cover these parts?', sub: 'The red outlines show what would be covered.', ok: 'Cover them' }) || currentId !== id) {
     previews.forEach(function(el) { el.remove(); });
-    // Restore normal censor display
-    openLb(currentId);
+    if (currentId === id) openLb(id);
     return;
   }
   previews.forEach(function(el) { el.style.border = 'none'; });
@@ -6860,7 +6865,7 @@ async function startCensorAudit() {
   if (!toAudit.length) { statusEl.textContent = 'Every photo has been checked.'; return; }
   btn.disabled = true;
   var flagged = 0, done = 0, total = toAudit.length;
-  statusEl.textContent = 'Starting audit of ' + total + ' posts…';
+  statusEl.textContent = 'Checking ' + total + ' photos';
   // Process in batches of 3 to avoid rate limits
   for (var i = 0; i < toAudit.length; i += 3) {
     var batch = toAudit.slice(i, i + 3);
@@ -6871,7 +6876,7 @@ async function startCensorAudit() {
         post.censor_boxes = result.boxes;
         flagged++;
       }
-      statusEl.textContent = 'Auditing… ' + done + ' / ' + total + ' (' + flagged + ' flagged)';
+      statusEl.textContent = 'Checked ' + done + ' of ' + total + '.' + (flagged ? ' ' + flagged + (flagged === 1 ? ' needs a look.' : ' need a look.') : '');
     }));
     // Save incrementally every batch
     if (flagged > 0) {
@@ -6881,23 +6886,25 @@ async function startCensorAudit() {
     await new Promise(function(r) { setTimeout(r, 800); });
   }
   btn.disabled = false;
-  statusEl.textContent = 'Audit complete. ' + flagged + ' post(s) flagged and saved.';
+  statusEl.textContent = 'Done. ' + (flagged === 1 ? '1 photo has something covered.' : flagged ? flagged + ' photos have something covered.' : 'Nothing to cover.');
   renderGrid();
 }
 
 // ═══ MOODY 2.1: HOME, DRIFT, THEME ═══
 var STILL = window.matchMedia('(prefers-reduced-motion: reduce)');
-var MARK = ['M10 105 Q20 60 27 12 Q35 48 47 72 Q62 42 86 12 Q80 58 78 105', 'M140 15 Q110 30 110 64 Q113 104 136 101 Q164 90 164 50 Q161 14 135 16', 'M216 15 Q186 30 186 64 Q189 104 212 101 Q240 90 240 50 Q237 14 211 16', 'M279 14 Q272 60 264 104', 'M262 16 Q318 12 319 52 Q312 92 254 100', 'M340 12 Q346 42 364 58', 'M406 12 Q376 42 362 60 Q354 82 351 105'];
 function pageOpen(id) { return document.getElementById(id).style.display !== 'none'; }
-// Theme: light until he picks dark. Kept on this device.
-function setTheme(t) {
+// Theme: the same as the device, unless he picks one in Settings. Kept on this device.
+var _device = window.matchMedia('(prefers-color-scheme: dark)');
+function look() { try { return localStorage.getItem('m2_look') || (localStorage.getItem('m2_theme') === 'dark' ? 'dark' : 'auto'); } catch(e) { return 'auto'; } }
+function drawTheme() {
+  var l = look(), t = l === 'auto' ? (_device.matches ? 'dark' : 'light') : l;
   document.documentElement.dataset.theme = t;
-  try { localStorage.setItem('m2_theme', t); } catch(e) {}
-  document.getElementById('themeBtn').setAttribute('aria-label', t === 'dark' ? 'Use light mode' : 'Use dark mode');
+  document.querySelectorAll('#lookRow button').forEach(function(b) { b.setAttribute('aria-pressed', b.dataset.look === l); });
   document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#1C1B1E' : '#F0EEE9';
   paintLogo();
 }
-function toggleTheme() { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); }
+function setTheme(l) { try { localStorage.setItem('m2_look', l); } catch(e) {} drawTheme(); }
+_device.addEventListener('change', drawTheme);
 // The logo takes the color being searched, kept far enough from the background to read.
 function paintLogo() {
   var c = '', dark = document.documentElement.dataset.theme === 'dark';
@@ -6961,23 +6968,216 @@ function glide(from, change, to) {
   function done() { from.style.viewTransitionName = ''; if (end) end.style.viewTransitionName = ''; }
   t.finished.then(done, done);
 }
+// ═══ MOODY 2.5: MOTION ═══ A spring starts from where the thing is, at the speed it is moving, and can be caught at any time.
+function spring(v, to, vel, o, on, done) {
+  o = o || {};
+  if (STILL.matches || document.visibilityState !== 'visible') { on(to); if (done) done(); return { stop: function() { return [to, 0]; } }; }
+  var x = v, u = vel || 0, t0 = performance.now(), raf, w = 2 * Math.PI / (o.resp || 0.38), damp = o.damp || 1, big = Math.abs(to - v) > 9 || Math.abs(u) > 9;
+  function tick(t) {
+    var dt = Math.min(0.05, Math.max(0, (t - t0) / 1000)); t0 = t;
+    for (; dt > 0; dt -= 1 / 480) { var h = Math.min(dt, 1 / 480); u += (-w * w * (x - to) - 2 * damp * w * u) * h; x += u * h; }
+    if (Math.abs(x - to) < (big ? 0.4 : 0.001) && Math.abs(u) < (big ? 8 : 0.02)) { on(to); if (done) done(); return; }
+    on(x); raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+  return { stop: function() { cancelAnimationFrame(raf); return [x, u]; } };
+}
+function heading(v) { return v / 1000 * 0.994 / 0.006; } // how much further a flick would carry
+function stretch(over, size) { return over * size * 0.55 / (size + 0.55 * Math.abs(over)); } // past an edge it gives less and less
+// Follows a finger or the mouse and keeps the last moves, for speed. ok() says whether this drag is wanted.
+function pan(node, o) {
+  var s = null, on = false, H = [];
+  function at(e) { return e.touches ? e.touches[0] || e.changedTouches[0] : e; }
+  function down(e) { if (e.button || (e.touches && e.touches.length > 1)) { s = null; return; } if (o.from && !o.from(e)) return; var p = at(e); s = [p.clientX, p.clientY]; on = false; H = [[performance.now(), s[0], s[1]]]; }
+  function move(e) {
+    if (!s) return;
+    if (e.touches && e.touches.length > 1) { if (!on) s = null; return; }
+    var p = at(e), dx = p.clientX - s[0], dy = p.clientY - s[1];
+    if (!on) {
+      if (!o.ok || o.ok(dx, dy, e)) { if (e.cancelable && (dx || dy)) e.preventDefault(); } else if (Math.hypot(dx, dy) >= 8) { s = null; return; }
+      if (Math.hypot(dx, dy) < 8) return;
+      if (o.ok && !o.ok(dx, dy, e)) { s = null; return; }
+      on = true; s = [p.clientX, p.clientY]; if (o.start) o.start(); dx = dy = 0;
+    } else if (e.cancelable) e.preventDefault();
+    H.push([performance.now(), p.clientX, p.clientY]); if (H.length > 6) H.shift();
+    o.move(dx, dy);
+  }
+  function up(e) {
+    if (!s) return;
+    var p = at(e), was = on, dx = p.clientX - s[0], dy = p.clientY - s[1], a = H[0], b = H[H.length - 1], dt = Math.max(16, b[0] - a[0]), still = performance.now() - b[0] > 90 || e.type === 'touchcancel';
+    s = null; on = false;
+    if (!was) return;
+    var eat = function(x) { x.stopPropagation(); x.preventDefault(); };
+    node.addEventListener('click', eat, true); setTimeout(function() { node.removeEventListener('click', eat, true); }, 60);
+    o.end(dx, dy, still ? 0 : (b[1] - a[1]) / dt * 1000, still ? 0 : (b[2] - a[2]) / dt * 1000);
+  }
+  node.addEventListener('touchstart', down, { passive: true }); node.addEventListener('touchmove', move, { passive: false }); node.addEventListener('touchend', up); node.addEventListener('touchcancel', up);
+  node.addEventListener('mousedown', function(e) {
+    down(e); if (!s) return; if (o.grab) e.preventDefault();
+    function m(x) { move(x); } function u(x) { document.removeEventListener('mousemove', m); document.removeEventListener('mouseup', u); up(x); }
+    document.addEventListener('mousemove', m); document.addEventListener('mouseup', u);
+  });
+}
+// ---- the bottom bar: the mark slides to where he is
+var _thumb = null, _thumbRun = [];
+function dockThumb(now) {
+  var b = document.querySelector('.dock-bar .active'), el = document.getElementById('dockThumb');
+  if (!b || !b.offsetWidth) { el.style.opacity = b ? '' : '0'; return; }
+  el.style.opacity = '';
+  var g = [b.offsetLeft, b.offsetWidth]; function put() { el.style.transform = 'translateX(' + _thumb[0] + 'px)'; el.style.width = _thumb[1] + 'px'; }
+  _thumbRun.forEach(function(r) { r.stop(); }); _thumbRun = [];
+  if (!_thumb || now) { _thumb = g; put(); return; }
+  _thumbRun = [0, 1].map(function(k) { return spring(_thumb[k], g[k], 0, { resp: 0.32 }, function(v) { _thumb[k] = v; put(); }); });
+}
+window.addEventListener('resize', function() { dockThumb(true); });
+window.addEventListener('scroll', function() { document.documentElement.style.setProperty('--under', Math.min(1, Math.max(0, window.scrollY / 30))); }, { passive: true });
+document.addEventListener('touchstart', function() {}, { passive: true }); // lets iPhones show a press
+// ---- search opens from its button
+var findOpen = false;
+function syncFind() { document.body.classList.toggle('finding', pageOpen('explorePage') && (findOpen || !!document.getElementById('searchInput').value)); }
+function openFind() {
+  if (!pageOpen('explorePage')) { if (currentBoardId) closeBoard(); showExplore(); }
+  findOpen = true; syncFind(); document.getElementById('searchInput').focus();
+}
+function closeFind() {
+  var i = document.getElementById('searchInput'), had = i.value; findOpen = false; i.value = ''; i.blur();
+  if (had) i.dispatchEvent(new Event('input', { bubbles: true })); syncFind();
+}
+// ---- one photo: it grows out of its card and goes back into it. Pulling it down closes it.
+var _lb = { x: 0, y: 0, s: 1 }, _lbRuns = [], _lbMode = '', _lbFrom = 1, _lbHid = null, _lbOpenedAt = 0;
+function lbWrap() { return document.getElementById('lbImgWrap'); }
+function lbPlace() {
+  var far = Math.max(0, 1 - Math.abs(_lb.y) / 520), k = Math.max(0, Math.min(1, (_lb.s - _lbFrom) / (1 - _lbFrom || 1)));
+  var veil = _lbMode ? k : far, rest = _lbMode === 'in' ? Math.max(0, k * 4 - 3) : _lbMode === 'out' ? 0 : Math.max(0, far * 4 - 3);
+  lbWrap().style.transform = 'translate(' + _lb.x + 'px,' + _lb.y + 'px) scale(' + _lb.s + ')'; document.getElementById('lbVeil').style.opacity = veil;
+  document.querySelectorAll('#lb .lb-label, #lb .lb-section, #lb .lb-close').forEach(function(e) { e.style.opacity = rest; });
+}
+function lbHide(card) { if (_lbHid) _lbHid.style.visibility = ''; _lbHid = card || null; if (card) card.style.visibility = 'hidden'; }
+function lbRest() { // still, whole and open
+  _lbRuns.forEach(function(r) { r.stop(); }); _lbRuns = []; _lbMode = ''; _lb = { x: 0, y: 0, s: 1 }; lbHide(null);
+  lbWrap().style.transform = ''; document.getElementById('lbVeil').style.opacity = ''; document.getElementById('lb').classList.remove('leaving');
+  document.querySelectorAll('#lb .lb-label, #lb .lb-section, #lb .lb-close').forEach(function(e) { e.style.opacity = ''; });
+}
+function lbHalt() { var v = _lbRuns.map(function(r) { return r.stop()[1]; }); _lbRuns = []; return v.length ? v : [0, 0, 0]; }
+function lbGo(to, v, o, done) {
+  var n = 3; function one() { if (!--n) done(); } lbHalt();
+  _lbRuns = ['x', 'y', 's'].map(function(k, i) { return spring(_lb[k], to[k], v[i], o, function(x) { _lb[k] = x; lbPlace(); }, one); });
+}
+function lbCard() { // the card this photo belongs to, wherever it is now
+  if (_cameFrom && _cameFrom.isConnected && _cameFrom._postId === currentId) return _cameFrom;
+  return Array.from(document.querySelectorAll(pageOpen('boardsPage') ? '#boardGrid .card' : '.wall .card')).find(function(c) { return c._postId === currentId; }) || null;
+}
+function lbHome(card) { // where the photo would sit on top of its card
+  var w = lbWrap(), t = w.style.transform; w.style.transform = 'none'; var b = w.getBoundingClientRect(), r = card && card.getBoundingClientRect(); w.style.transform = t;
+  return r && r.width && r.bottom > 0 && r.top < window.innerHeight ? { x: r.left - b.left, y: r.top - b.top, s: r.width / b.width, card: card } : { x: b.width * 0.3, y: window.innerHeight - b.top, s: 0.4 };
+}
 var _cameFrom = null;
 function openFrom(card, id) {
-  var img = card && card.querySelector('img'), lb = document.getElementById('lbImg');
-  if (LOOSE.posts[id]) { delete LOOSE.posts[id]; card.style.transform = ''; } // straightens as it opens
-  _cameFrom = card;
-  glide(img, function() {
-    openLb(id);
-    var full = lb.src, small = img && (img.currentSrc || img.src);
-    if (small && small !== full) { lb.src = small; warmPhoto(full).then(function(u) { if (currentId === id && !lbShowsOriginal) lb.src = u; }, function() { if (currentId === id) lb.src = full; }); }
-  }, function() { return lb; });
+  if (currentId) closeLb();
+  var img = card && card.querySelector('img'), lb = document.getElementById('lbImg'), small = img && (img.currentSrc || img.src);
+  if (LOOSE.posts[id]) { delete LOOSE.posts[id]; card.style.transform = ''; }
+  _cameFrom = card; openLb(id); _lbOpenedAt = Date.now(); document.getElementById('lb').scrollTop = 0;
+  var full = lb.src;
+  if (small && small !== full) { lb.src = small; warmPhoto(full).then(function(u) { if (currentId === id && !lbShowsOriginal) lb.src = u; }, function() { if (currentId === id) lb.src = full; }); }
+  if (!card || STILL.matches || document.visibilityState !== 'visible') return;
+  var h = lbHome(card); _lb = { x: h.x, y: h.y, s: h.s }; _lbFrom = h.s; _lbMode = 'in'; if (h.card) lbHide(card); lbPlace();
+  lbGo({ x: 0, y: 0, s: 1 }, [0, 0, 0], { resp: 0.42 }, lbRest);
 }
-function closeFrom() {
-  var c = _cameFrom, img = c && c.isConnected && c._postId === currentId && c.querySelector('img'), r = img && img.getBoundingClientRect();
-  _cameFrom = null;
-  if (!img || r.bottom < 0 || r.top > window.innerHeight) { closeLb(); return; }
-  glide(document.getElementById('lbImg'), closeLb, function() { return img; });
+function closeFrom(v) {
+  if (!currentId || _lbMode === 'out') return;
+  if (STILL.matches || document.visibilityState !== 'visible') { closeLb(); return; }
+  var had = lbHalt(), c = lbCard(), h = lbHome(c);
+  closeViewer(); _lbMode = 'out'; _lbFrom = Math.min(h.s, 0.95); lbHide(h.card || null); document.getElementById('lb').classList.add('leaving'); lbPlace();
+  lbGo({ x: h.x, y: h.y, s: h.s }, v || had, { resp: 0.36 }, closeLb);
 }
+(function() {
+  var lb = document.getElementById('lb'), was = null, page = false;
+  pan(lb, {
+    from: function(e) { return currentId && !viewerOpen() && _lbMode !== 'out' && !e.target.closest('input, textarea, .thumb-row, .lb-close, .lb-step') && (e.touches || e.target.closest('#lbImgWrap')); },
+    ok: function(dx, dy) { return lb.scrollTop <= 0 && dy > 0 && dy > Math.abs(dx); },
+    start: function() { lbHalt(); if (_lbMode) { _lbMode = ''; } was = { x: _lb.x, y: _lb.y }; lbHide(lbCard()); },
+    move: function(dx, dy) { var y = was.y + dy, w = lbWrap().offsetWidth; if (y < 0) y = stretch(y, 300); _lb.s = Math.max(0.6, 1 - Math.max(0, y) / 1400); _lb.x = was.x + dx + w * (1 - _lb.s) / 2; _lb.y = y; lbPlace(); },
+    end: function(dx, dy, vx, vy) { if (_lb.y + heading(vy) > 170 && vy > -200) closeFrom([vx, vy, 0]); else lbGo({ x: 0, y: 0, s: 1 }, [vx, vy, 0], { damp: 0.86, resp: 0.36 }, lbRest); }
+  });
+  // A photo opens at the first tap. A quick second tap shows the original of a cropped one.
+  lb.addEventListener('click', function(e) { if (Date.now() - _lbOpenedAt < 360 && !lbShowsOriginal && hasOriginal(postById(currentId))) { e.stopPropagation(); e.preventDefault(); _lbOpenedAt = 0; toggleLbOriginal(); } }, true);
+})();
+// ---- boards: a pile spreads out into the board and gathers up again
+var HEAP = [0, -6, 7], _flights = [], _pile = null, _listY = 0;
+function land() { _flights.forEach(function(f) { f.run.stop(); f.end(); }); _flights = []; document.getElementById('fly').innerHTML = ''; }
+function spot(card, k) { // the size and place of a card, before its tilt
+  var r = card.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight; return { x: r.left + (r.width - w) / 2, y: r.top + (r.height - h) / 2, w: w, h: h, r: k == null ? 0 : HEAP[k] };
+}
+function fly(copy, a, b, to, same, k, out) {
+  var n = copy.cloneNode(true); n.style.cssText = 'left:0;top:0;transform-origin:50% 50%;z-index:' + (5 - k); n.querySelectorAll('img').forEach(function(i) { i.classList.add('ld'); }); document.getElementById('fly').appendChild(n);
+  if (same) to.style.visibility = 'hidden';
+  function put(p) {
+    function m(q) { return a[q] + (b[q] - a[q]) * p; } n.style.width = m('w') + 'px'; n.style.height = m('h') + 'px'; n.style.transform = 'translate(' + m('x') + 'px,' + m('y') + 'px) rotate(' + m('r') + 'deg)';
+    if (!same) n.style.opacity = out ? Math.min(1, Math.max(0, p * 2)) : Math.min(1, Math.max(0, 2 - p * 2));
+  }
+  var f = { end: function() { to.style.visibility = ''; n.remove(); } }; put(0);
+  f.run = spring(0, 1, 0, { damp: 0.92, resp: 0.44 + k * 0.05 }, put, function() { f.end(); _flights.splice(_flights.indexOf(f), 1); }); _flights.push(f);
+}
+function cardsInView(host) { return Array.from(document.querySelectorAll(host + ' .card')).filter(function(c) { var r = c.getBoundingClientRect(); return r.width && r.bottom > 60 && r.top < window.innerHeight - 40; }); }
+function openPile(el, id) {
+  land(); _boardFrom = 'boards'; _listY = window.scrollY;
+  var pile = Array.from(el.querySelectorAll('.board-heap .card')).sort(function(a, b) { return a.dataset.k - b.dataset.k; }), at = pile.map(function(c, k) { return spot(c, k); });
+  _pile = pile.map(function(c) { return c._postId; }); showBoards(); openBoard(id); window.scrollTo(0, 0);
+  if (STILL.matches || document.visibilityState !== 'visible') return;
+  var l = cardsInView('#boardGrid'), used = [];
+  var to = pile.map(function(c) { var x = l.find(function(y) { return y._postId === c._postId; }); if (x) used.push(x); return x; });
+  l.forEach(function(c) { if (used.indexOf(c) < 0) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 90, fill: 'backwards' }); });
+  pile.forEach(function(c, k) { var same = !!to[k], t = to[k] || l.find(function(x) { return used.indexOf(x) < 0; }); if (!t) return; used.push(t); fly(c, at[k], spot(t), t, same, k, false); });
+}
+function closePile() {
+  land(); var id = currentBoardId, l = cardsInView('#boardGrid'), want = _pile || [], used = [];
+  var from = want.map(function(pid) { var c = l.find(function(x) { return x._postId === pid; }); if (c) used.push(c); return c; }).map(function(c) { return c && spot(c); });
+  var spare = l.filter(function(c) { return used.indexOf(c) < 0; }).map(function(c) { return spot(c); });
+  closeBoard(); window.scrollTo(0, _listY);
+  var el = document.querySelector('.board-card[data-id="' + id + '"]'); if (!el) return;
+  var r = el.getBoundingClientRect(); if (r.top < 60 || r.bottom > window.innerHeight - 80) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  if (STILL.matches || document.visibilityState !== 'visible') return;
+  el.querySelectorAll('.board-heap .card').forEach(function(c) { var k = +c.dataset.k, i = want.indexOf(c._postId), a = i >= 0 && from[i], b = spot(c, k); if (!a && !(a = spare.shift())) return; fly(c, a, b, c, true, k, false); });
+}
+function heap(posts) {
+  var h = mk('div', 'board-heap');
+  if (!posts.length) h.appendChild(mk('span', 'none', 'No photos yet'));
+  posts.slice(0, 3).map(function(p, k) { // the newest on top
+    var c = mk('div', 'card' + (isSwatch(p) ? ' fabric' : '')), q = mk('div', 'pic'), i = mk('img', 'ld'); i.alt = ''; i.draggable = false; useThumb(i, p); q.appendChild(i); c.appendChild(q); c.dataset.k = k; c._postId = p.id; return c;
+  }).reverse().forEach(function(c) { h.appendChild(c); });
+  return h;
+}
+// ---- sheets: on a phone they come from the bottom, and pulling one down closes it
+document.querySelectorAll('.modal-bg > .modal').forEach(function(m) {
+  var bg = m.parentNode, y = 0, was = 0, run = null;
+  function put(v) { y = v; m.style.transition = 'none'; m.style.transform = 'translateY(' + v + 'px)'; bg.style.setProperty('--dimmed', Math.max(0, 1 - Math.max(0, v) / (m.offsetHeight || 1))); }
+  function clean() { m.style.transition = m.style.transform = ''; bg.style.removeProperty('--dimmed'); y = 0; run = null; }
+  function atTop(e) { for (var n = e.target; n && n !== bg; n = n.parentNode) if (n.scrollTop > 0) return false; return true; }
+  pan(m, {
+    from: function(e) { return !!e.touches && window.innerWidth <= 640 && !e.target.closest('input[type="range"], textarea, select, .wheel'); },
+    ok: function(dx, dy, e) { return dy > 0 && dy > Math.abs(dx) && atTop(e); },
+    start: function() { if (run) run.stop(); var t = getComputedStyle(m).transform; was = run ? y : t && t !== 'none' ? new DOMMatrix(t).m42 : 0; put(was); },
+    move: function(dx, dy) { var v = was + dy; put(v < 0 ? stretch(v, 200) : v); },
+    end: function(dx, dy, vx, vy) {
+      var h = m.offsetHeight + 20;
+      if (y + heading(vy) > h * 0.42 && vy > -200) run = spring(y, h, vy, { resp: 0.3 }, put, function() { bg.style.transition = 'none'; var x = m.querySelector('.modal-close'); if (x) x.click(); else bg.classList.remove('open'); requestAnimationFrame(function() { clean(); requestAnimationFrame(function() { bg.style.transition = ''; }); }); });
+      else run = spring(y, 0, vy, { damp: 0.86, resp: 0.32 }, put, clean);
+    }
+  });
+  bg.addEventListener('click', function(e) { if (e.target === bg && bg.classList.contains('open') && /^(sheet|shareModal|nameModal|askModal)$/.test(bg.id)) { var x = m.querySelector('.modal-close'); if (x) x.click(); } });
+});
+// ---- questions, in a sheet of Moody's own
+var _askDone = null;
+function ask(o) {
+  if (_askDone) _askDone(null);
+  var bg = document.getElementById('askModal'), f = document.getElementById('askField'), b = document.getElementById('askOk');
+  document.getElementById('askTitle').textContent = o.title; document.getElementById('askSub').textContent = o.sub || '';
+  f.style.display = o.field ? '' : 'none'; f.value = o.value || ''; f.readOnly = !!o.copy; f.placeholder = f.ariaLabel = o.field || ''; b.textContent = o.ok; b.classList.toggle('no', !!o.no); document.getElementById('askNo').style.display = o.copy ? 'none' : '';
+  bg.classList.add('open'); if (o.field) { f.focus(); if (o.copy) f.select(); } else b.focus({ preventScroll: true });
+  return new Promise(function(done) { _askDone = function(v) { _askDone = null; bg.classList.remove('open'); f.blur(); done(v); }; });
+}
+function askYes() { var f = document.getElementById('askField'); if (_askDone) _askDone(f.style.display === 'none' ? true : f.value.trim() || null); }
+function askNo() { if (_askDone) _askDone(null); }
 // ---- the top of Home
 var secondColor = '', addingColor = false;
 function boardPosts(b) { var ids = {}; (b.postIds || []).forEach(function(i) { ids[i] = true; }); return getAllPosts().filter(function(p) { return ids[p.id]; }); }
@@ -7014,7 +7214,7 @@ function unsortedCount() {
 }
 function renderHomeTop() {
   renderHomeBoards(); paintLogo();
-  var n = unsortedCount(); document.getElementById('tabSort').textContent = n ? 'Sort ' + n : 'Sort';
+  var n = unsortedCount(); var ts = document.getElementById('tabSort'), tt = n ? 'Sort ' + n : 'Sort'; if (ts.textContent !== tt) { ts.textContent = tt; dockThumb(true); } syncFind();
 }
 // ---- drift: every visit opens straight, then the wall slowly loosens. His most used boards go first and furthest.
 var LOOSE = { t: 0, step: 0, boards: {}, posts: {}, logo: 0 }, _touchedAt = Date.now(), _scrolledAt = 0, _awayAt = 0, DRIFT_EVERY = 7, ROTATE_AFTER = 60, ROTATE_EVERY = 8;
@@ -7235,7 +7435,7 @@ function boardHead(board, count) {
   function away() { if (o._gone) return; o._gone = true; o.classList.add('away'); setTimeout(function() { o.remove(); }, 700); }
   o.onclick = away; setTimeout(away, 1900);
 })();
-setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+drawTheme(); dockThumb(true);
 
 // ═══ MOODY 2.2: OPEN FROM COVERS, STEP THROUGH PHOTOS, MORE LIKE THIS, WHERE NEXT ═══
 var _boardFrom = 'boards';
@@ -7251,7 +7451,8 @@ function openBoardFrom(el, id, from) {
 }
 function leaveBoard() {
   var id = currentBoardId, c = cardInView('#boardGrid'), home = _boardFrom === 'home';
-  glide(c && c.querySelector('img'), function() { closeBoard(); if (home) showExplore(); window.scrollTo(0, 0); }, function() { var t = document.querySelector((home ? '.hb' : '.board-card') + '[data-id="' + id + '"] img'); return t; });
+  if (!home) { closePile(); return; }
+  glide(c && c.querySelector('img'), function() { closeBoard(); if (home) showExplore(); window.scrollTo(0, 0); }, function() { var t = document.querySelector('.hb[data-id="' + id + '"] img'); return t; });
 }
 // ---- from photo to photo: swipe, arrow keys, or the arrows on a computer
 // ---- the label under a photo: name, what it is, the details
@@ -7290,7 +7491,7 @@ function openSheet(title, items) {
 }
 function closeSheet() { document.getElementById('sheet').classList.remove('open'); }
 document.getElementById('sheet').addEventListener('click', function(e) { if (e.target.id === 'sheet') closeSheet(); });
-document.addEventListener('keydown', function(e) { var m = document.querySelector('#sheet.open, #nameModal.open'); if (e.key === 'Escape' && m) { e.stopImmediatePropagation(); m.classList.remove('open'); } }, true);
+document.addEventListener('keydown', function(e) { var m = document.querySelector('#askModal.open') || document.querySelector('#sheet.open, #nameModal.open'); if (e.key === 'Escape' && m) { e.stopImmediatePropagation(); if (m.id === 'askModal') askNo(); else m.classList.remove('open'); } }, true);
 function sheetFrom(title, id) { openSheet(title, Array.from(document.getElementById(id).children).filter(function(b) { return b.style.display !== 'none'; }).map(function(b) { return [b.textContent, function() { b.click(); }, b.className === 'del' ? 'btn-no' : '']; })); }
 function photoMore() { var p = postById(currentId); if (p) sheetFrom(nameOf(p), 'lbMoreSrc'); }
 function boardMore() { var b = openBoardObj(); if (b) sheetFrom(b.name, 'boardMoreSrc'); }
