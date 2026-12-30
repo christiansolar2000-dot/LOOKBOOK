@@ -605,6 +605,8 @@ button.hb:not(:disabled):active { transform: none; }
 .hb[data-loose="3"] { transform: rotate(calc(var(--r) * 0.45)); }
 .hb-name { display: block; font: 600 14px/1.25 var(--f); overflow-wrap: break-word; } .hb-count { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 #lensPills { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding: 6px 20px 8px !important; scrollbar-width: none; } #lensPills::-webkit-scrollbar { display: none; }
+#boardGrid .grid.by-color { display: flex; columns: auto; gap: 6px; } .by-color > div { flex: 1; min-width: 0; }
+#listColor, #detailColor { display: flex; gap: 6px; padding: 6px 20px 4px !important; } #listColor:empty, #detailColor:empty { display: none; }
 #lensPills .lens { flex: none; white-space: nowrap; }
 .wall { display: flex; gap: 8px; align-items: flex-start; padding: 8px 20px 0; } .wall > div { flex: 1; min-width: 0; } .wall .card { margin-bottom: 8px; border-radius: 10px !important; overflow: hidden; background: var(--place); transition: transform 2.4s ease-in-out; }
 .wall .card img { opacity: 1; } .card-label:not(:has(span:not(:empty))) { display: none; } .card-label { background: var(--veil); }
@@ -699,6 +701,7 @@ button.hb:not(:disabled):active { transform: none; }
     <span class="boards-title">All boards</span>
     <button class="new-board-btn" onclick="createBoard()">New board</button>
   </div>
+  <div class="lens-row" id="listColor"></div>
   <div class="boards-grid" id="boardsGrid"></div>
   <div id="boardIdeas"></div>
   <div id="boardDetail">
@@ -721,6 +724,7 @@ button.hb:not(:disabled):active { transform: none; }
         <button class="board-delete-btn" onclick="deleteCurrentBoard()" aria-label="Delete board">Delete</button>
       </div>
     </div>
+    <div class="lens-row" id="detailColor"></div>
     <!-- GALLERY MODE -->
     <div id="boardGallery">
       <div id="boardSuggest"></div>
@@ -1092,7 +1096,7 @@ button.hb:not(:disabled):active { transform: none; }
     <div id="dupeScanStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div id="auditCensorStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div class="modal-status" id="settingsStatus"></div>
-    <p class="app-version">Moody 2.3</p>
+    <p class="app-version">Moody 2.3.1</p>
   </div>
 </div>
 
@@ -1552,7 +1556,7 @@ function pickColor(hex, now) {
   if (addingColor && activeColor && hex && hex !== activeColor) { secondColor = hex; if (now) addingColor = false; }
   else { activeColor = hex; if (!hex) { secondColor = ''; addingColor = false; } }
   clearTimeout(_wheelTimer);
-  _wheelTimer = setTimeout(function() { if (hex && !pageOpen('explorePage')) { if (currentBoardId) closeBoard(); setActivePage('explore'); } renderLensPills(); renderGrid(); }, now ? 0 : 140);
+  _wheelTimer = setTimeout(redrawColor, now ? 0 : 140);
 }
 function drawWheel(c) {
   var n = c.width, g = c.getContext('2d'), im = g.createImageData(n, n), r = n / 2;
@@ -1565,7 +1569,8 @@ function drawWheel(c) {
   g.putImageData(im, 0, 0);
 }
 function renderColorRow() {
-  var el = document.getElementById('colorRow');
+  var el = document.getElementById('colorRow'), slot = document.getElementById({ explore: 'lensPills', boards: 'listColor', board: 'detailColor' }[colorPlace()]);
+  if (slot.nextElementSibling !== el) slot.after(el); // one wheel, shown under the pills of the page he is on
   el.style.display = colorsOpen ? '' : 'none';
   el.innerHTML = '';
   if (!colorsOpen) return;
@@ -1744,7 +1749,7 @@ function rememberSearch(t) {
   var s = getSearches().filter(function(x) { return x !== t; }).concat(t).slice(-8);
   try { localStorage.setItem('m2_searches', JSON.stringify(s)); } catch(e) {}
 }
-function latelyPosts(pool) { return latelyScores(pool).slice(0, 24).map(function(x) { return x.p; }); }
+function latelyPosts(pool) { return latelyScores(pool).slice(0, activeColor ? Math.max(24, Math.min(240, Math.round(pool.length * 0.4))) : 24).map(function(x) { return x.p; }); }
 function latelyScores(pool) {
   var now = Date.now(), DAY = 864e5, log = getLog(), tagW = {}, colW = {}, seeds = {}, mix = null, opened = {};
   getAllPosts().forEach(function(p) {
@@ -1798,6 +1803,29 @@ function renderLbPurpose(p) {
   });
 }
 var activeLens = 'all';
+var _wallColor = '';
+// Color works wherever he is: Home, Lately, the boards list, or inside a board.
+function colorPlace() { return pageOpen('explorePage') ? 'explore' : currentBoardId ? 'board' : 'boards'; }
+function redrawColor() {
+  var at = colorPlace(), b = currentBoardId && openBoardObj();
+  renderHomeTop(); renderLensPills();
+  if (at === 'explore') renderGrid(); else if (at === 'board') { if (b) renderBoardGallery(b); } else renderBoards();
+  renderBoardColor();
+}
+function renderBoardColor() {
+  ['listColor', 'detailColor'].forEach(function(id) { var el = document.getElementById(id); el.innerHTML = ''; if (!pageOpen('explorePage') && (id === 'detailColor') === !!currentBoardId) colorPills(el); });
+  renderColorRow();
+}
+function colorPills(el) {
+  var cb = mk('button', 'lens' + (colorsOpen || activeColor ? ' active' : '')); cb.type = 'button'; if (el.id === 'lensPills') cb.id = 'colorPill'; cb.setAttribute('aria-expanded', colorsOpen);
+  [activeColor, secondColor].filter(Boolean).forEach(function(h) { var d = mk('span', 'lens-dot'); d.style.background = h; cb.appendChild(d); });
+  cb.appendChild(document.createTextNode('Color'));
+  cb.onclick = function() { colorsOpen = !colorsOpen; renderColorRow(); if (el.id === 'lensPills') renderLensPills(); else renderBoardColor(); };
+  el.appendChild(cb);
+  if (!activeColor) return;
+  if (!secondColor) { var two = mk('button', 'lens' + (addingColor ? ' active' : ''), addingColor ? 'Pick another' : '+ Color'); two.type = 'button'; two.onclick = function() { addingColor = !addingColor; if (addingColor) colorsOpen = true; renderColorRow(); if (el.id === 'lensPills') renderLensPills(); else renderBoardColor(); }; el.appendChild(two); }
+  var no = mk('button', 'lens', 'Clear'); no.type = 'button'; no.onclick = function() { activeColor = secondColor = ''; addingColor = colorsOpen = false; redrawColor(); renderColorRow(); }; el.appendChild(no);
+}
 function renderLensPills() {
   var el = document.getElementById('lensPills');
   el.innerHTML = '';
@@ -1812,17 +1840,8 @@ function renderLensPills() {
     b.onclick = function() { activeLens = name; renderLensPills(); renderGrid(); };
     el.appendChild(b);
   });
-  if (!like) {
-    var cb = mk('button', 'lens' + (colorsOpen || activeColor ? ' active' : '')); cb.type = 'button'; cb.id = 'colorPill'; cb.setAttribute('aria-expanded', colorsOpen);
-    [activeColor, secondColor].filter(Boolean).forEach(function(h) { var d = mk('span', 'lens-dot'); d.style.background = h; cb.appendChild(d); });
-    cb.appendChild(document.createTextNode('Color'));
-    cb.onclick = function() { colorsOpen = !colorsOpen; renderColorRow(); renderLensPills(); };
-    el.appendChild(cb);
-  }
-  if (activeColor && !like) {
-    if (!secondColor) { var two = mk('button', 'lens' + (addingColor ? ' active' : ''), addingColor ? 'Pick another' : '+ Color'); two.type = 'button'; two.onclick = function() { addingColor = !addingColor; if (addingColor) { colorsOpen = true; renderColorRow(); } renderLensPills(); }; el.appendChild(two); }
-    var no = mk('button', 'lens', 'Clear'); no.type = 'button'; no.onclick = function() { activeColor = secondColor = ''; addingColor = colorsOpen = false; renderColorRow(); renderLensPills(); renderGrid(); }; el.appendChild(no);
-  } else if (activeLens === 'all' && !activeSearch && !like) {
+  if (!like) colorPills(el);
+  if (!activeColor && activeLens === 'all' && !activeSearch && !like) {
     var sh = mk('button', 'lens', 'Shuffle'); sh.type = 'button';
     sh.onclick = function() { resetSessionOrder(); renderGrid(); window.scrollTo(0, 0); };
     el.appendChild(sh);
@@ -3473,7 +3492,8 @@ function renderBoardGallery(board) {
   var host = document.getElementById('boardGrid'), byId = {}, order = [], pins = {}, inAny = {}, folded = foldedGroups();
   getAllPosts().forEach(function(p) { if ((board.postIds || []).indexOf(p.id) >= 0) { byId[p.id] = p; order.push(p.id); } });
   (board.pins || []).forEach(function(id) { pins[id] = true; });
-  function pinsFirst(l) { return (board.pins || []).filter(function(id) { return l.indexOf(id) >= 0; }).concat(l.filter(function(id) { return !pins[id]; })); }
+  var near = {}; if (activeColor) order.forEach(function(id) { near[id] = colorOf(byId[id]); });
+  function pinsFirst(l) { return activeColor ? l.slice().sort(function(a, b) { return near[b] - near[a]; }) : (board.pins || []).filter(function(id) { return l.indexOf(id) >= 0; }).concat(l.filter(function(id) { return !pins[id]; })); }
   function photos(ids, to) {
     var g = mk('div', 'grid');
     ids.forEach(function(id) {
@@ -3487,6 +3507,12 @@ function renderBoardGallery(board) {
       if (!VIEW_ONLY) holdToSelect(c, id);
       g.appendChild(c);
     });
+    if (activeColor && ids.length) { // closest first, left to right, instead of running down each column
+      var n = window.innerWidth <= 640 ? 3 : Math.max(2, Math.floor(((host.clientWidth || window.innerWidth) - 40) / 160)), cards = Array.from(g.children), cols = [];
+      for (var i = 0; i < n; i++) cols.push(mk('div'));
+      cards.forEach(function(c, k) { cols[k % n].appendChild(c); });
+      g.className = 'grid by-color'; g.innerHTML = ''; cols.forEach(function(c) { g.appendChild(c); });
+    }
     to.appendChild(g);
   }
   function section(g, seen) { // returns every photo in the group and the groups inside it
@@ -3529,6 +3555,10 @@ function renderBoardGallery(board) {
     }
     host.appendChild(h);
     if (!top.length) host.appendChild(mk('div', 'group-hint', 'Keep related photos together on this board, like Camo or Tartan. Make a group here, or press and hold a photo to pick some.'));
+  }
+  if (activeColor) { // groups holding most of the color first
+    var much = function(g) { var l = g.ids.filter(function(id) { return byId[id]; }); return l.length ? l.reduce(function(t, id) { return t + near[id]; }, 0) / l.length : 0; };
+    top = top.slice().sort(function(a, b) { return much(b) - much(a); });
   }
   top.forEach(function(g) { host.appendChild(section(g, seen).box); });
   var rest = pinsFirst(order.filter(function(id) { return !inAny[id]; }));
@@ -3942,8 +3972,9 @@ function setActivePage(page) {
   document.body.dataset.page = page;
   document.getElementById('tabExplore').classList.toggle('active', page === 'explore' || page === 'boards');
   document.getElementById('tabSort').classList.toggle('active', page === 'sort');
+  if (page === 'explore' || page === 'boards') renderBoardColor();
 }
-function showExplore() { setActivePage('explore'); renderHomeTop(); }
+function showExplore() { setActivePage('explore'); renderHomeTop(); if (_wallColor !== activeColor + secondColor) { renderLensPills(); renderGrid(); } }
 // Home: back to the wall. Tapping it again goes to the top and clears what was searched.
 function goHome() {
   var there = document.body.dataset.page === 'explore' && window.scrollY < 60;
@@ -4133,6 +4164,7 @@ function renderGrid() {
   var nextAt = document.getElementById('homeNext'), nextOn = activeLens === 'lately' && !activeSearch && !activeColor && !activeLike && filtered.length > 0;
   if (!nextOn) nextAt.innerHTML = ''; else if (!nextAt.firstChild) renderNext(nextAt);
   var key = [activeLike, activeLens, activeSearch, activeColor, secondColor, activeUser].join('|');
+  _wallColor = activeColor + secondColor;
   if (activeColor) {
     var ranked = byColor(filtered), near = ranked.filter(function(x) { return x.s >= CLOSE; }), far = ranked.slice(near.length), more = document.getElementById('colorFar');
     fillWall(grid, near.map(function(x) { return x.p; }), key);
@@ -4533,6 +4565,7 @@ function renderBoards() {
     card.onclick = function() { openBoardFrom(card, board.id, 'boards'); };
     card.onkeydown = function(e) { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.onclick(); } };
     var posts = getAllPosts().filter(function(p) { return (board.postIds || []).indexOf(p.id) >= 0; });
+    if (activeColor) posts = byColor(posts).map(function(x) { return x.p; });
     var imgs = posts.slice(0, 4).map(function(p) { return thumbUrl(p); }).filter(Boolean);
     if (imgs.length) {
       var cover = document.createElement('div');
@@ -4623,7 +4656,7 @@ function openBoard(id) {
   endBoardSelect();
   noteBoardOpen(id);
   document.getElementById('boardIdeas').innerHTML = '';
-  renderBoardGallery(board);
+  renderBoardGallery(board); renderBoardColor();
   setBoardMode('gallery');
   // Hide delete/share/export if view-only
   if (VIEW_ONLY) {
@@ -4645,7 +4678,7 @@ function closeBoard() {
   document.getElementById('canvasContainer').style.display = 'none';
   document.getElementById('boardGallery').style.display = '';
   document.getElementById('boardsGrid').style.display = document.getElementById('boardsHeader').style.display = '';
-  renderBoards();
+  renderBoards(); renderBoardColor();
 }
 function deleteCurrentBoard() {
   var id = currentBoardId, board = getBoards().find(function(b) { return b.id === id; });
