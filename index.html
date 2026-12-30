@@ -569,6 +569,24 @@ button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
 #viewer { display: none; position: fixed; inset: 0; z-index: 560; background: #191816; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; } #viewer.open { display: block; animation: fadein 0.18s; }
 #viewerImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 #viewerBar { position: absolute; left: 0; right: 0; bottom: 0; background: none; justify-content: center; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+
+/* BOARD PICKER: rows tall enough for a thumb */
+.pick-modal { max-width: 440px !important; display: flex; flex-direction: column; }
+.pick-modal .board-pick-list { max-height: none; flex: 1; min-height: 120px; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0 -10px 14px; }
+.pick-modal .modal-save { flex: none; min-height: 52px; font-size: 16px !important; }
+.board-pick-item { width: 100%; box-sizing: border-box; min-height: 64px; padding: 6px 10px; gap: 14px; background: none; border: 0; border-bottom: 1px solid var(--faint); border-radius: 0; font: 500 17px/1.25 var(--f); color: var(--ink); text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.board-pick-item.checked { background: var(--save); }
+button.board-pick-item:active { transform: none !important; background: var(--place); }
+.board-pick-cover { flex: none; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--place); } .board-pick-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.board-pick-item .board-pick-name { font-size: 17px; color: var(--ink); overflow-wrap: anywhere; } .board-pick-item .board-pick-count { font-size: 14px; }
+.board-pick-item .board-pick-check { width: 28px; height: 28px; line-height: 26px; font-size: 15px; border-radius: 50%; flex: none; box-sizing: border-box; text-align: center; }
+.board-pick-head { font-size: 14px; font-weight: 600; color: var(--muted); padding: 14px 10px 6px; }
+@media (max-width: 600px) { #boardPickerModal { align-items: flex-end; } .pick-modal { width: 100% !important; max-width: none !important; max-height: 88vh; max-height: 88dvh; padding: 22px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; } }
+/* Keys stay hidden while typing without a password box, which made browsers fill the search bar. */
+.key-box { -webkit-text-security: disc; text-security: disc; }
+#sortCard { user-select: none; -webkit-user-select: none; cursor: grab; } #sortCard.dragging { cursor: grabbing; } #sortImg { -webkit-user-drag: none; -webkit-touch-callout: none; }
+#bigSet { font-size: 16px; line-height: 1.45; margin: 12px 0; } #bigSet progress { width: 100%; height: 10px; margin-top: 10px; accent-color: var(--ink); }
+.app-version { font-size: 13px; color: var(--muted); text-align: center; margin: 14px 0 0; }
 </style>
 </head>
 <body>
@@ -585,7 +603,7 @@ button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
 
 <div id="explorePage">
   <div class="explore-header">
-    <input id="searchInput" type="search" placeholder="Search tags, notes, text in images" autocomplete="off">
+    <input id="searchInput" name="moody-search" type="search" placeholder="Search tags, notes, text in images" aria-label="Search your photos" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
   </div>
   <div class="lens-row" id="lensPills" style="padding:14px 20px 0;"></div>
   <div id="colorRow" style="display:none"></div>
@@ -725,7 +743,7 @@ button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
   </div>
   <div id="sortCard" style="position:relative; width:min(380px,90vw); touch-action:none;">
     <div id="sortImgWrap" style="position:relative; width:100%; border-radius:0; overflow:hidden; background:var(--place);">
-      <img id="sortImg" src="" alt="" style="width:100%; display:block; max-height:46vh; object-fit:contain;">
+      <img id="sortImg" src="" alt="" draggable="false" style="width:100%; display:block; max-height:46vh; object-fit:contain;">
     </div>
     <div id="sortMeta" style="padding:14px 0 6px;">
       <div id="sortUser" style="font-size:13px; font-weight:700; color:#111; letter-spacing:0.02em;"></div>
@@ -882,14 +900,15 @@ button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
     <div class="modal-title" id="uploadTitle">Add to Moody</div>
     <button class="modal-close" onclick="closeUpload()">×</button>
     <div class="drop-zone" id="dropZone">
-      <input type="file" id="fileInput" accept="image/*" multiple>
-      <div class="drop-hint">Tap to choose photos · drag & drop</div>
+      <input type="file" id="fileInput" accept="image/*,.zip,application/zip" multiple aria-label="Choose photos or a zip">
+      <div class="drop-hint">Tap to choose photos or a zip, or drop them here</div>
     </div>
     <button class="modal-save alt" onclick="pasteFromButton()" style="margin:8px 0 0;">Paste image</button>
     <form class="web-ask" onsubmit="event.preventDefault(); grabPage(document.getElementById('webUrl').value, uploadBoard);">
       <input id="webUrl" class="nb-input" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Or paste a web page link" aria-label="Web page link">
       <button class="btn btn-go">Find images</button>
     </form>
+    <div id="bigSet" style="display:none" role="status"></div>
     <div class="drop-previews" id="dropPreviews"></div>
     <div id="scrapedResults" style="display:none">
       <div class="modal-status" id="scrapeStatus" style="text-align:left;margin-bottom:12px;"></div>
@@ -937,8 +956,8 @@ button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
 
 <!-- BOARD PICKER -->
 <div class="modal-bg" id="boardPickerModal">
-  <div class="modal" style="max-width:320px">
-    <div class="modal-title">Boards</div>
+  <div class="modal pick-modal">
+    <div class="modal-title">Add to boards</div>
     <button class="modal-close" onclick="boardPickerCancel()">×</button>
     <div class="board-pick-list" id="boardPickList"></div>
     <button class="modal-save" onclick="boardPickerDone()">Done</button>
@@ -964,12 +983,12 @@ button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
     <p class="setting-note">Your GitHub key opens the private photo storage. The Gemini key adds automatic tags.</p>
     <div class="field">
       <label>GitHub Token</label>
-      <input id="ghTokenInput" type="password" placeholder="ghp_…">
+      <input id="ghTokenInput" name="moody-storage" type="text" class="key-box" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="ghp_…">
       <div class="field-status" id="ghTokenStatus"></div>
     </div>
     <div class="field">
       <label>Gemini API Key (optional)</label>
-      <input id="geminiInput" type="password" placeholder="AIza…">
+      <input id="geminiInput" name="moody-tags" type="text" class="key-box" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="AIza…">
       <div class="field-status" id="geminiStatus"></div>
     </div>
     <button class="modal-save" onclick="saveSettings()">Save</button>
@@ -980,6 +999,7 @@ button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
     <div id="dupeScanStatus" style="font-size:11px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div id="auditCensorStatus" style="font-size:11px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div class="modal-status" id="settingsStatus"></div>
+    <p class="app-version">Moody 2.1, part 1</p>
   </div>
 </div>
 
@@ -1044,6 +1064,13 @@ var LOCAL_IMG = {}; // id -> object URL for photos added this session, shown unt
 // Free the old collection's caches on this device. The originals live on the archive branch.
 try { localStorage.removeItem('lb_posts_cache'); localStorage.removeItem('lb_img_hashes'); } catch(e) {}
 
+// The file's own name when it says something (Dark Lochnagar), or '' (IMG_1234). Same rules as tools/import_inbox.py.
+function realName(name) {
+  var n = String(name || '').split('/').pop().replace(/\.[a-z0-9]{2,5}$/i, '').split('__').pop().replace(/[_\-+]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (/^(img|dsc|dscn|dscf|pxl|image|photo|picture|pasted|screen ?shot|screen ?recording|shared?|download|untitled|unnamed|file|fullsizerender|received|moody|shot|web|batch|inbox)(?![a-z0-9])/i.test(n)) return '';
+  if (/[0-9a-f]{8} ?[0-9a-f]{4}|[0-9a-f]{16}/i.test(n) || (n.match(/\d/g) || []).length > 0.4 * n.replace(/ /g, '').length) return '';
+  return /\p{L}{3}/u.test(n) ? n : '';
+}
 function normTags(tags) {
   var seen = {}, out = [];
   (tags || []).forEach(function(t) {
@@ -1101,6 +1128,7 @@ async function readFileMeta(file) {
   var ex = parseExif(buf);
   var shot = !ex.camera && (file.type === 'image/png' || /screen/i.test(file.name || ''));
   return {
+    name: realName(file.name),
     hash: Array.from(h).map(function(b) { return b.toString(16).padStart(2, '0'); }).join(''),
     taken_at: ex.taken_at,
     source: ex.camera ? 'camera' : shot ? 'screenshot' : 'file'
@@ -1134,7 +1162,7 @@ function fmtWhen(iso) {
   return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 function infoLine(p) {
-  var a = [];
+  var a = p.file_name ? [p.file_name] : [];
   if (p.taken_at) a.push('Taken ' + fmtWhen(p.taken_at));
   else if (p.post_date) a.push(p.post_date);
   if (p.added_at) a.push('Added ' + fmtWhen(p.added_at));
@@ -1164,7 +1192,7 @@ async function shareKeyWithWorker() {
 }
 async function forgetDevice() {
   try { await caches.delete('moody-key'); await caches.delete('moody-img'); } catch(e) {}
-  ['posts', 'boards', 'trash', 'canvas', 'notes', 'pairs', 'old_review'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
+  ['posts', 'boards', 'trash', 'canvas', 'notes', 'pairs', 'use', 'old_review'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
   location.reload();
 }
 async function prepareStore() {
@@ -1188,7 +1216,7 @@ async function prepareStore() {
     var l = await fetch(ghUrl('data'), { headers: ghHeaders(), cache: 'no-store' }), have = {};
     if (l.ok) (await l.json()).forEach(function(f) { have[f.name] = true; });
     else if (l.status !== 404) throw new Error('HTTP ' + l.status);
-    var want = { 'posts.json': '[]', 'boards.json': '[]', 'trash.json': '[]', 'notes.json': '[]', 'pairs.json': '[]', 'vectors.json': '[]', 'canvas.json': '{}' };
+    var want = { 'posts.json': '[]', 'boards.json': '[]', 'trash.json': '[]', 'notes.json': '[]', 'pairs.json': '[]', 'use.json': '[]', 'vectors.json': '[]', 'canvas.json': '{}' };
     for (var name in want) {
       if (have[name]) continue;
       var p = await fetch(ghUrl('data/' + name), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Create ' + name, content: btoa(want[name]) }) });
@@ -1264,7 +1292,7 @@ function pullPosts() {
     var remote = JSON.parse(ghDecode(txt)), had = {};
     if (!Array.isArray(remote)) throw new Error('posts.json is not a list');
     SEED_POSTS.forEach(function(p) { had[p.id] = true; });
-    SEED_POSTS = ghMerge3(base.map, SEED_POSTS, remote, _postKey);
+    SEED_POSTS = ghMerge3(base.map, SEED_POSTS, remote, _postKey, mergePost);
     ghSetBase('posts.json', meta.sha, remote, _postKey);
     try { localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS)); } catch(e) {}
     buildPills(); renderGrid(); scheduleVectors();
@@ -1278,15 +1306,16 @@ async function checkInbox() {
   try {
     var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
     var files = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file'; }).map(function(f) { return f.name; }) : [];
-    var n = files.filter(function(f) { return /\.(jpe?g|png|webp)$/i.test(f); }).length;
+    var n = files.reduce(function(t, f) { var z = f.match(/^batch-.*-(\d+)\.zip$/i); return t + (z ? +z[1] : /\.(jpe?g|png|webp|zip)$/i.test(f) ? 1 : 0); }, 0);
     var added = await pullPosts(), web = l.ok || l.status === 404 ? webDone(files) : '', old = oldWaiting() + Object.keys(webWaiting()).length;
     dropUndone();
     if (web) toast(web + (added ? ' Find them in Sort or on their board.' : ''), 8000);
     else if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
     else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
-    _inboxSince = n || old ? _inboxSince || Date.now() : 0;
+    var untagged = SEED_POSTS.filter(function(p) { return p.needs_tags; }).length;
+    _inboxSince = n || old || untagged ? _inboxSince || Date.now() : 0;
     // Look again while some are waiting, for up to 15 minutes.
-    if ((n || old) && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
+    if ((n || old || untagged) && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
   } catch(e) { console.warn('inbox check failed', e); }
   finally { _inboxBusy = false; }
 }
@@ -1382,7 +1411,6 @@ function pasteFiles(files) {
   handleFiles(files);
 }
 document.addEventListener('paste', function(e) {
-  if (document.getElementById('lockOverlay')) return;
   var fs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(function(f) { return f.type.indexOf('image/') === 0; });
   if (fs.length) { e.preventDefault(); pasteFiles(fs); }
 });
@@ -1921,6 +1949,15 @@ function ghMerge3(baseMap, local, remote, keyFn, both) {
   });
   return out;
 }
+// Same photo changed in two places (tags arriving while a note is written): keep both changes.
+function mergePost(base, local, remote) {
+  var out = Object.assign({}, remote);
+  Object.keys(Object.assign({}, base, local)).forEach(function(k) {
+    if (JSON.stringify(local[k]) === JSON.stringify(base[k])) return;
+    if (k in local) out[k] = local[k]; else delete out[k];
+  });
+  return out;
+}
 // Same board changed in two places: keep the photos added and removed on both sides.
 function mergeBoard(base, local, remote) {
   var out = Object.assign({}, remote);
@@ -2013,7 +2050,7 @@ async function _syncPostsRaw(_attempt) {
   scheduleVectors();
   try { localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS)); }
   catch(e) { try { localStorage.removeItem('m2_posts_cache'); } catch(e2){} }
-  return ghSafeWriteArray('posts.json', function() { return SEED_POSTS; }, function(v) { SEED_POSTS = v; try { localStorage.setItem('m2_posts_cache', JSON.stringify(v)); } catch(e){} }, _postKey);
+  return ghSafeWriteArray('posts.json', function() { return SEED_POSTS; }, function(v) { SEED_POSTS = v; try { localStorage.setItem('m2_posts_cache', JSON.stringify(v)); } catch(e){} }, _postKey, 0, mergePost);
 }
 function getCrops() { try { return JSON.parse(localStorage.getItem('m2_crops') || '{}'); } catch(e) { return {}; } }
 function getCrop(id) { return getCrops()[id] || null; }
@@ -3836,7 +3873,7 @@ function renderDeleted() {
     cell.appendChild(img);
     var meta = document.createElement('div');
     meta.style.cssText = 'font-size:10px;color:var(--muted);letter-spacing:0.04em;';
-    meta.textContent = '@' + (t.post.username || '') + ' · ' + daysLeft + 'd left';
+    meta.textContent = (t.copyOf ? 'Copy of one you have' : '@' + (t.post.username || '')) + ' · ' + daysLeft + 'd left';
     cell.appendChild(meta);
     var row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:6px;';
@@ -3903,7 +3940,7 @@ document.getElementById('searchInput').addEventListener('input', function(e) {
 });
 
 function match(p, term) {
-  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).concat(p.old_boards || []).concat(pairsOf(p.id).map(function(x) { return x.text; })).join(' ').toLowerCase();
+  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.file_name || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).concat(p.old_boards || []).concat(pairsOf(p.id).map(function(x) { return x.text; })).join(' ').toLowerCase();
   return term.split(/\s+/).every(function(t) { return hay.indexOf(t) >= 0; });
 }
 function getFiltered() {
@@ -4307,9 +4344,46 @@ function noteBoardOpen(id) {
   if (!u[id].length || now - u[id][u[id].length - 1] > 6e4) u[id].push(now); // going back and forth is one visit
   u[id] = u[id].slice(-60);
   try { localStorage.setItem('m2_board_use', JSON.stringify(u)); } catch(e) {}
+  syncUseSoon();
+}
+// Each device keeps its own list of opens in data/use.json, so two devices never overwrite each other.
+var USE = [], _useTimer = null, _useSentAt = 0;
+function deviceId() {
+  var id = localStorage.getItem('m2_device');
+  if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { localStorage.setItem('m2_device', id); } catch(e) {} }
+  return id;
+}
+async function loadUse() {
+  try { USE = JSON.parse(localStorage.getItem('m2_use_cache') || '[]'); } catch(e) { USE = []; }
+  try {
+    var r = await fetch(ghUrl('data/use.json'), { headers: ghHeaders(), cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var meta = await r.json(), remote = JSON.parse(ghDecode(meta.content) || '[]');
+    ghSetBase('use.json', meta.sha, remote, _postKey); USE = remote;
+    try { localStorage.setItem('m2_use_cache', JSON.stringify(USE)); } catch(e) {}
+    var mine = USE.find(function(d) { return d.id === deviceId(); });
+    if (JSON.stringify(mine ? mine.opens : {}) !== JSON.stringify(boardUse())) syncUseSoon();
+  } catch(e) { console.warn('board use not loaded, using this device', e); }
+}
+function syncUseSoon() { clearTimeout(_useTimer); _useTimer = setTimeout(syncUse, Math.max(20000, _useSentAt + 6e5 - Date.now())); } // at most every 10 minutes
+function syncUse() {
+  clearTimeout(_useTimer); _useTimer = null;
+  if (VIEW_ONLY || !STORE_OK || !GH_BASE['use.json']) return Promise.resolve();
+  _useSentAt = Date.now();
+  var me = { id: deviceId(), at: _useSentAt, opens: boardUse() };
+  USE = USE.filter(function(d) { return d.id !== me.id && _useSentAt - (d.at || 0) < 90 * 864e5; }).concat(me);
+  return ghSerialize(function() { return ghSafeWriteArray('use.json', function() { return USE; }, function(v) { USE = v; }, _postKey); }).then(function(r) { if (!r.ok) console.warn('board use not synced', r.reason); });
+}
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden' && _useTimer && Date.now() - _useSentAt > 6e4) syncUse(); });
+function allUse() {
+  var u = {}, me = deviceId(), mine = boardUse();
+  function add(o) { Object.keys(o || {}).forEach(function(k) { u[k] = (u[k] || []).concat(o[k]); }); }
+  add(mine); USE.forEach(function(d) { if (d.id !== me) add(d.opens); });
+  Object.keys(u).forEach(function(k) { u[k].sort(function(a, b) { return a - b; }); });
+  return u;
 }
 function sortedBoards() {
-  var u = boardUse(), now = Date.now();
+  var u = allUse(), now = Date.now();
   function fade(t, days) { return t ? Math.exp(-(now - t) / (days * 864e5)) : 0; }
   return getBoards().map(function(b, i) {
     var opens = u[b.id] || [], s = 2.5 * fade(b.lastAddedAt, 5) + 1.5 * fade(opens[opens.length - 1], 3);
@@ -4548,54 +4622,34 @@ function suggestBoardsForPost(postId, topN) {
 
 function renderBoardPickList() {
   var list = document.getElementById('boardPickList');
-  var boards = getBoards().concat(pickerCtx ? pickerCtx.drafts : []);
+  var boards = (pickerCtx ? pickerCtx.drafts : []).concat(sortedBoards());
   list.innerHTML = '';
   if (!boards.length) {
     list.innerHTML = '<div style="padding:16px 0;color:var(--muted);font-size:12px;">No boards yet.</div>';
     return;
   }
-  // Suggested boards for this photo, rendered as tappable chips up top.
-  if (pickerCtx) {
-    var sugg = suggestBoardsForPost(pickerCtx.postId, 3);
-    if (sugg.length) {
-      var wrap = document.createElement('div');
-      wrap.style.cssText = 'margin-bottom:12px;';
-      var lbl = document.createElement('div');
-      lbl.style.cssText = 'font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;';
-      lbl.textContent = 'Suggested';
-      wrap.appendChild(lbl);
-      var row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
-      sugg.forEach(function(b) {
-        var chip = document.createElement('button');
-        var on = !!pickerCtx.selected[b.id];
-        chip.textContent = b.name;
-        chip.style.cssText = 'font-size:11px;font-family:var(--f);padding:6px 12px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--ink)' : 'var(--faint)') + ';background:' + (on ? 'var(--ink)' : 'var(--bg)') + ';color:' + (on ? '#fff' : 'var(--ink)') + ';';
-        chip.onclick = function() {
-          if (!pickerCtx) return;
-          if (pickerCtx.selected[b.id]) delete pickerCtx.selected[b.id];
-          else pickerCtx.selected[b.id] = true;
-          renderBoardPickList(); // keep chips and list checkmarks in sync
-        };
-        row.appendChild(chip);
-      });
-      wrap.appendChild(row);
-      list.appendChild(wrap);
-    }
-  }
-  boards.forEach(function(board) {
-    var item = document.createElement('div');
-    item.className = 'board-pick-item' + (pickerCtx && pickerCtx.selected[board.id] ? ' checked' : '');
-    item.innerHTML = '<span class="board-pick-check">✓</span><span class="board-pick-name"></span><span class="board-pick-count">' + (board.postIds || []).length + '</span>';
-    item.querySelector('.board-pick-name').textContent = board.name;
+  // One big row per board: a cover to recognize it by, its name, and a tick. Suggestions come first.
+  var posts = {}; getAllPosts().forEach(function(p) { posts[p.id] = p; });
+  function row(board) {
+    var on = !!(pickerCtx && pickerCtx.selected[board.id]), item = mk('button', 'board-pick-item' + (on ? ' checked' : ''));
+    item.type = 'button'; item.setAttribute('aria-pressed', on);
+    var cover = mk('span', 'board-pick-cover'), last = (board.postIds || []).slice().reverse().find(function(id) { return posts[id]; });
+    if (last) { var im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; useThumb(im, posts[last]); cover.appendChild(im); }
+    item.appendChild(cover); item.appendChild(mk('span', 'board-pick-name', board.name));
+    item.appendChild(mk('span', 'board-pick-count', String((board.postIds || []).length)));
+    item.appendChild(mk('span', 'board-pick-check', '\u2713'));
     item.onclick = function() {
       if (!pickerCtx) return;
       if (pickerCtx.selected[board.id]) delete pickerCtx.selected[board.id];
       else pickerCtx.selected[board.id] = true;
-      item.classList.toggle('checked', !!pickerCtx.selected[board.id]);
+      on = !!pickerCtx.selected[board.id];
+      item.classList.toggle('checked', on); item.setAttribute('aria-pressed', on);
     };
     list.appendChild(item);
-  });
+  }
+  var sugg = pickerCtx ? suggestBoardsForPost(pickerCtx.postId, 3) : [];
+  if (sugg.length) { list.appendChild(mk('div', 'board-pick-head', 'Suggested')); sugg.forEach(row); list.appendChild(mk('div', 'board-pick-head', 'All boards')); }
+  boards.filter(function(b) { return sugg.indexOf(b) < 0; }).forEach(row);
 }
 
 function boardPickerDone() {
@@ -4652,6 +4706,7 @@ function openUpload(boardId) {
 function closeUpload() {
   document.getElementById('uploadModal').classList.remove('open');
   pendingFiles = []; scrapedData = [];
+  if (!(bigSet && bigSet.sending)) { bigSet = null; document.getElementById('bigSet').style.display = 'none'; document.getElementById('saveBtn').textContent = 'Save'; }
   document.getElementById('dropPreviews').innerHTML = '';
   document.getElementById('fileInput').value = '';
   document.getElementById('upUser').value = '';
@@ -5006,6 +5061,7 @@ Return ONLY a raw JSON object:
 - username, caption, date, hashtags: fill these ONLY if a social media post's interface is visible in the image. Otherwise null or [].
 - visual_tags: 8 to 14 specific lowercase tags for what is visible: subject, clothing, objects, setting, dominant colors, mood, medium, composition. Use singular nouns and no near-duplicates.
 - purpose: exactly one of "Inspiration" (art, fashion, design or visual reference), "Life" (personal everyday photo), "My Work" (only if clearly the owner's own work in progress), "Reference" (information to remember: flyer, receipt, menu, text).
+- If the image is mainly a pattern or fabric, the first tag is its exact kind (tartan, gingham, houndstooth, argyle, woodland camo, tiger stripe camo, leopard print), before general words like pattern, textile or stripe.
 - description: one plain sentence describing the image.
 - linked: 8 to 12 single lowercase words one association away from what is shown, not repeats of the tags (red suggests fire, blood, rose).
 - image_text: readable words in the image, up to 300 characters, excluding app interface text. Empty string if none.
@@ -5248,7 +5304,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
     LOCAL_IMG[id] = URL.createObjectURL(f);
     var extra = await photoExtras(f), thumb = await putThumb(id, extra.thumb);
     saved.push(i);
-    newPosts.push(Object.assign(original ? { original: original, crop: fm.cropFrom.rect } : {}, {
+    newPosts.push(Object.assign(original ? { original: original, crop: fm.cropFrom.rect } : {}, fm.name ? { file_name: fm.name } : {}, {
       id: id, username: username, caption: info.caption || '', hashtags: info.hashtags || [],
       post_date: info.date || '', post_key: username + '_' + id,
       visual_tags: normTags((opt.tags || []).concat(info.visual_tags || [])),
@@ -5268,6 +5324,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
   return { saved: saved, errors: errors, details: errorDetails, ok: sync.ok, reason: sync.reason };
 }
 async function saveUpload() {
+  if (bigSet) return sendBigSet();
   var status = document.getElementById('uploadStatus');
   var token = getGhToken();
   if (!pendingFiles.length) return;
@@ -5304,9 +5361,115 @@ async function saveUpload() {
   if (!res.errors) setTimeout(closeUpload, 1200);
 }
 
+// LARGE SETS: more than BIG photos, or any zip. They are cleaned here, packed into a few files and
+// left in inbox/, where the import job files and tags them. Once sent, Moody can be closed.
+var BIG = 12, PACK_BYTES = 12e6, PACK_COUNT = 100, bigSet = null;
+function isZip(f) { return /\.zip$/i.test(f.name || '') || /zip/.test(f.type || ''); }
+function isPhoto(n) { return /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i.test(n) && !/(^|\/)(__MACOSX\/|\.)/.test(n); }
+// Lists a zip without unpacking it. Each photo is unpacked only when its turn comes.
+async function readZip(file) {
+  var tail = Math.min(file.size, 65557), end = new DataView(await file.slice(file.size - tail).arrayBuffer()), at = -1;
+  for (var i = tail - 22; i >= 0; i--) if (end.getUint32(i, true) === 0x06054b50) { at = i; break; }
+  if (at < 0) throw new Error(file.name + ' is not a zip Moody can read');
+  var count = end.getUint16(at + 10, true), size = end.getUint32(at + 12, true), off = end.getUint32(at + 16, true);
+  if (off === 0xFFFFFFFF || count === 0xFFFF) throw new Error(file.name + ' is too large. Split it into smaller zips');
+  var d = new DataView(await file.slice(off, off + size).arrayBuffer()), out = [], q = 0;
+  for (var n = 0; n < count && q + 46 <= d.byteLength && d.getUint32(q, true) === 0x02014b50; n++) {
+    var nl = d.getUint16(q + 28, true), e = { locked: d.getUint16(q + 8, true) & 1, how: d.getUint16(q + 10, true), size: d.getUint32(q + 20, true), at: d.getUint32(q + 42, true), name: new TextDecoder().decode(new Uint8Array(d.buffer, q + 46, nl)) };
+    q += 46 + nl + d.getUint16(q + 30, true) + d.getUint16(q + 32, true);
+    if (isPhoto(e.name)) out.push(e);
+  }
+  return out.map(function(e) {
+    return { name: e.name.split('/').pop(), get: async function() {
+      if (e.locked) throw new Error('the zip has a password');
+      var h = new DataView(await file.slice(e.at, e.at + 30).arrayBuffer()), from = e.at + 30 + h.getUint16(26, true) + h.getUint16(28, true), part = file.slice(from, from + e.size);
+      var b = e.how === 0 ? part : e.how === 8 ? await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob() : null;
+      if (!b) throw new Error('packed in a way Moody cannot open');
+      var t = e.name.split('.').pop().toLowerCase();
+      return new File([b], e.name.split('/').pop(), { type: 'image/' + (t === 'jpg' ? 'jpeg' : t) });
+    } };
+  });
+}
+async function offerBigSet(files) {
+  var box = document.getElementById('bigSet'), save = document.getElementById('saveBtn'), list = [], bad = [];
+  document.getElementById('uploadStatus').textContent = '';
+  document.getElementById('dropPreviews').innerHTML = ''; document.getElementById('scrapedResults').style.display = 'none';
+  pendingFiles = []; pendingMeta = []; scrapedData = []; bigSet = null; save.disabled = true;
+  box.style.display = ''; box.textContent = 'Reading…';
+  for (var i = 0; i < files.length; i++) {
+    if (!isZip(files[i])) { (function(f) { list.push({ name: f.name, get: function() { return Promise.resolve(f); } }); })(files[i]); continue; }
+    try { list = list.concat(await readZip(files[i])); } catch(e) { bad.push(e.message + '.'); }
+  }
+  if (!list.length) { box.textContent = bad.join(' ') || 'No photos found in there.'; return; }
+  bigSet = list;
+  box.textContent = list.length + ' photo' + (list.length === 1 ? '' : 's') + ' ready. They go in as they are, without crop suggestions, and get their tags in the background. Photos you already have are skipped.' + (bad.length ? ' ' + bad.join(' ') : '');
+  save.textContent = 'Add ' + list.length + ' photo' + (list.length === 1 ? '' : 's'); save.disabled = false;
+}
+async function sendBigSet() {
+  var box = document.getElementById('bigSet'), save = document.getElementById('saveBtn'), list = bigSet, status = document.getElementById('uploadStatus');
+  if (!list || !list.length || bigSet.sending) return;
+  if (!STORE_OK) { status.textContent = (STORE_MSG || 'Still connecting. Try again in a moment.') + ' Nothing was sent.'; return; }
+  list.sending = true; save.disabled = true; status.textContent = '';
+  var about = { v: 1, board: uploadBoard || '', note: document.getElementById('upNote').value.trim(), purpose: uploadPurpose || '', user: document.getElementById('upUser').value.trim().replace(/^@/, ''), tags: normTags(document.getElementById('upTags').value.split(',')) };
+  var have = {}, pack = [], items = [], bytes = 0, part = 0, sent = 0, skipped = 0, failed = [], lock = null, id = Date.now(), left = [];
+  getAllPosts().forEach(function(p) { if (p.fingerprint) have[p.fingerprint] = true; });
+  box.textContent = ''; var line = mk('div', '', ''), bar = document.createElement('progress'); bar.max = list.length; bar.value = 0; bar.setAttribute('aria-label', 'Photos sent'); box.appendChild(line); box.appendChild(bar);
+  function warn(e) { e.preventDefault(); e.returnValue = ''; }
+  window.addEventListener('beforeunload', warn);
+  try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch(e) {}
+  async function flush() {
+    if (!pack.length) return;
+    var files = pack.concat(new File([JSON.stringify(Object.assign({ photos: items }, about))], 'manifest.json'));
+    var name = 'batch-' + id + '-' + String(++part).padStart(3, '0') + '-' + pack.length + '.zip', b64 = await fileToB64(await zipFiles(files, name));
+    for (var t = 0; ; t++) {
+      try {
+        var r = await ghSerialize(function() { return fetch(ghUrl('inbox/' + name), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Share ' + pack.length + ' photos', content: b64 }) }); });
+        if (r.ok || r.status === 422 && t) break; // 422 after a retry: the first try did arrive
+        var err = new Error('GitHub answered ' + r.status); err.stop = r.status === 401 || r.status === 404; throw err;
+      } catch(e) { if (e.stop || t >= 4) throw e; await lbDelay(1500 * Math.pow(2, t)); }
+    }
+    sent += pack.length; pack = []; items = []; bytes = 0; left = [];
+  }
+  var stopped = null;
+  try {
+    for (var i = 0; i < list.length; i++) {
+      line.textContent = 'Preparing and sending ' + (i + 1) + ' of ' + list.length + '. Keep Moody open until this finishes.'; bar.value = i;
+      var clean, meta;
+      try {
+        var f = await list[i].get(); meta = await readFileMeta(f);
+        if (have[meta.hash]) { skipped++; continue; }
+        clean = await cleanImage(f);
+      } catch(e) { failed.push(list[i].name); console.warn('photo not added', list[i].name, e); continue; }
+      have[meta.hash] = true;
+      if (pack.length && (bytes + clean.size > PACK_BYTES || pack.length >= PACK_COUNT)) await flush();
+      var at = pack.length + 1 + '.jpg';
+      pack.push(new File([clean], at, { type: 'image/jpeg' })); left.push(list[i]); bytes += clean.size;
+      items.push({ f: at, name: meta.name, hash: meta.hash, taken: meta.taken_at || '', source: meta.source });
+    }
+    line.textContent = 'Sending the last ones…';
+    i = list.length; await flush();
+  } catch(e) { stopped = e; left = left.concat(list.slice(i)).filter(function(x, k, l) { return l.indexOf(x) === k; }); }
+  window.removeEventListener('beforeunload', warn);
+  try { if (lock) lock.release(); } catch(e) {}
+  bar.remove(); list.sending = false;
+  var words = [];
+  if (sent) words.push(sent + ' photo' + (sent === 1 ? '' : 's') + ' sent. You can close Moody. ' + (sent === 1 ? 'It shows' : 'They show') + ' up in a few minutes, and tags follow.');
+  if (skipped) words.push(skipped + ' you already have ' + (skipped === 1 ? 'was' : 'were') + ' skipped.');
+  if (failed.length) words.push(failed.length + ' could not be opened: ' + failed.slice(0, 5).join(', ') + (failed.length > 5 ? ' and more' : '') + '.');
+  if (stopped) words.push('Stopped early (' + stopped.message + '). ' + left.length + ' not sent yet.');
+  line.textContent = words.join(' ') || 'Nothing to add.';
+  if (document.getElementById('uploadModal').classList.contains('open') === false) toast(line.textContent, 9000);
+  bigSet = stopped ? left : null;
+  save.textContent = stopped ? 'Try the other ' + left.length + ' again' : 'Save'; save.disabled = !stopped;
+  if (sent) setTimeout(checkInbox, 5000);
+}
 function handleFiles(files) {
-  var raw = Array.from(files).filter(function(f) { return f.type.indexOf('image/') === 0; });
-  if (!raw.length) return;
+  if (bigSet && bigSet.sending) { document.getElementById('uploadStatus').textContent = 'Still sending the last set. Add more when it finishes.'; return; }
+  var all = Array.from(files).filter(function(f) { return f.type.indexOf('image/') === 0 || isZip(f) || isPhoto(f.name || ''); });
+  if (all.length > BIG || all.some(isZip)) { offerBigSet(all); return; }
+  bigSet = null; document.getElementById('bigSet').style.display = 'none'; document.getElementById('saveBtn').textContent = 'Save';
+  var raw = all;
+  if (!raw.length) { if (files.length) document.getElementById('uploadStatus').textContent = 'Moody can add photos and zips of photos.'; return; }
   scrapedData = [];
   var prev = document.getElementById('dropPreviews');
   prev.innerHTML = '';
@@ -6306,7 +6469,11 @@ function initSortSwipe() {
     }
   }
   function onStart(e) {
-    if (document.getElementById('sortPage').style.display === 'none') return;
+    if (document.getElementById('sortPage').style.display === 'none' || _sortMoving) return;
+    if (!e.touches) {
+      if (e.button || e.target.closest('button')) return;
+      e.preventDefault(); // otherwise the browser picks the picture up itself and the swipe never ends
+    }
     var t = e.touches ? e.touches[0] : e;
     startX = t.clientX; startY = t.clientY; dx = 0; dy = 0;
     dragging = true; vertical = false;
@@ -6344,6 +6511,8 @@ function initSortSwipe() {
   card.addEventListener('touchstart', onStart, { passive: true });
   card.addEventListener('touchmove', onMove, { passive: false });
   card.addEventListener('touchend', onEnd);
+  card.addEventListener('touchcancel', function() { dx = dy = 0; onEnd(); });
+  card.addEventListener('dragstart', function(e) { e.preventDefault(); });
   card.addEventListener('mousedown', onStart);
   document.addEventListener('mousemove', onMove);
   document.addEventListener('mouseup', onEnd);
@@ -6471,11 +6640,10 @@ async function startCensorAudit() {
   renderGrid();
 }
 
-// Lock screen
+// START. There is no lock screen: its password sat in this public file, so it protected nothing.
+// The photos are private because GitHub only opens them with the key saved on this device.
 (function() {
-  var unlocked = localStorage.getItem('lb_unlocked') === '1';
-  // Shared board links open straight into view-only mode for visitors.
-  if (new URLSearchParams(window.location.search).has('board') && !localStorage.getItem('lb_gh_token')) unlocked = true;
+  try { localStorage.removeItem('lb_unlocked'); } catch(e) {}
   function boot() {
     // Instant paint from whatever was cached last session...
     try {
@@ -6510,32 +6678,11 @@ async function startCensorAudit() {
       loadCanvasFromGitHub();
       loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
       loadNotes(); loadPairs(); loadVectors();
+      loadUse().then(function() { if (document.getElementById('boardsPage').style.display !== 'none' && !currentBoardId) renderBoards(); });
       postsDone.then(loadOldReview);
     });
   }
-  if (!unlocked) {
-    var overlay = document.createElement('div');
-    overlay.id = 'lockOverlay';
-    overlay.style.cssText = 'position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:Helvetica Neue,Helvetica,Arial,sans-serif;';
-    overlay.innerHTML = '<div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:8px;">Moody</div>' +
-      '<input id="pwInput" type="password" placeholder="password" style="border:none;border-bottom:1px solid var(--faint);font-size:13px;padding:6px 0;outline:none;text-align:center;width:180px;font-family:inherit;" autofocus>' +
-      '<div id="pwError" style="font-size:11px;color:var(--muted);min-height:16px;font-style:italic;"></div>';
-    document.body.appendChild(overlay);
-    function tryUnlock() {
-      if (document.getElementById('pwInput').value === 'lookbook') {
-        localStorage.setItem('lb_unlocked', '1');
-        overlay.remove();
-        boot();
-      } else {
-        document.getElementById('pwError').textContent = 'incorrect';
-        document.getElementById('pwInput').value = '';
-      }
-    }
-    document.getElementById('pwInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') tryUnlock(); });
-    overlay.addEventListener('click', function(e) { if (e.target === overlay) tryUnlock(); });
-  } else {
-    boot();
-  }
+  boot();
 })();
 
 function closeSettings() {
