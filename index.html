@@ -641,14 +641,6 @@ button.hb:not(:disabled):active { transform: none; }
 #noteBtn { display: none !important; } #toast, #undoBar { left: 16px !important; right: 16px !important; bottom: calc(86px + env(safe-area-inset-bottom)) !important; border-radius: 16px; font-size: 15px; max-width: 520px; }
 #deletedPage { padding-top: 4px !important; } body[data-page="sort"] #toast { bottom: calc(94px + env(safe-area-inset-bottom)) !important; } body:has(#boardPickerModal.open) #toast { display: none !important; }
 @media (max-width: 600px) { .boards-grid { padding: 16px 20px !important; } }
-/* Desktop: the controls stay on the left, the wall fills the rest. */
-@media (min-width: 900px) {
-  body { padding-left: 340px; padding-bottom: 40px; } #top { position: fixed; z-index: 311; left: 0; top: 0; width: 340px; box-sizing: border-box; padding: 26px 20px 12px 28px; }
-  #homeTop, body[data-page] #homeTop { display: block; position: fixed; left: 0; top: 112px; bottom: 82px; width: 340px; box-sizing: border-box; overflow-y: auto; padding: 0 28px 16px; scrollbar-width: none; } #homeTop::-webkit-scrollbar { display: none; }
-  #homeBoards { flex-direction: column; overflow: visible; margin: 0; padding: 2px 0 0; } .hb { flex: none; flex-direction: row; align-items: center; } .hb-cover { width: 76px; flex: none; border-radius: 13px 0 0 13px; } .hb-words { padding: 8px 40px 8px 14px; } .hb-name { font-size: 16px; } .hb-pin { top: 50%; margin-top: -12px; right: 10px; }
-  #dock { right: auto; left: 24px; bottom: 18px; width: 296px; box-sizing: border-box; } #dock button { font-size: 15px !important; padding: 0 !important; } #dock .nav-add { flex: 1.35; } .board-switch { max-width: 420px; }
-  #explorePage, #boardsPage, #deletedPage { padding-top: 22px; } #lensPills { padding-top: 0 !important; } .wall { gap: 12px; } .wall .card { margin-bottom: 12px; } #boardSelBar { left: 340px; } #toast, #undoBar { left: 368px !important; right: auto !important; bottom: 24px !important; }
-}
 /* 2.2 */
 .sort-up { display: flex; width: 100%; max-width: 460px; margin-top: 8px; border: 1px solid var(--save-b); border-radius: 999px; background: var(--save); box-shadow: var(--lift); transition: background-color 0.12s, color 0.12s, transform 0.12s; } .sort-up.ready { background: var(--ink); border-color: var(--ink); color: var(--bg); transform: scale(1.03); } .sort-up button { min-height: 52px; border: 0; background: none; color: inherit; font: 600 16px/1.2 var(--f); cursor: pointer; display: flex; align-items: center; justify-content: center; } #sortUp { flex: 1; min-width: 0; gap: 9px; padding: 6px 4px 6px 52px; } #sortUp span { min-width: 0; overflow-wrap: anywhere; } #sortUp svg { flex: none; } #sortLock { width: 52px; flex: none; border-left: 1px solid var(--save-b); border-radius: 0 999px 999px 0; } #sortLock[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .up-menu { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 40px)); max-height: min(430px, 60vh); overflow-y: auto; box-sizing: border-box; padding: 6px; border: 1px solid var(--faint); border-radius: 18px; background: var(--paper); box-shadow: 0 4px 12px rgba(60,50,40,0.12), 0 16px 44px rgba(60,50,40,0.22); } .up-menu[hidden] { display: none; } .up-menu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 6px 14px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 500 16px/1.25 var(--f); text-align: left; cursor: pointer; } .up-menu button:hover { background: var(--bg); } .up-menu button[aria-checked="true"] { background: var(--save); } .up-menu small { flex: none; font-size: 13px; color: var(--muted); }
@@ -663,6 +655,66 @@ button.hb:not(:disabled):active { transform: none; }
 #opening { position: fixed; left: 0; right: 0; top: 0; height: calc(100vh + 60px); height: calc(100lvh + 60px); z-index: 9999; background: var(--bg); color: var(--ink); display: grid; place-items: center; padding-bottom: 100px; box-sizing: border-box; cursor: pointer; }
 #opening svg { width: min(340px, 78vw); transform: rotate(-4deg); } #opening path { stroke-dasharray: 1; animation: write 0.2s linear both; } #opening.away { opacity: 0; transition: opacity 0.5s ease; }
 @keyframes write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* ═══ CARDSTOCK, Moody 2.4 ═══ Every picture sits on a white card on a warm table. Fabric patterns fill the card. */
+:root { --paper: #FFFFFF; --field: #FFFFFF; --bg-elevated: #FFFFFF; --bg-hover: #F7F5F1; --edge-c: #E4E1DA; --place: #E6E3DC; --sub: #4A4541; --r: 18px;
+  --lift: 0 1px 2px rgba(70,58,44,0.07), 0 8px 26px rgba(70,58,44,0.09); --soft: 0 1px 2px rgba(70,58,44,0.08);
+  --info: #2C5F86; --info-t: #D3E4F1; --good: #2F6B38; --good-t: #C8E4CA; --warn: #7A5A12; --warn-t: #F6EBC8; --bad: #8F3445; --bad-t: #ECD8DC;
+  --t1: 700 28px/1.15 var(--f); --t2: 500 17px/1.35 var(--f); --t3: 400 15px/1.5 var(--f); }
+html[data-theme="dark"] { --paper: #29272C; --field: #29272C; --bg-elevated: #29272C; --edge-c: #3A373F; --place: #333036; --sub: #CFCBD0; --lift: 0 1px 2px rgba(0,0,0,0.4), 0 8px 26px rgba(0,0,0,0.28); --soft: 0 1px 2px rgba(0,0,0,0.4);
+  --info: #9CC6E6; --info-t: #24425A; --good: #A3D3A9; --good-t: #28492F; --warn: #E6CF8A; --warn-t: #4D421F; --bad: #EAB3BF; --bad-t: #55303A; }
+body { font: var(--t3); }
+/* the card */
+.card { background: var(--paper) !important; border: 1px solid var(--edge-c); border-radius: var(--r) !important; box-shadow: var(--lift); padding: 9px; overflow: hidden; }
+.card .pic { position: relative; background: var(--place); border-radius: 2px; overflow: hidden; } .card.fabric { padding: 0; } .card.fabric .pic { border-radius: 0; }
+.card:hover img { opacity: 1; } .card-label { display: none !important; } .wall .card { border-radius: var(--r) !important; margin-bottom: 12px; background: var(--paper); }
+.pic:has(> img:not(.ld)), .bone .pic { animation: breathe 1.4s ease-in-out infinite alternate; } @keyframes breathe { to { opacity: 0.55; } }
+.wall { gap: 12px; padding: 4px 16px 0; } #boardGrid .grid { columns: 5 190px; column-gap: 12px; padding: 0 16px; } #boardGrid .card { margin-bottom: 12px; border-radius: var(--r) !important; }
+#boardGrid .grid.by-color, .grid.in-rows { gap: 12px; }
+@media (max-width: 640px) { #boardGrid .grid { columns: 3; column-gap: 8px; padding: 0 12px; } #boardGrid .card { padding: 5px; margin-bottom: 8px; border-radius: 12px !important; } #boardGrid .card.fabric { padding: 0; } #boardGrid .grid.by-color, .grid.in-rows { gap: 8px; } }
+/* Home: one row above the wall */
+#top, #homeTop, #explorePage, #boardsPage, #deletedPage { max-width: 1440px; margin-left: auto; margin-right: auto; box-sizing: border-box; } #top { padding: calc(10px + env(safe-area-inset-top)) 10px 6px 16px; } #homeTop { padding: 0 16px; } #navLogo svg { width: 158px; height: auto; }
+#searchInput { height: 46px; box-shadow: inset 0 0 0 1px var(--edge-c); }
+#homeRow { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 14px; scrollbar-width: none; } #homeRow::-webkit-scrollbar { display: none; } #homeRow > div { display: contents !important; }
+#homeRow .lens, #homeRow .hb, #homeRow .text-btn { flex: none; white-space: nowrap; } .lens, .sort-filter-pill, .btn, .board-action-btn, .new-board-btn, .board-delete-btn, .lb-board-btn { font: 500 15px/1.2 var(--f) !important; min-height: 46px; border-color: var(--edge-c); box-shadow: var(--soft); } .lens.active, .sort-filter-pill.active { border-color: var(--ink); }
+.btn-go { border-color: transparent; } .btn-no, .board-delete-btn { border-color: transparent; } #boardAddBtn, .btn-add { background: var(--ok); border-color: transparent; }
+.hb { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px 0 6px; border: 1px solid var(--edge-c); border-radius: 999px; background: var(--paper); box-shadow: var(--soft); font: 500 15px var(--f); color: var(--ink); } .hb img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: block; } .hb[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+#homeBoardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px 10px; } #homeBoardHead:empty { display: none; } #homeBoardHead h1 { font: var(--t1); overflow-wrap: anywhere; } #homeBoardHead p { color: var(--muted); } #homeBoardHead .btn { flex: none; }
+#colorRow { padding: 0 16px 14px; } .grid-heading { font: 700 17px/1.35 var(--f); padding: 24px 16px 8px; } .empty { font: var(--t2); color: var(--sub); }
+/* Bottom bar */
+#dock { left: 50%; right: auto; transform: translateX(-50%); width: min(430px, calc(100% - 24px)); box-sizing: border-box; border-color: var(--edge-c); box-shadow: var(--lift); gap: 4px; } #dock button { height: 48px; } #dock button.active { background: var(--bg); } #dock .nav-add { flex: 1.1; border-color: transparent !important; }
+/* Boards */
+.boards-header { padding: 16px 16px 4px; } .boards-title, .board-detail-name { font: var(--t1); letter-spacing: -0.01em; } #listColor, #detailColor { padding: 8px 16px 4px !important; } .boards-grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; padding: 12px 16px !important; }
+.board-card { border: 1px solid var(--edge-c); border-radius: var(--r); box-shadow: var(--lift); padding: 9px 9px 12px; } .board-cover { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; height: auto; aspect-ratio: 1.12; border-radius: 10px 10px 2px 2px; } .board-cover img { object-position: top; } .board-cover img:first-child { grid-row: 1 / 3; } .board-cover img:only-child { grid-column: 1 / 3; } .board-cover img:nth-child(2):last-child { grid-row: 1 / 3; } .board-cover-empty { height: auto; aspect-ratio: 1.12; background: var(--place); border-radius: 10px 10px 2px 2px; font: var(--t3); }
+.board-info { border: 0; padding: 10px 7px 0; } .board-name { font: 700 17px/1.3 var(--f); } .board-count { font: var(--t3); }
+.board-info { padding-right: 40px !important; } .board-pin { top: auto; right: 4px; bottom: 6px; width: 44px; min-height: 44px; height: 44px; background: none; border: 0; box-shadow: none; } .board-pin[aria-pressed="true"] { background: none; color: var(--ink); }
+.board-detail-header { margin: 4px 16px 12px; padding: 18px 20px 16px; background: var(--paper); border: 1px solid var(--edge-c); border-radius: var(--r); box-shadow: var(--lift); } #boardDetailCount { font: var(--t2); color: var(--sub); } #boardBack { padding: 4px 6px 0; } .board-tools { margin-top: 14px; } .board-switch { box-shadow: none; background: var(--bg); border: 0; } .board-switch button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: var(--soft); }
+.group-box { border: 0; background: none; box-shadow: none; margin: 0 0 14px; } .group-top { padding: 0 8px 0 4px; } .group-name { font: 700 17px/1.35 var(--f); } .group-count { font: var(--t3); } #boardGrid .group-body .grid { padding: 0 16px; } @media (max-width: 640px) { #boardGrid .group-body .grid { padding: 0 12px; } }
+/* One photo, like a museum label */
+#lb { background: var(--bg); } .lb-inner { max-width: 640px; padding: calc(66px + env(safe-area-inset-top)) 16px 60px; box-sizing: border-box; } .lb-close { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: auto; z-index: 8; background: var(--paper); border: 1px solid var(--edge-c); box-shadow: var(--soft); width: 46px; height: 46px; display: grid; place-items: center; }
+.lb-img-wrap { width: fit-content; max-width: 100%; margin: 0 auto; padding: 14px; background: var(--paper); border: 1px solid var(--edge-c); border-radius: var(--r) !important; box-shadow: var(--lift); box-sizing: border-box; } .lb-img-wrap.fabric { padding: 0; } #lbPic { position: relative; max-width: 100%; border-radius: 2px; overflow: hidden; background: var(--place); } #lbPic .lb-img { width: 100%; height: auto; max-height: none; background: none; }
+.lb-label { padding: 24px 4px 0; } .lb-label h1 { font: var(--t1); letter-spacing: -0.01em; overflow-wrap: anywhere; } .lb-label .lb-sub { font: var(--t2); color: var(--sub); margin-top: 5px; } .lb-label dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 20px; margin-top: 14px; } .lb-label dt { color: var(--muted); } .lb-label dd { overflow-wrap: anywhere; } .lb-label dd a { color: inherit; text-underline-offset: 3px; }
+.lb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 8px; } .lb-find { padding: 0; margin: 0 -7px; } #lbMoreSrc, .lb-meta .lb-user, #lbPurpose { display: none !important; }
+.lb-notes-wrap { padding: 10px 0 14px; border: 0; } .lb-notes { font: 400 16px var(--f); height: 46px; border: 0 !important; border-radius: 999px; background: var(--field); box-shadow: inset 0 0 0 1px var(--edge-c); padding: 0 18px; width: 100%; } .lb-meta { display: block; padding: 0; border: 0; } .lb-tags { max-width: none; justify-content: flex-start; gap: 0 18px; } .lb-tag { background: none !important; border: 0; border-radius: 0; padding: 0; min-height: 44px; font: 500 15px var(--f); color: var(--ink); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px; } .lb-tag:hover { color: var(--ink); }
+.lb-section { padding: 12px 0 0; border: 0; } .section-label { font: 700 17px/1.35 var(--f); display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin: 0; } .thumb-row { gap: 10px; margin: 0 -16px; padding: 4px 16px 22px; } .thumb { width: 116px; height: 140px; border-radius: 12px; border: 1px solid var(--edge-c); opacity: 1; box-shadow: var(--soft); background: var(--paper); }
+/* Sheets */
+.modal, .confirm-box { border-radius: 24px; background: var(--paper); } .modal-title { font: 700 17px/1.35 var(--f); } .modal input, .modal textarea { font-size: 16px; } .field label, .modal-status, .setting-note, .drop-hint, .field-status { font: var(--t3); }
+#sheet .modal { max-width: 430px; padding: 22px 18px 16px; } #sheetList { display: grid; gap: 8px; margin-top: 4px; } #sheetList .btn { width: 100%; text-align: left; justify-content: flex-start; } @media (max-width: 640px) { #sheet { align-items: flex-end; } #sheet .modal { width: calc(100% - 24px); margin-bottom: calc(12px + env(safe-area-inset-bottom)); } }
+.drop-zone { border: 0 !important; background: var(--ok); border-radius: 999px; min-height: 54px; padding: 0 !important; display: grid; place-items: center; margin-bottom: 10px; } .drop-hint { font: 500 16px var(--f); color: var(--ink); } .drop-zone.over { box-shadow: 0 0 0 3px var(--good); }
+.web-ask { align-items: center; background: var(--field); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--faint); padding-right: 4px; } .web-ask .nb-input { border: 0; height: 50px; padding: 0 0 0 18px; } .web-ask .btn { box-shadow: none; border: 0; background: none; }
+#manualFields summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+/* Status: the pastels, in their dark versions, always with an icon and words */
+#toast { background: var(--info-t); color: var(--info); font: 500 15px/1.4 var(--f); border-radius: 14px; box-shadow: var(--lift); padding: 13px 16px 13px 44px; left: 50% !important; right: auto !important; transform: translateX(-50%); width: min(430px, calc(100% - 24px)); max-width: none; box-sizing: border-box; animation: none; }
+#toast::before { content: ''; position: absolute; left: 14px; top: 14px; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--i) center/contain no-repeat; mask: var(--i) center/contain no-repeat; --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M10 9v8M10 4.5v1.2'/%3E%3C/svg%3E"); }
+#toast.ok { background: var(--good-t); color: var(--good); } #toast.ok::before { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M3 10l5 5L17 5'/%3E%3C/svg%3E"); }
+#toast.warn { background: var(--warn-t); color: var(--warn); } #toast.no { background: var(--bad-t); color: var(--bad); } #toast.warn::before, #toast.no::before { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M10 3v9M10 15v1.2'/%3E%3C/svg%3E"); }
+#toast small { display: block; font: 400 15px/1.4 var(--f); margin-top: 2px; overflow-wrap: anywhere; } #undoBar { left: 50% !important; right: auto !important; transform: translateX(-50%); width: min(430px, calc(100% - 24px)); box-sizing: border-box; animation: none; }
+/* Sort */
+#sortImgWrap { border-radius: 2px !important; box-shadow: none; } #sortCard { background: var(--paper); border: 1px solid var(--edge-c); border-radius: var(--r); box-shadow: var(--lift); padding: 11px; overflow: hidden; } #sortCard.fabric { padding: 0; } #sortCard.fabric #sortImgWrap { border-radius: 0 !important; } #sortCard.fabric #sortImg { width: min(320px, 70vw) !important; } .sort-actions button { border-color: transparent; } #sortBtnSave { background: var(--save); } .sort-up { border-color: transparent; } .up-menu, .next-row { border-color: var(--edge-c); }
+@media (min-width: 900px) { #homeRow { padding-left: 16px; } .thumb-row { margin: 0; padding-left: 0; } }
+@media print { #dock { display: none; } }
+#boardSwitch, .board-switch { max-width: 360px; } #homeTop > * { max-width: 640px; }
+#manualFields summary { list-style: none; gap: 8px; } #manualFields summary::-webkit-details-marker { display: none; } #manualFields summary::before { content: ''; width: 7px; height: 7px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; } #manualFields[open] summary::before { transform: rotate(45deg); }
+.lb-label dl { align-items: baseline; } .lb-label dd .lb-tag { min-height: 44px; margin: -11px 0; }
 ::view-transition-group(photo) { animation-duration: 0.32s; animation-timing-function: cubic-bezier(.3,0,.1,1); } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
 </style>
 </head>
@@ -676,19 +728,19 @@ button.hb:not(:disabled):active { transform: none; }
 </header>
 <nav id="dock" aria-label="Main">
   <button class="nav-tab active" id="tabExplore" onclick="goHome()">Home</button>
+  <button class="nav-tab" id="tabBoards" onclick="showBoards()">Boards</button>
   <button class="nav-tab" id="tabSort" onclick="showSort()">Sort</button>
-  <button class="nav-add" onclick="openUpload(document.body.dataset.page === 'boards' ? currentBoardId : null)">Add photos</button>
+  <button class="nav-add" onclick="openUpload(document.body.dataset.page === 'boards' ? currentBoardId : null)">Add</button>
 </nav>
 
 <section id="homeTop" aria-label="Find">
-  <input id="searchInput" name="moody-search" type="search" placeholder="Search your photos" aria-label="Search your photos" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
-  <div class="home-row"><span>Boards</span><button class="text-btn" id="tabBoards" type="button" onclick="showBoards()">See all</button></div>
-  <div id="homeBoards"></div>
+  <input id="searchInput" name="moody-search" type="search" placeholder="Search" aria-label="Search your photos" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
 </section>
 <div id="explorePage">
-  <div class="lens-row" id="lensPills"></div>
+  <div id="homeRow"><div id="lensPills"></div><div id="homeBoards"></div><div id="lensEnd"></div></div>
   <div id="colorRow" style="display:none"></div>
   <div id="filterPills" style="display:none"></div>
+  <div id="homeBoardHead"></div>
   <div class="next" id="homeNext"></div>
   <div class="grid" id="grid"></div>
   <div id="colorFar"></div>
@@ -698,19 +750,15 @@ button.hb:not(:disabled):active { transform: none; }
 
 <div id="boardsPage">
   <div class="boards-header" id="boardsHeader">
-    <span class="boards-title">All boards</span>
+    <h1 class="boards-title">Boards</h1>
     <button class="new-board-btn" onclick="createBoard()">New board</button>
   </div>
   <div class="lens-row" id="listColor"></div>
   <div class="boards-grid" id="boardsGrid"></div>
   <div id="boardIdeas"></div>
   <div id="boardDetail">
+    <div id="boardBack"><button class="icon-btn back-btn" onclick="leaveBoard()" aria-label="Back"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3 6 9l6 6"></path></svg></button></div>
     <div class="board-detail-header">
-      <div class="board-row">
-        <button class="icon-btn back-btn" onclick="leaveBoard()" aria-label="Back"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3 6 9l6 6"></path></svg></button>
-        <button class="text-btn" id="boardSortBtn" onclick="sortIn(currentBoardId)">Sort</button>
-        <button class="btn board-action-btn" id="boardAddBtn" onclick="openUpload(currentBoardId)">Add photos</button>
-      </div>
       <h1 class="board-detail-name" id="boardDetailName"></h1>
       <div id="boardDetailCount"></div>
       <div class="board-row" style="margin-top:12px"><div class="board-switch" id="boardSwitch" role="group" aria-label="How photos are shown">
@@ -718,10 +766,15 @@ button.hb:not(:disabled):active { transform: none; }
       </div></div>
       <div class="board-mode-tabs"><button class="board-mode-tab active" id="modeGalleryBtn" onclick="setBoardMode('gallery')">Gallery</button><button class="board-mode-tab" id="modeCanvasBtn" onclick="setBoardMode('canvas')">Canvas</button></div>
       <div class="board-tools">
-        <button class="board-action-btn" id="boardSelectBtn" onclick="startBoardSelect()">Select</button>
-        <button class="board-action-btn" id="boardPinBtn" onclick="pinBoard(currentBoardId)">Pin</button>
-        <button class="board-action-btn" id="boardShareBtn" onclick="shareBoard()">Share</button>
-        <button class="board-delete-btn" onclick="deleteCurrentBoard()" aria-label="Delete board">Delete</button>
+        <button class="board-action-btn" id="boardAddBtn" onclick="openUpload(currentBoardId)">Add photos</button>
+        <button class="board-action-btn" id="boardSortBtn" onclick="sortIn(currentBoardId)">Sort</button>
+        <button class="board-action-btn" type="button" onclick="boardMore()">More</button>
+        <div id="boardMoreSrc" hidden>
+          <button id="boardSelectBtn" onclick="startBoardSelect()">Select photos</button>
+          <button id="boardPinBtn" onclick="pinBoard(currentBoardId)">Pin to Home</button>
+          <button id="boardShareBtn" onclick="shareBoard()">Share</button>
+          <button class="del" onclick="deleteCurrentBoard()">Delete board</button>
+        </div>
       </div>
     </div>
     <div class="lens-row" id="detailColor"></div>
@@ -794,7 +847,7 @@ button.hb:not(:disabled):active { transform: none; }
 </div>
 <div class="modal-bg" id="groupModal">
   <div class="modal" style="max-width:380px">
-    <div class="modal-title" id="groupTitle"></div>
+    <div class="modal-title" id="groupTitle"></div><p id="groupWhy" class="setting-note">A group keeps related photos together on this board, like Camo.</p>
     <button class="modal-close" aria-label="Close" onclick="closeGroupSheet()">×</button>
     <div id="groupList"></div>
     <input class="nb-input" id="groupName" placeholder="Group name, like Tartan" aria-label="Group name" autocomplete="off">
@@ -820,7 +873,7 @@ button.hb:not(:disabled):active { transform: none; }
 </div>
 
 <!-- VIEW-ONLY BANNER -->
-<div id="viewOnlyBanner">Viewing shared board — read only</div>
+<div id="viewOnlyBanner">Shared with you</div>
 
 
 <div id="sortPage" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:350; flex-direction:column; align-items:center;">
@@ -864,7 +917,7 @@ button.hb:not(:disabled):active { transform: none; }
   <div style="font-size:13px;   color:var(--ink); margin-bottom:4px;">Recently Deleted</div>
   <div style="font-size:13px; color:var(--muted); font-style:italic; margin-bottom:20px;">Photos stay here for 7 days, then are removed permanently.</div>
   <div id="deletedGrid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px;"></div>
-  <div id="deletedEmpty" style="display:none; padding:60px 0; text-align:center; color:var(--muted); font-size:13px; font-style:italic;">Nothing in the trash.</div>
+  <div id="deletedEmpty" style="display:none; padding:60px 0; text-align:center; color:var(--muted); font-size:13px; font-style:italic;">Nothing deleted in the last 7 days.</div>
 </div>
 
 <!-- LIGHTBOX -->
@@ -872,34 +925,36 @@ button.hb:not(:disabled):active { transform: none; }
   <button class="lb-close" onclick="closeFrom()" aria-label="Close">×</button>
   <div class="lb-inner">
     <div class="lb-img-wrap" id="lbImgWrap">
-      <img class="lb-img" id="lbImg" src="" alt="" draggable="false">
+      <div id="lbPic"><img class="lb-img" id="lbImg" src="" alt="" draggable="false"></div>
       <button class="lb-step" id="lbPrev" type="button" onclick="stepPhoto(-1)" aria-label="Previous photo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3 6 9l6 6"></path></svg></button>
       <button class="lb-step" id="lbNext" type="button" onclick="stepPhoto(1)" aria-label="Next photo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 3l6 6-6 6"></path></svg></button>
     </div>
-    <div class="lb-find"><div id="lbColors" role="group" aria-label="Colors in this photo"></div><button class="btn" type="button" onclick="likeThis(currentId)">More like this</button></div>
-    <div class="lb-meta">
-      <div>
-        <div class="lb-user" id="lbUser"></div>
-        <div class="lb-caption" id="lbCaption"></div>
-        <div class="lb-date" id="lbDate"></div>
+    <section class="lb-label">
+      <h1 id="lbName"></h1>
+      <p class="lb-sub" id="lbCaption"></p>
+      <dl id="lbFacts"></dl>
+      <div class="lb-acts">
+        <button class="btn btn-go" onclick="openBoardPicker()">Add to board</button>
+        <button id="lbShareBtn" class="btn" onclick="shareFromLb()">Share</button>
+        <button class="btn" type="button" onclick="photoMore()">More</button>
       </div>
-      <div class="lb-tags" id="lbTags"></div>
-    </div>
-    <div class="lens-row" id="lbPurpose" style="padding:12px 24px 0;"></div>
-    <div class="lb-notes-wrap">
-      <input class="lb-notes" id="lbNotes" placeholder="add a note…" type="text">
-    </div>
-    <div style="display:flex;gap:10px;align-items:center;padding:0 24px;margin-top:12px;flex-wrap:wrap;">
-    <button class="lb-board-btn" onclick="openBoardPicker()" style="margin:0;">+ Add to board</button>
-    <button id="lbShareBtn" class="lb-board-btn" onclick="shareFromLb()" style="margin:0;">Share or save</button>
-    <button id="recropBtn" class="lb-board-btn" onclick="recropFromLb()" style="margin:0;">Recrop</button>
-    <button id="lbOriginalBtn" class="lb-board-btn" onclick="toggleLbOriginal()" style="margin:0;display:none;">See original</button>
-    <button class="lb-board-btn" id="lbRetagBtn" onclick="retagFromLb()" style="margin:0;">Re-tag</button>
-    <button class="lb-board-btn" id="lbCensorBtn" onclick="autoCensorFromLb()" style="margin:0;">Auto-censor</button>
-    <button class="lb-board-btn" id="lbPinBtn" onclick="togglePinFromLb()" style="margin:0;display:none;">Pin to top</button>
-    <button class="lb-board-btn" id="lbRemoveBoardBtn" onclick="removeFromBoardLb()" style="margin:0;display:none;">Remove from board</button>
-    <button class="lb-delete-btn" onclick="deleteFromLb()" style="margin-left:auto;font-size:13px;background:var(--no);border:1px solid var(--no-b);color:var(--ink);padding:6px 14px;cursor:pointer;font-family:var(--f);transition:all 0.15s;">Delete photo</button>
-  </div>
+      <div id="lbMoreSrc">
+        <button onclick="editName()">Name and details</button>
+        <button id="recropBtn" onclick="recropFromLb()">Crop</button>
+        <button id="lbOriginalBtn" onclick="toggleLbOriginal()">See original</button>
+        <button id="lbShapeBtn" onclick="toggleShape()"></button>
+        <button id="lbRetagBtn" onclick="retagFromLb()">Tag again</button>
+        <button id="lbCensorBtn" onclick="autoCensorFromLb()">Cover part of it</button>
+        <button onclick="purposeSheet()">Purpose</button>
+        <button id="lbPinBtn" onclick="togglePinFromLb()">Pin to top</button>
+        <button id="lbRemoveBoardBtn" onclick="removeFromBoardLb()">Take off this board</button>
+        <button class="del" onclick="deleteFromLb()">Delete photo</button>
+      </div>
+      <div class="lb-find"><div id="lbColors" role="group" aria-label="Colors in this photo"></div></div>
+      <div class="lb-notes-wrap"><input class="lb-notes" id="lbNotes" placeholder="Add a note" aria-label="Note" type="text"></div>
+      <div class="lb-meta"><div class="lb-tags" id="lbTags"></div></div>
+      <div id="lbPurpose"></div>
+    </section>
     <div class="lb-section" id="lbPairSection" style="display:none">
       <div class="section-label">Connections</div>
       <div id="lbPairList"></div>
@@ -914,13 +969,18 @@ button.hb:not(:disabled):active { transform: none; }
       <button class="see-all" id="lbSeeAll"></button>
     </div>
     <div class="lb-section" id="lbRelatedSection" style="display:none">
-      <div class="section-label">Related</div>
+      <div class="section-label">More like this<button class="text-btn" type="button" onclick="likeThis(currentId)">See all</button></div>
       <div class="thumb-row" id="lbRelatedStrip"></div>
     </div>
   </div>
 </div>
 
 <!-- FULL SCREEN PHOTO -->
+<div class="modal-bg" id="sheet"><div class="modal" role="dialog" aria-labelledby="sheetTitle"><div class="modal-title" id="sheetTitle"></div><button class="modal-close" aria-label="Close" onclick="closeSheet()">×</button><div id="sheetList"></div></div></div>
+<div class="modal-bg" id="nameModal"><div class="modal" style="max-width:430px"><div class="modal-title">Name and details</div><button class="modal-close" aria-label="Close" onclick="document.getElementById('nameModal').classList.remove('open')">×</button>
+  <div class="field"><label for="nameInput">Name</label><input id="nameInput" type="text" autocomplete="off" placeholder="Leave empty to use the first tag"></div>
+  <div class="field"><label for="kindInput">Kind</label><input id="kindInput" type="text" autocomplete="off" placeholder="Show flyer, woodcut, fabric swatch"></div>
+  <button class="modal-save" onclick="saveName()">Save</button></div></div>
 <div id="viewer" aria-label="Photo, full screen">
   <img id="viewerImg" src="" alt="">
   <div class="cv-bar" id="viewerBar">
@@ -961,29 +1021,29 @@ button.hb:not(:disabled):active { transform: none; }
 <!-- RETAG MODAL -->
 <div class="modal-bg" id="retagModal">
   <div class="modal" style="max-width:460px;">
-    <div class="modal-title">Re-tag Photo</div>
+    <div class="modal-title">Tag again</div>
     <button class="modal-close" onclick="closeRetag()">×</button>
     <div id="retagStatus" class="modal-status" style="text-align:left;margin-bottom:12px;min-height:18px;"></div>
     <div id="retagPreview" style="display:flex;gap:12px;margin-bottom:16px;align-items:flex-start;">
       <img id="retagThumb" src="" style="width:72px;height:88px;object-fit:cover;flex-shrink:0;background:var(--place);">
       <div style="flex:1;min-width:0;">
         <div class="field" style="margin-bottom:8px;">
-          <label>@username</label>
-          <input id="retagUser" type="text" placeholder="detected username">
+          <label>Where it came from</label>
+          <input id="retagUser" type="text" placeholder="A name, account or site">
         </div>
         <div class="field" style="margin-bottom:8px;">
           <label>Caption</label>
-          <input id="retagCaption" type="text" placeholder="detected caption">
+          <input id="retagCaption" type="text" placeholder="">
         </div>
         <div class="field">
           <label>Date</label>
-          <input id="retagDate" type="text" placeholder="detected date">
+          <input id="retagDate" type="text" placeholder="">
         </div>
       </div>
     </div>
     <div class="field" style="margin-bottom:12px;">
-      <label>Visual Tags <span style="text-transform:none;letter-spacing:0;font-style:italic">(comma separated — edit freely)</span></label>
-      <input id="retagTags" type="text" placeholder="tags will appear here after analysis">
+      <label>Tags</label>
+      <input id="retagTags" type="text" placeholder="Separate tags with commas">
     </div>
     <button class="modal-save" id="retagSaveBtn" disabled onclick="saveRetag()">Save</button>
     <div class="modal-status" id="retagSaveStatus"></div>
@@ -993,16 +1053,16 @@ button.hb:not(:disabled):active { transform: none; }
 <!-- UPLOAD MODAL -->
 <div class="modal-bg" id="uploadModal">
   <div class="modal">
-    <div class="modal-title" id="uploadTitle">Add to Moody</div>
+    <div class="modal-title" id="uploadTitle">Add photos</div>
     <button class="modal-close" onclick="closeUpload()">×</button>
     <div class="drop-zone" id="dropZone">
       <input type="file" id="fileInput" accept="image/*,.zip,application/zip" multiple aria-label="Choose photos or a zip">
-      <div class="drop-hint">Tap to choose photos or a zip, or drop them here</div>
+      <div class="drop-hint">Choose photos</div>
     </div>
     <button class="modal-save alt" onclick="pasteFromButton()" style="margin:8px 0 0;">Paste image</button>
     <form class="web-ask" onsubmit="event.preventDefault(); grabPage(document.getElementById('webUrl').value, uploadBoard);">
-      <input id="webUrl" class="nb-input" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Or paste a web page link" aria-label="Web page link">
-      <button class="btn btn-go">Find images</button>
+      <input id="webUrl" class="nb-input" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Or paste a link" aria-label="Web page link">
+      <button class="btn btn-go">Read</button>
     </form>
     <div id="bigSet" style="display:none" role="status"></div>
     <div class="drop-previews" id="dropPreviews"></div>
@@ -1010,12 +1070,12 @@ button.hb:not(:disabled):active { transform: none; }
       <div class="modal-status" id="scrapeStatus" style="text-align:left;margin-bottom:12px;"></div>
       <div id="scrapedCards"></div>
     </div>
-    <div id="manualFields">
-      <div class="field"><label>Purpose <span style="text-transform:none;letter-spacing:0;font-style:italic">(optional, or decide in Sort)</span></label><div class="lens-row" id="upPurpose"></div></div>
-      <div class="field"><label>Note</label><input id="upNote" type="text" placeholder="why you saved it"></div>
-      <div class="field"><label>@username / source <span style="text-transform:none;letter-spacing:0;font-style:italic">(optional)</span></label><input id="upUser" type="text" placeholder="e.g. kothoffline"></div>
-      <div class="field"><label>Extra tags <span style="text-transform:none;letter-spacing:0;font-style:italic">(comma separated)</span></label><input id="upTags" type="text" placeholder="outdoor, red, editorial"></div>
-    </div>
+    <details id="manualFields"><summary>Note, source and tags</summary>
+      <div class="field"><label>Purpose</label><div class="lens-row" id="upPurpose"></div></div>
+      <div class="field"><label>Note</label><input id="upNote" type="text" placeholder="Why you saved it"></div>
+      <div class="field"><label>Where it came from</label><input id="upUser" type="text" placeholder="A name, account or site"></div>
+      <div class="field"><label>Extra tags</label><input id="upTags" type="text" placeholder="Outdoor, red, editorial"></div>
+    </details>
     <button class="modal-save" id="saveBtn" disabled onclick="saveUpload()">Save</button>
     <div class="modal-status" id="uploadStatus"></div>
   </div>
@@ -1077,26 +1137,26 @@ button.hb:not(:disabled):active { transform: none; }
     <div class="modal-title">Settings</div>
     <button class="modal-close" onclick="document.getElementById('settingsModal').classList.remove('open')">×</button>
     <div class="setting-links"><button class="btn" type="button" onclick="closeSettings(); showDeleted()">Recently deleted</button><button class="btn" type="button" onclick="closeSettings(); openNotes()">Write a note</button></div>
-    <p class="setting-note">Your GitHub key opens the private photo storage. The Gemini key adds automatic tags.</p>
+    <p class="setting-note">The storage key opens your private photos on GitHub. The tagging key sends each photo you add to Google’s Gemini, which writes its tags.</p>
     <div class="field">
-      <label>GitHub Token</label>
+      <label>Storage key</label>
       <input id="ghTokenInput" name="moody-storage" type="text" class="key-box" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="ghp_…">
       <div class="field-status" id="ghTokenStatus"></div>
     </div>
     <div class="field">
-      <label>Gemini API Key (optional)</label>
+      <label>Tagging key, optional</label>
       <input id="geminiInput" name="moody-tags" type="text" class="key-box" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="AIza…">
       <div class="field-status" id="geminiStatus"></div>
     </div>
     <button class="modal-save" onclick="saveSettings()">Save</button>
-    <button class="modal-save" onclick="closeSettings(); bulkRetag();" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Tag untagged photos</button>
-    <button class="modal-save" id="auditCensorBtn" onclick="startCensorAudit()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Audit sensitive content</button>
+    <button class="modal-save" onclick="closeSettings(); bulkRetag();" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Write missing tags</button>
+    <button class="modal-save" id="auditCensorBtn" onclick="startCensorAudit()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Find photos to cover</button>
     <button class="modal-save" id="dupeScanBtn" onclick="startDupeScan()" style="margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--muted);">Find duplicates</button>
     <button class="modal-save alt" id="latelyBtn" onclick="toggleLately()" style="margin-top:8px;"></button>
     <div id="dupeScanStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div id="auditCensorStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div class="modal-status" id="settingsStatus"></div>
-    <p class="app-version">Moody 2.3.1</p>
+    <p class="app-version">Moody 2.4</p>
   </div>
 </div>
 
@@ -1294,7 +1354,7 @@ async function forgetDevice() {
 }
 async function prepareStore() {
   if (!getGhToken()) {
-    STORE_MSG = new URLSearchParams(location.search).has('board') ? 'This board is private.' : 'Add your GitHub key in Settings to open Moody.';
+    STORE_MSG = new URLSearchParams(location.search).has('board') ? 'This board is private.' : 'Add your storage key in Settings to open your photos.';
     return false;
   }
   // The image worker is a speed-up, never a gate: some iPhone browsers leave it waiting forever.
@@ -1368,9 +1428,13 @@ document.addEventListener('error', function(e) {
 // tags and files them (tools/import_inbox.py there), so Moody never has to stay open.
 // Here we only say what is on its way and pick up new photos while the app is on screen.
 var _inboxBusy = false, _inboxAt = 0, _inboxTimer = null, _inboxSince = 0;
-function toast(text, ms) {
+function oops(text) { var x = String(text).split('\n\n'); toast(x[0].replace(/:$/, '.'), 12000, /^(saved|added|uploaded)/i.test(x[0]) ? 'warn' : 'no', x.slice(1).join(' ')); }
+function notSynced(why) { toast('Saved on this device. Not synced yet.', 12000, 'warn', why); }
+function toast(text, ms, kind, more) {
   var t = document.getElementById('toast');
+  t.className = kind || (/^(saved|pinned|added|copied|crop saved|kept)/i.test(text) || / is pinned |^\d+ new photos? added/.test(text) ? 'ok' : /could not|did not/i.test(text) ? 'no' : '');
   t.onclick = null; t.textContent = text; t.style.display = text ? 'block' : 'none';
+  if (text && more) t.appendChild(mk('small', '', more));
   clearTimeout(t._t); if (ms) t._t = setTimeout(function() { t.style.display = 'none'; }, ms);
 }
 // Merges photos saved elsewhere into this session. Unsaved edits made here stay.
@@ -1569,7 +1633,7 @@ function drawWheel(c) {
   g.putImageData(im, 0, 0);
 }
 function renderColorRow() {
-  var el = document.getElementById('colorRow'), slot = document.getElementById({ explore: 'lensPills', boards: 'listColor', board: 'detailColor' }[colorPlace()]);
+  var el = document.getElementById('colorRow'), slot = document.getElementById({ explore: 'homeRow', boards: 'listColor', board: 'detailColor' }[colorPlace()]);
   if (slot.nextElementSibling !== el) slot.after(el); // one wheel, shown under the pills of the page he is on
   el.style.display = colorsOpen ? '' : 'none';
   el.innerHTML = '';
@@ -1794,7 +1858,7 @@ function setPurpose(id, name) {
   if (!p) return;
   p.purpose = name; p.purpose_confirmed = true; logInteraction(id, 'keep');
   syncPostsToGitHub().then(function(r) {
-    if (!r.ok) alert('Purpose was set here but did not save to GitHub:\n\n' + r.reason);
+    if (!r.ok) notSynced(r.reason);
   });
 }
 function renderLbPurpose(p) {
@@ -1828,23 +1892,23 @@ function colorPills(el) {
 }
 function renderLensPills() {
   var el = document.getElementById('lensPills');
-  el.innerHTML = '';
+  var end = document.getElementById('lensEnd'); el.innerHTML = end.innerHTML = '';
   var like = activeLike && postById(activeLike);
   if (like) {
     var lk = mk('button', 'lens active'), li = mk('img', 'like-thumb'); lk.type = 'button'; li.alt = ''; useThumb(li, like); lk.appendChild(li); lk.appendChild(document.createTextNode('Like this')); lk.onclick = function() { openLb(like.id); }; el.appendChild(lk);
     var x = mk('button', 'lens', 'Clear'); x.type = 'button'; x.onclick = function() { activeLike = null; renderLensPills(); renderGrid(); }; el.appendChild(x);
   }
   (like ? [] : ['all'].concat(latelyOn() ? 'lately' : [])).forEach(function(name) {
-    var b = mk('button', 'lens' + (activeLens === name ? ' active' : ''), { all: 'All', lately: 'Lately' }[name]);
-    b.type = 'button'; b.setAttribute('aria-pressed', activeLens === name);
-    b.onclick = function() { activeLens = name; renderLensPills(); renderGrid(); };
+    var b = mk('button', 'lens' + (activeLens === name && !homeBoard ? ' active' : ''), { all: 'All', lately: 'Lately' }[name]);
+    b.type = 'button'; b.setAttribute('aria-pressed', activeLens === name && !homeBoard);
+    b.onclick = function() { activeLens = name; homeBoard = ''; renderLensPills(); renderGrid(); };
     el.appendChild(b);
   });
   if (!like) colorPills(el);
-  if (!activeColor && activeLens === 'all' && !activeSearch && !like) {
+  if (!activeColor && activeLens === 'all' && !activeSearch && !like && !homeBoard) {
     var sh = mk('button', 'lens', 'Shuffle'); sh.type = 'button';
     sh.onclick = function() { resetSessionOrder(); renderGrid(); window.scrollTo(0, 0); };
-    el.appendChild(sh);
+    end.appendChild(sh);
   }
 }
 var uploadPurpose = '';
@@ -2108,7 +2172,7 @@ function mergeBoard(base, local, remote) {
 async function ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt, both) {
   _attempt = _attempt || 0;
   var token = getGhToken();
-  if (!token) return { ok: false, reason: 'No GitHub token set (Settings) — this change is only saved on this device.' };
+  if (!token) return { ok: false, reason: 'Connect Moody in Settings, then try again.' };
   var base = GH_BASE[file];
   if (!base) return { ok: false, reason: file + ' never loaded from GitHub on this device, so saving is blocked to protect your collection. Reload the app and try again.' };
   var api = 'https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/' + file;
@@ -3184,7 +3248,7 @@ async function saveWeb() {
     closeWeb();
     toast(urls.length + (urls.length === 1 ? ' image is' : ' images are') + ' being saved. Ready in a minute or two. You can close Moody.', 8000);
     checkInboxLater();
-  } catch(e) { updateWeb(); alert('Nothing was saved: ' + e.message); }
+  } catch(e) { updateWeb(); oops('Nothing was saved: ' + e.message); }
 }
 function webWaiting() { try { return JSON.parse(localStorage.getItem('m2_web_wait') || '{}'); } catch(e) { return {}; } }
 // Says how a batch turned out once the Action has been through it.
@@ -3465,7 +3529,7 @@ function editBoard(change) {
   if (!board || VIEW_ONLY) return Promise.resolve();
   change(board);
   renderBoardGallery(board);
-  return saveBoards(getBoards()).then(function(r) { if (!r.ok) alert('This changed here, but did not sync permanently:\n\n' + r.reason); return r; });
+  return saveBoards(getBoards()).then(function(r) { if (!r.ok) notSynced(r.reason); return r; });
 }
 // Groups can hold photos and other groups. g.parent is the group it sits in, or null for the board itself.
 var addTarget = null, newGroupIn = null; // the group photos are being picked for; where a new group goes
@@ -3554,7 +3618,7 @@ function renderBoardGallery(board) {
       h.appendChild(mkBtn(allShut ? 'Open all' : 'Close all', function() { foldGroups(groups.map(function(g) { return g.id; }), !allShut); }, 'text-btn'));
     }
     host.appendChild(h);
-    if (!top.length) host.appendChild(mk('div', 'group-hint', 'Keep related photos together on this board, like Camo or Tartan. Make a group here, or press and hold a photo to pick some.'));
+
   }
   if (activeColor) { // groups holding most of the color first
     var much = function(g) { var l = g.ids.filter(function(id) { return byId[id]; }); return l.length ? l.reduce(function(t, id) { return t + near[id]; }, 0) / l.length : 0; };
@@ -3667,6 +3731,7 @@ var groupEditing = null, groupMarks = {}; // marks: which groups the picked phot
 function openGroupSheet(id, inside) {
   var board = openBoardObj(), g = id && groupOf(board, id), ids = selectedIds(), n = ids.length, list = document.getElementById('groupList'), up = inside && groupOf(board, inside);
   groupEditing = g ? g.id : null; newGroupIn = inside || null; groupMarks = {};
+  document.getElementById('groupWhy').hidden = !!(g || n);
   document.getElementById('groupTitle').textContent = g ? 'Edit group' : n ? 'Groups for ' + n + (n === 1 ? ' photo' : ' photos') : 'New group' + (up ? ' inside ' + up.name : '');
   var name = document.getElementById('groupName');
   name.value = g ? g.name : n ? document.getElementById('boardSelFind').value.trim().replace(/^./, function(c) { return c.toUpperCase(); }) : '';
@@ -3970,7 +4035,7 @@ function setActivePage(page) {
   document.body.classList.remove('canvas-open');
   [['explore', 'explorePage', 'block'], ['boards', 'boardsPage', 'block'], ['sort', 'sortPage', 'flex'], ['pair', 'pairPage', 'block'], ['deleted', 'deletedPage', 'block']].forEach(function(x) { document.getElementById(x[1]).style.display = x[0] === page ? x[2] : 'none'; });
   document.body.dataset.page = page;
-  document.getElementById('tabExplore').classList.toggle('active', page === 'explore' || page === 'boards');
+  document.getElementById('tabExplore').classList.toggle('active', page === 'explore'); document.getElementById('tabBoards').classList.toggle('active', page === 'boards');
   document.getElementById('tabSort').classList.toggle('active', page === 'sort');
   if (page === 'explore' || page === 'boards') renderBoardColor();
 }
@@ -3980,8 +4045,8 @@ function goHome() {
   var there = document.body.dataset.page === 'explore' && window.scrollY < 60;
   if (currentId) closeLb();
   if (currentBoardId) closeBoard();
-  if (there && (activeSearch || activeColor || activeLike || activeLens !== 'all')) {
-    document.getElementById('searchInput').value = ''; activeSearch = ''; activeLike = null; activeColor = secondColor = ''; activeLens = 'all'; colorsOpen = addingColor = false; renderColorRow(); renderLensPills(); renderGrid();
+  if (there && (activeSearch || activeColor || activeLike || homeBoard || activeLens !== 'all')) {
+    document.getElementById('searchInput').value = ''; activeSearch = ''; activeLike = null; homeBoard = ''; activeColor = secondColor = ''; activeLens = 'all'; colorsOpen = addingColor = false; renderColorRow(); renderLensPills(); renderGrid();
   }
   showExplore(); window.scrollTo(0, 0);
 }
@@ -4030,7 +4095,7 @@ function renderDeleted() {
     restoreBtn.onclick = function() {
       restoreBtn.disabled = true;
       restoreFromTrash(t.post.id).then(function(r) {
-        if (!r.ok) alert('Restore did not sync permanently:\n\n' + r.reason);
+        if (!r.ok) notSynced(r.reason);
         renderDeleted();
         renderGrid();
       });
@@ -4042,7 +4107,7 @@ function renderDeleted() {
       if (!confirm('Permanently delete this photo now? This cannot be undone.')) return;
       killBtn.disabled = true;
       deleteForeverFromTrash(t.post.id).then(function(r) {
-        if (!r.ok) alert('Delete did not sync permanently:\n\n' + r.reason);
+        if (!r.ok) notSynced(r.reason);
         renderDeleted();
       });
     };
@@ -4089,7 +4154,7 @@ document.getElementById('searchInput').addEventListener('input', function(e) {
 });
 
 function match(p, term) {
-  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.file_name || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).concat(p.old_boards || []).concat(pairsOf(p.id).map(function(x) { return x.text; })).join(' ').toLowerCase();
+  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.file_name || '', p.name || '', p.kind || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).concat(p.old_boards || []).concat(pairsOf(p.id).map(function(x) { return x.text; })).join(' ').toLowerCase();
   return term.split(/\s+/).every(function(t) { return hay.indexOf(t) >= 0; });
 }
 function getFiltered() {
@@ -4144,26 +4209,29 @@ function renderGrid() {
   var empty = document.getElementById('empty');
   var filtered = getFiltered();
   renderHomeTop();
+  if (homeBoard) { var hbo = getBoards().find(function(b) { return b.id === homeBoard; }), at = {}; (hbo.postIds || []).forEach(function(id, k) { at[id] = k + 1; }); filtered = filtered.filter(function(p) { return at[p.id]; }).sort(function(a, b) { return at[a.id] - at[b.id]; }); }
   empty.classList.toggle('show', filtered.length === 0);
   if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0 && GH_BASE['posts.json']) {
-    empty.textContent = 'Nothing here yet. Tap Add photos to save your first photo.';
+    empty.textContent = 'Nothing here yet. Tap Add to save your first photo.';
+  } else if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0 && !getGhToken()) {
+    empty.innerHTML = ''; empty.appendChild(mk('p', '', STORE_MSG || 'Your photos are private.')); var cn = mkBtn('Connect Moody', openSettings, 'btn-go'); cn.style.marginTop = '16px'; empty.appendChild(cn);
   } else if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0) {
     empty.textContent = STORE_MSG || 'Could not load your photos. Check your connection and reload.';
   } else if (filtered.length === 0 && !postsReady) {
-    empty.textContent = 'Connecting…';
+    empty.textContent = 'Connecting…'; empty.classList.remove('show'); bones(grid); return;
   } else if (filtered.length === 0) {
-    empty.textContent = 'No results';
+    empty.textContent = 'Nothing matches.';
   }
   if (activeLens === 'lately' && !activeSearch) {
     if (SEED_POSTS.length < LATELY_MIN) { filtered = []; empty.classList.add('show'); empty.textContent = 'Lately needs at least ' + LATELY_MIN + ' photos before it can suggest anything.'; }
     else filtered = latelyPosts(filtered);
   }
-  var ordered = activeLens === 'lately' && !activeSearch ? filtered : (activeUser === 'all' && !activeSearch && !activeColor && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
+  var ordered = activeLens === 'lately' && !activeSearch ? filtered : (activeUser === 'all' && !activeSearch && !activeColor && !homeBoard && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
   if (activeLike && !activeSearch && !activeColor) ordered = likeRank(activeLike, filtered);
   document.getElementById('colorFar').innerHTML = '';
   var nextAt = document.getElementById('homeNext'), nextOn = activeLens === 'lately' && !activeSearch && !activeColor && !activeLike && filtered.length > 0;
   if (!nextOn) nextAt.innerHTML = ''; else if (!nextAt.firstChild) renderNext(nextAt);
-  var key = [activeLike, activeLens, activeSearch, activeColor, secondColor, activeUser].join('|');
+  var key = [homeBoard, activeLike, activeLens, activeSearch, activeColor, secondColor, activeUser].join('|');
   _wallColor = activeColor + secondColor;
   if (activeColor) {
     var ranked = byColor(filtered), near = ranked.filter(function(x) { return x.s >= CLOSE; }), far = ranked.slice(near.length), more = document.getElementById('colorFar');
@@ -4189,9 +4257,19 @@ function renderGrid() {
 }
 
 function bustUrl(post) { if (LOCAL_IMG[post.id]) return LOCAL_IMG[post.id]; return post.image ? post.image + '?v=' + (post.rev || post.id) : ''; }
+// A fabric pattern fills its card; anything else sits on a white margin with its own corners. post.card is his own choice.
+var PATTERN = /camo|tartan|plaid|leopard|cheetah|animal print|zebra|gingham|houndstooth|argyle/i, CLOTH = /\b(pattern|textile|fabric|swatch|texture|print|weave)/i,
+  THING = /\b(person|woman|man|model|hand|finger|jacket|coat|shirt|skirt|trouser|pants|jeans|shoe|boot|bag|handbag|purse|backpack|hat|cap|beanie|dress|boxer|shorts|vest|tie|scarf|keychain|padlock|lock|wearing|editorial|outfit|poster|flyer|cartoon|character|illustration|logo|screenshot|mannequin)s?\b/i, _swatch = {};
+function isSwatch(p) {
+  if (!p) return false; if (p.card) return p.card === 'swatch';
+  var t = (p.visual_tags || []).join(' ') + ' ' + (p.description || ''), c = _swatch[p.id];
+  if (!c || c.t !== t) c = _swatch[p.id] = { t: t, y: PATTERN.test(t) && CLOTH.test(t) && !THING.test(t) };
+  return c.y;
+}
 function makeCard(post, onClick) {
   var card = document.createElement('div');
-  card.className = 'card';
+  card.className = 'card' + (isSwatch(post) ? ' fabric' : '');
+  var pic = mk('div', 'pic'); card.appendChild(pic);
   var img = document.createElement('img');
   img.loading = 'lazy';
   img.decoding = 'async';
@@ -4201,13 +4279,13 @@ function makeCard(post, onClick) {
   // whole grid of lazy images read as the page "flashing" on open.
   if (img.complete && img.naturalWidth) img.classList.add('ld');
   else img.onload = function() { img.classList.add('ld'); };
-  card.appendChild(img);
+  pic.appendChild(img);
   if (post.censor_boxes && post.censor_boxes.length) {
     post.censor_boxes.forEach(function(box) {
       var cb = document.createElement('div');
       cb.style.cssText = 'position:absolute;left:' + box.x + '%;top:' + box.y + '%;width:' + box.w + '%;height:' + box.h + '%;background:#000;cursor:pointer;transition:opacity 0.2s;';
       cb.addEventListener('click', function(e) { e.stopPropagation(); cb.style.opacity = cb.style.opacity === '0' ? '1' : '0'; });
-      card.appendChild(cb);
+      pic.appendChild(cb);
     });
   }
   var label = document.createElement('div');
@@ -4351,16 +4429,11 @@ function openLb(id, passing) {
       cb.className = 'lb-censor';
       cb.style.cssText = 'position:absolute;left:' + box.x + '%;top:' + box.y + '%;width:' + box.w + '%;height:' + box.h + '%;background:#000;cursor:pointer;z-index:5;';
       cb.addEventListener('click', function() { cb.style.opacity = cb.style.opacity === '0' ? '1' : '0'; });
-      document.getElementById('lbImgWrap').appendChild(cb);
+      document.getElementById('lbPic').appendChild(cb);
     });
   }
 
-  var userEl = document.getElementById('lbUser');
-  userEl.textContent = post.username === 'unknown' ? '' : '@' + post.username;
-  userEl.onclick = function() { closeLb(); setUser(post.username); };
-  document.getElementById('lbCaption').textContent = post.caption || post.description || '';
-  document.getElementById('lbDate').textContent = infoLine(post);
-  if (isWeb(post.link || '')) { var from = mk('a', 'lb-from', 'From ' + siteName(post.link)); from.href = post.link; from.target = '_blank'; from.rel = 'noopener noreferrer'; document.getElementById('lbDate').appendChild(from); }
+  renderLabel(post);
   document.getElementById('lbImg').alt = post.description || '';
   renderLbPurpose(post);
 
@@ -4388,7 +4461,7 @@ function openLb(id, passing) {
     if (p) {
       p.notes = notesEl.value;
       syncPostsToGitHub().then(function(r) {
-        if (!r.ok) alert('This note did not save to GitHub:\n\n' + r.reason);
+        if (!r.ok) notSynced(r.reason);
       });
     }
   };
@@ -4547,15 +4620,15 @@ function pinBoard(id) {
   if (!b) return;
   if (b.pinned) delete b.pinned; else b.pinned = Date.now(); // newest pin first
   renderBoards(); renderHomeBoards(); labelBoardPin(); toast(b.pinned ? b.name + ' is pinned to Home.' : b.name + ' is no longer pinned.', 2500);
-  saveBoards(getBoards()).then(function(r) { if (!r.ok) alert('Pinned here, but it did not sync:\n\n' + r.reason); });
+  saveBoards(getBoards()).then(function(r) { if (!r.ok) notSynced(r.reason); });
 }
-function labelBoardPin() { var b = openBoardObj(), el = document.getElementById('boardPinBtn'); if (b) { el.textContent = b.pinned ? 'Unpin' : 'Pin'; el.setAttribute('aria-pressed', !!b.pinned); } }
+function labelBoardPin() { var b = openBoardObj(), el = document.getElementById('boardPinBtn'); if (b) { el.textContent = b.pinned ? 'Unpin from Home' : 'Pin to Home'; el.setAttribute('aria-pressed', !!b.pinned); } }
 function renderBoards() {
   var boards = getBoards();
   var grid = document.getElementById('boardsGrid');
   grid.innerHTML = '';
   if (!boards.length) {
-    grid.innerHTML = '<div style="padding:40px;color:var(--muted);font-size:14px;grid-column:1/-1">No boards yet. Create one to start curating.</div>';
+    grid.innerHTML = '<div style="padding:40px;color:var(--muted);font-size:14px;grid-column:1/-1">No boards yet.</div>';
     return;
   }
   boardsNow().forEach(function(board) {
@@ -4566,7 +4639,8 @@ function renderBoards() {
     card.onkeydown = function(e) { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.onclick(); } };
     var posts = getAllPosts().filter(function(p) { return (board.postIds || []).indexOf(p.id) >= 0; });
     if (activeColor) posts = byColor(posts).map(function(x) { return x.p; });
-    var imgs = posts.slice(0, 4).map(function(p) { return thumbUrl(p); }).filter(Boolean);
+    else posts.sort(function(a, b) { return board.postIds.indexOf(b.id) - board.postIds.indexOf(a.id); }); // newest on the board first
+    var imgs = posts.slice(0, 3).map(function(p) { return thumbUrl(p); }).filter(Boolean);
     if (imgs.length) {
       var cover = document.createElement('div');
       cover.className = 'board-cover';
@@ -4641,7 +4715,7 @@ function saveNewBoard() {
   var board = { id: Date.now().toString(), name: name, postIds: ids, lastAddedAt: Date.now() };
   closeNewBoard();
   saveBoards(getBoards().concat([board])).then(function(r) {
-    if (!r.ok) alert('This board was created here, but did not sync permanently:\n\n' + r.reason);
+    if (!r.ok) notSynced(r.reason);
   });
   ids.forEach(function(id) { logInteraction(id, 'board'); });
   openBoard(board.id);
@@ -4694,11 +4768,11 @@ function deleteCurrentBoard() {
       if (getBoards().some(function(b) { return b.id === id; })) return;
       var back = getBoards().slice();
       back.splice(at, 0, gone);
-      saveBoards(back).then(function(r) { if (!r.ok) alert('The board is back here, but did not sync permanently:\n\n' + r.reason); });
+      saveBoards(back).then(function(r) { if (!r.ok) notSynced(r.reason); });
       refreshBoardsView();
     });
     done.then(function(r) {
-      if (!r.ok) alert('This board was removed here, but the deletion did not sync permanently:\n\n' + r.reason + '\n\nIt may still appear on other devices. Try again, or check your GitHub token in Settings.');
+      if (!r.ok) notSynced(r.reason);
     });
   });
 }
@@ -4826,7 +4900,7 @@ function boardPickerDone() {
   });
   if (added || removed) {
     saveBoards(boards).then(function(r) {
-      if (!r.ok) alert('Board changes were applied here, but did not sync permanently:\n\n' + r.reason + '\n\nThey may not appear on other devices. Try again, or check your GitHub token in Settings.');
+      if (!r.ok) notSynced(r.reason);
     });
     if (added) logInteraction(ctx.postId, 'board');
     renderGrid();
@@ -4858,7 +4932,7 @@ var uploadBoard = null; // photos added from a board go on that board
 function openUpload(boardId) {
   var b = boardId && getBoards().find(function(x) { return x.id === boardId; });
   uploadBoard = b ? b.id : null;
-  document.getElementById('uploadTitle').textContent = b ? 'Add to ' + b.name : 'Add to Moody';
+  document.getElementById('uploadTitle').textContent = b ? 'Add to ' + b.name : 'Add photos';
   document.getElementById('webUrl').value = '';
   renderUploadPurpose(); document.getElementById('uploadModal').classList.add('open'); }
 function closeUpload() {
@@ -5191,7 +5265,7 @@ function finishCrop(rect) {
     done(file, full ? null : { x: px.x / W, y: px.y / H, w: px.w / W, h: px.h / H });
   }).catch(function(err) {
     console.error('crop failed', err);
-    alert('Crop failed. Please try again.');
+    oops('The crop did not work. Try again.');
     if (!item.recrop) done(item.file, null); // an upload goes on with the uncropped photo
   }).then(function() { cropQueueIndex++; showCropItem(); });
 }
@@ -5495,7 +5569,7 @@ async function saveUpload() {
   var res = await saveBatch(batch, infos, metas, { user: manualUser, tags: extraTags, purpose: chosen, note: note }, function(t) { status.textContent = t; });
     if (!res.ok) {
       status.textContent = (batch.length - res.errors) + ' saved, but metadata failed to sync permanently: ' + res.reason;
-      alert('Photo(s) uploaded, but the captions/tags could not be saved permanently to GitHub:\n\n' + res.reason + '\n\nThey are only stored on this device for now — try again, or check your GitHub token in Settings.');
+      oops('Saved here. The tags have not synced yet.\n\n' + res.reason);
       setTimeout(closeUpload, 3200);
       pendingFiles = []; scrapedData = [];
       return;
@@ -5506,7 +5580,7 @@ async function saveUpload() {
     target.lastAddedAt = Date.now();
     var put = await saveBoards(getBoards());
     refreshBoardsView();
-    if (!put.ok) alert('Saved to Moody, but the board did not sync:\n\n' + put.reason);
+    if (!put.ok) notSynced(put.reason);
   }
   status.textContent = res.errors ? (batch.length - res.errors) + ' saved, ' + res.errors + ' failed: ' + res.details.join('; ')   : batch.length + ' saved and synced!';
   pendingFiles = []; scrapedData = [];
@@ -5639,7 +5713,7 @@ function handleFiles(files) {
     pendingFiles = raw.filter(function(_, i) { return keep[i]; });
     pendingMeta = metas.filter(function(_, i) { return keep[i]; });
     if (!pendingFiles.length) {
-      document.getElementById('scrapeStatus').textContent = skipped + ' duplicate' + (skipped > 1 ? 's' : '') + ' skipped — nothing new to add.';
+      document.getElementById('scrapeStatus').textContent = skipped + ' duplicate' + (skipped > 1 ? 's' : '') + ' skipped. Nothing new to add.';
       return;
     }
     if (skipped > 0) document.getElementById('scrapeStatus').textContent = skipped + ' duplicate' + (skipped > 1 ? 's' : '') + ' skipped.';
@@ -5713,7 +5787,7 @@ function handleFiles(files) {
       }
       return scrapeNext().then(function() {
         if (scrapeErrors) {
-          document.getElementById('scrapeStatus').textContent = scrapeErrors + ' of ' + pendingFiles.length + ' failed to auto-tag: ' + (lastGeminiError || 'unknown error') + ' — you can still edit fields manually below.';
+          document.getElementById('scrapeStatus').textContent = scrapeErrors + ' of ' + pendingFiles.length + ' failed to auto-tag: ' + (lastGeminiError || 'unknown error') + '. You can still fill in the fields below.';
         }
         return scrapedData.slice(0, pendingFiles.length);
       });
@@ -5794,7 +5868,7 @@ function removeFromBoardLb() {
     closeLb();
     board.postIds = (board.postIds || []).filter(function(pid) { return pid !== id; });
     saveBoards(getBoards()).then(function(r) {
-      if (!r.ok) alert('Removed from this board here, but the change did not sync permanently:\n\n' + r.reason + '\n\nIt may still appear in this board on other devices. Try again, or check your GitHub token in Settings.');
+      if (!r.ok) notSynced(r.reason);
     });
     openBoard(boardId); // refresh the open board's grid
   };
@@ -5858,7 +5932,7 @@ function deleteFromLb() {
   var id = currentId;
   closeLb();
   trashPost(id).then(function(r) {
-    if (!r.ok) alert('This photo was moved to Recently Deleted here, but the change did not sync permanently:\n\n' + r.reason + '\n\nIt may come back on reload or other devices. Try again, or check your GitHub token in Settings.');
+    if (!r.ok) notSynced(r.reason);
   });
   renderGrid();
 }
@@ -5899,7 +5973,7 @@ function recropFromLb() { return recropPhoto(currentId); }
 async function recropPhoto(id) {
   var post = SEED_POSTS.find(function(p) { return p.id === id; }), wasOpen = currentId, btn = document.getElementById('recropBtn');
   if (!post || _recropBusy) return;
-  if (!getGhToken() || !STORE_OK) { alert('Moody is not connected to GitHub, so a crop cannot be saved right now.'); return; }
+  if (!getGhToken() || !STORE_OK) { oops('Moody is not connected to GitHub, so a crop cannot be saved right now.'); return; }
   _recropBusy = true;
   btn.textContent = 'Loading…'; btn.disabled = true;
   try {
@@ -5924,8 +5998,8 @@ async function recropPhoto(id) {
     showCropItem();
   } catch(e) {
     console.warn('recrop load failed', e);
-    alert('Could not load this photo for cropping. Check your connection and try again.');
-  } finally { _recropBusy = false; btn.textContent = 'Recrop'; btn.disabled = false; }
+    oops('Could not load this photo for cropping. Check your connection and try again.');
+  } finally { _recropBusy = false; btn.textContent = 'Crop'; btn.disabled = false; }
 }
 // Order matters: the original is stored and recorded before the shown photo is replaced,
 // so a failure at any step leaves the original safe. rect is null for the full photo.
@@ -5975,7 +6049,7 @@ async function saveRecrop(id, item, file, rect) {
       if (oldCrop) try { var all = getCrops(); all[id] = oldCrop; localStorage.setItem('m2_crops', JSON.stringify(all)); } catch(e2) {}
       show(before);
     }
-    alert(replaced ? 'The crop is saved, but its details are not yet:\n\n' + e.message + '\n\nKeep Moody open and make any other change, or recrop again, to finish.'
+    oops(replaced ? 'The crop is saved, but its details are not yet:\n\n' + e.message + '\n\nKeep Moody open and make any other change, or crop again, to finish.'
                    : 'The crop did not save, so the photo is unchanged:\n\n' + e.message + '\n\nTry again.');
   }
 }
@@ -6004,7 +6078,7 @@ function retagFromLb() {
   // Auto-run Gemini if key is set
   var geminiKey = getGeminiKey();
   if (geminiKey) {
-    document.getElementById('retagStatus').textContent = 'Analysing with Gemini…';
+    document.getElementById('retagStatus').textContent = 'Writing tags';
     document.getElementById('retagSaveBtn').disabled = true;
     var srcForAnalysis = getCrop(post.id) || post.image || '';
     fetchImageAsDataUrl(srcForAnalysis).then(function(dataUrl) {
@@ -6025,13 +6099,13 @@ function retagFromLb() {
         if (info.visual_tags && info.visual_tags.length) {
           document.getElementById('retagTags').value = info.visual_tags.join(', ');
         }
-        document.getElementById('retagStatus').textContent = 'Analysis complete — edit and save.';
+        document.getElementById('retagStatus').textContent = 'Tags are ready. Change anything, then save.';
       } else {
-        document.getElementById('retagStatus').textContent = (lastGeminiError || 'Could not read info') + ' — fill in manually.';
+        document.getElementById('retagStatus').textContent = (lastGeminiError || 'Could not read info') + '. Fill it in by hand.';
       }
       document.getElementById('retagSaveBtn').disabled = false;
     }).catch(function(e) {
-      document.getElementById('retagStatus').textContent = 'Could not load image (' + e.message + ') — fill in manually.';
+      document.getElementById('retagStatus').textContent = 'Could not load image (' + e.message + '). Fill it in by hand.';
       document.getElementById('retagSaveBtn').disabled = false;
     });
   }
@@ -6061,9 +6135,7 @@ function saveRetag() {
 
   // Update open lightbox display
   if (document.getElementById('lb').classList.contains('open') && currentId === id) {
-    document.getElementById('lbUser').textContent = newUser === 'unknown' ? '' : '@' + newUser;
-    document.getElementById('lbCaption').textContent = newCaption;
-    document.getElementById('lbDate').textContent = infoLine(p || {});
+    var p = postById(currentId); if (p) renderLabel(p);
     var tagsEl = document.getElementById('lbTags');
     tagsEl.innerHTML = '';
     newTags.forEach(function(tag) {
@@ -6082,8 +6154,8 @@ function saveRetag() {
       document.getElementById('retagSaveStatus').textContent = 'Saved!';
       setTimeout(closeRetag, 900);
     } else {
-      document.getElementById('retagSaveStatus').textContent = 'Saved locally only — sync failed';
-      alert('This change is only saved on this device — it did not sync permanently:\n\n' + r.reason + '\n\nTry again, or check your GitHub token in Settings.');
+      document.getElementById('retagSaveStatus').textContent = 'Saved on this device. Not synced yet';
+      notSynced(r.reason);
     }
   });
 }
@@ -6091,12 +6163,12 @@ function saveRetag() {
 // ── BULK RETAG: find all unknown/untagged posts and retag them ──
 function bulkRetag() {
   var geminiKey = getGeminiKey();
-  if (!geminiKey) { alert('Add a Gemini API key in Settings first.'); return; }
+  if (!geminiKey) { oops('Add a tagging key in Settings first.'); return; }
   var posts = getAllPosts().filter(function(p) {
     return (p.visual_tags || []).length === 0;
   });
-  if (!posts.length) { alert('No untagged photos found.'); return; }
-  if (!confirm('Re-tag ' + posts.length + ' untagged photo(s) using Gemini? This may take a while — you can leave this tab open in the background.')) return;
+  if (!posts.length) { oops('Every photo has tags.'); return; }
+  if (!confirm('Write tags for ' + posts.length + ' photos? Keep this page open until it is done.')) return;
 
   var i = 0;
   var done = 0, failed = 0;
@@ -6113,7 +6185,7 @@ function bulkRetag() {
       syncPostsToGitHub().then(function(r) {
         var msg = 'Done! ' + done + ' updated' + (failed ? ', ' + failed + ' failed.' : '.');
         if (!r.ok) msg += '\n\nFinal save did not sync permanently: ' + r.reason;
-        alert(msg);
+        oops(msg);
         if (statusEl) statusEl.textContent = '';
       });
       return;
@@ -6297,6 +6369,7 @@ function showSortCard() {
   document.getElementById('sortDonePair').style.display = sortIndex >= sortQueue.length ? '' : 'none';
   document.getElementById('sortActions').style.display = sortIndex >= sortQueue.length ? 'none' : '';
   document.getElementById('sortCaption').textContent = '';
+  document.getElementById('sortCard').classList.toggle('fabric', isSwatch(sortQueue[sortIndex]));
   renderSortUp(sortQueue[sortIndex]);
   document.getElementById('sortPage').classList.toggle('done', sortIndex >= sortQueue.length);
   if (sortIndex >= sortQueue.length && !sortScope) renderNext(document.getElementById('sortNext')); else document.getElementById('sortNext').innerHTML = '';
@@ -6397,7 +6470,7 @@ function sortUndo() {
   toast(said, 2500);
   Promise.all(saves).then(function(all) {
     var bad = all.find(function(x) { return !x.ok; });
-    if (bad) alert('Undone here, but it did not sync permanently:\n\n' + bad.reason);
+    if (bad) notSynced(bad.reason);
   });
 }
 
@@ -6438,7 +6511,7 @@ function sortDelete() {
   saveSortState();
   showSortCard();
   trashPost(postId).then(function(r) {
-    if (!r.ok) alert('This photo was moved to Recently Deleted here, but the change did not sync permanently:\n\n' + r.reason);
+    if (!r.ok) notSynced(r.reason);
   });
 }
 
@@ -6690,7 +6763,7 @@ function initSortSwipe() {
 // ── AUTO-CENSOR ──────────────────────────────────────────────────────────────
 async function detectSensitiveAreas(postId) {
   var geminiKey = getGeminiKey();
-  if (!geminiKey) { alert('Add a Gemini API key in Settings to use auto-censor.'); return null; }
+  if (!geminiKey) { oops('Add a tagging key in Settings to use this.'); return null; }
   var post = getAllPosts().find(function(p) { return p.id === postId; });
   if (!post || !post.image) return null;
   // Fetch image as base64
@@ -6706,7 +6779,7 @@ async function detectSensitiveAreas(postId) {
       r.onerror = rej;
       r.readAsDataURL(blob);
     });
-  } catch(e) { alert('Could not fetch image for analysis.'); return null; }
+  } catch(e) { oops('This photo could not load. Check your connection.'); return null; }
 
   var prompt = `Analyse this image for sensitive content (nudity, explicit sexual content, graphic violence).
 If sensitive areas exist, return bounding boxes covering them as percentages of image dimensions.
@@ -6744,7 +6817,7 @@ async function autoCensorFromLb() {
   btn.disabled = false;
   if (!result) return;
   if (!result.is_sensitive || !result.boxes || !result.boxes.length) {
-    alert('No sensitive content detected in this image.');
+    oops('Nothing found to cover in this photo.');
     return;
   }
   // Preview boxes on the lightbox image
@@ -6757,7 +6830,7 @@ async function autoCensorFromLb() {
     wrap.appendChild(el);
     previews.push(el);
   });
-  if (!confirm('Sensitive area(s) detected and shown in red outline. Save these censor boxes?')) {
+  if (!confirm('The red outlines show what would be covered. Save them?')) {
     previews.forEach(function(el) { el.remove(); });
     // Restore normal censor display
     openLb(currentId);
@@ -6769,19 +6842,19 @@ async function autoCensorFromLb() {
   if (post) {
     post.censor_boxes = result.boxes;
     syncPostsToGitHub().then(function(r) {
-      if (!r.ok) alert('Censor boxes saved locally but failed to sync: ' + r.reason);
+      if (!r.ok) notSynced(r.reason);
     });
   }
 }
 
 async function startCensorAudit() {
   var geminiKey = getGeminiKey();
-  if (!geminiKey) { alert('Add a Gemini API key in Settings first.'); return; }
+  if (!geminiKey) { oops('Add a tagging key in Settings first.'); return; }
   var statusEl = document.getElementById('auditCensorStatus');
   var btn = document.getElementById('auditCensorBtn');
   // Only posts with no censor_boxes yet
   var toAudit = SEED_POSTS.filter(function(p) { return !p.censor_boxes || !p.censor_boxes.length; });
-  if (!toAudit.length) { statusEl.textContent = 'All posts already audited.'; return; }
+  if (!toAudit.length) { statusEl.textContent = 'Every photo has been checked.'; return; }
   btn.disabled = true;
   var flagged = 0, done = 0, total = toAudit.length;
   statusEl.textContent = 'Starting audit of ' + total + ' posts…';
@@ -6847,6 +6920,10 @@ function wallCard(p) {
   return c;
 }
 function wallCols(host) { var w = host.clientWidth || window.innerWidth; return Math.max(2, Math.min(8, Math.floor((w - 20) / (window.innerWidth < 900 ? 180 : 210)))); }
+function bones(host) {
+  var n = wallCols(host), R = [1.25, 1, 1.4, 1, 0.8, 1.3, 1, 1.25, 1.4, 1]; host.className = 'wall'; host.innerHTML = '';
+  for (var i = 0; i < n; i++) { var c = mk('div'); for (var k = 0; k < 4; k++) { var r = R[(i * 3 + k) % 10], b = mk('div', 'card bone' + (r === 1 ? ' fabric' : '')), q = mk('div', 'pic'); q.style.aspectRatio = String(1 / r); b.appendChild(q); c.appendChild(b); } host.appendChild(c); }
+}
 function fillWall(host, posts, key) {
   var old = WALLS[host.id], keep = old && old.key === key ? old.shown : 0;
   if (old) old.eye.disconnect();
@@ -6914,22 +6991,19 @@ function boardCover(b) {
   var last = (b.postIds || []).slice().reverse().find(function(id) { return ps.some(function(p) { return p.id === id; }); });
   return ps.find(function(p) { return p.id === last; });
 }
+var homeBoard = ''; // a board tab picked on Home, shown in the wall
 function renderHomeBoards() {
-  var el = document.getElementById('homeBoards'), l = boardsNow(), rank = usedRank(); el.innerHTML = '';
-  if (activeSearch) l = l.filter(function(b) { return b.name.toLowerCase().indexOf(activeSearch) >= 0; });
-  var show = Math.max(3, l.filter(function(b) { return b.pinned; }).length); // every pinned board, filled up to three with the ones he uses most
-  if (!activeColor && !activeSearch) l = l.slice(0, show);
-  l.slice(0, Math.max(show, 3)).forEach(function(b, i) {
-    var t = mk('button', 'hb'), cover = mk('span', 'hb-cover'), p = boardCover(b), words = mk('span', 'hb-words');
-    t.type = 'button'; t.dataset.id = b.id; t.style.setProperty('--r', [-5, 4, -3][i % 3] + 'deg');
-    if (LOOSE.boards[b.id]) t.dataset.loose = LOOSE.boards[b.id];
-    if (p) { var im = mk('img'); im.alt = ''; useThumb(im, p); cover.appendChild(im); }
-    words.appendChild(mk('span', 'hb-name', b.name)); words.appendChild(mk('span', 'hb-count', boardPosts(b).length + ' photos'));
-    t.appendChild(cover); t.appendChild(words);
-    if (b.pinned) { var pn = mk('span', 'hb-pin'); pn.innerHTML = PIN_ICON.replace(/=.18./g, '=13'); t.appendChild(pn); t.setAttribute('aria-label', b.name + ', pinned, ' + boardPosts(b).length + ' photos'); }
-    t.onclick = function() { openBoardFrom(t, b.id, 'home'); };
+  var el = document.getElementById('homeBoards'), l = boardsNow(), head = document.getElementById('homeBoardHead'), on = homeBoard && getBoards().find(function(b) { return b.id === homeBoard; });
+  if (!on) homeBoard = '';
+  el.innerHTML = ''; head.innerHTML = '';
+  l.slice().sort(function(a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); }).slice(0, Math.max(3, l.filter(function(b) { return b.pinned; }).length)).forEach(function(b) { // every pinned board, filled up to three with the ones he uses most
+    var t = mk('button', 'hb'), p = boardCover(b); t.type = 'button'; t.dataset.id = b.id; t.setAttribute('aria-pressed', homeBoard === b.id);
+    if (p) { var im = mk('img'); im.alt = ''; useThumb(im, p); t.appendChild(im); }
+    t.appendChild(mk('span', 'hb-name', b.name));
+    t.onclick = function() { homeBoard = homeBoard === b.id ? '' : b.id; if (homeBoard) { activeLens = 'all'; activeLike = null; } renderLensPills(); renderGrid(); };
     el.appendChild(t);
   });
+  if (on) { var w = mk('div'), n = boardPosts(on).length; w.appendChild(mk('h1', '', on.name)); w.appendChild(mk('p', '', n + (n === 1 ? ' photo' : ' photos'))); head.appendChild(w); head.appendChild(mkBtn('Open board', function() { openBoardFrom(el.querySelector('[aria-pressed="true"]'), on.id, 'home'); })); }
 }
 function unsortedCount() {
   var on = {}; getBoards().forEach(function(b) { (b.postIds || []).forEach(function(i) { on[i] = true; }); });
@@ -6952,30 +7026,15 @@ function straighten() {
   document.getElementById('navLogo').className = ''; paintLogo();
 }
 function inView(e) { var r = e.getBoundingClientRect(); return r.bottom > 90 && r.top < window.innerHeight - 70 && r.height > 0; }
-function loosenPhoto() {
-  var l = Array.from(document.querySelectorAll('#grid .card')).filter(inView), still = l.filter(function(c) { return !LOOSE.posts[c._postId]; });
-  if (!still.length || still.length <= l.length / 3) return false; // some always stay straight
-  var c = still[Math.floor(Math.random() * still.length)], s = Math.random() < 0.5 ? -1 : 1;
-  LOOSE.posts[c._postId] = c.style.transform = 'translate(' + (Math.random() * 4 - 2).toFixed(1) + 'px,' + (Math.random() * 4 - 1).toFixed(1) + 'px) rotate(' + (s * (0.8 + Math.random() * 1.3)).toFixed(2) + 'deg)';
-  return true;
-}
-function loosenOne() {
-  var hbs = Array.from(document.querySelectorAll('.hb')), rank = usedRank();
-  hbs.sort(function(a, b) { return rank.indexOf(a.dataset.id) - rank.indexOf(b.dataset.id); });
-  var plan = [[0, 1], 'p', [0, 2], [1, 1], 'p', [0, 3], [1, 2], 'logo', 'p', [1, 3], [2, 1], 'p', 'logo'], s = plan[LOOSE.step++];
-  if (s === 'logo') { LOOSE.logo++; document.getElementById('navLogo').className = 'loose-' + LOOSE.logo; paintLogo(); }
-  else if (Array.isArray(s)) { var h = hbs[s[0]]; if (h) h.dataset.loose = LOOSE.boards[h.dataset.id] = s[1]; else loosenPhoto(); }
-  else loosenPhoto();
-}
-// After a minute without a touch, one photo at a time gives its place to one he has not seen in a while.
+function loosenOne() { if (LOOSE.step++ % 6 === 5 && LOOSE.logo < 2) { LOOSE.logo++; document.getElementById('navLogo').className = 'loose-' + LOOSE.logo; paintLogo(); } }
 function rotateOne() {
   var w = WALLS.grid;
-  if (!w || activeLens !== 'all' || activeLike || activeSearch || activeColor || w.shown >= w.posts.length) return;
+  if (!w || activeLens !== 'all' || homeBoard || activeLike || activeSearch || activeColor || w.shown >= w.posts.length) return;
   var l = Array.from(document.querySelectorAll('#grid .card')).filter(inView), log = getLog(), seen = function(p) { var e = log[p.id] || {}; return Math.max(e.open || 0, e.seen || 0); };
   if (!l.length) return;
   var card = l[Math.floor(Math.random() * l.length)], i = w.posts.findIndex(function(p) { return p.id === card._postId; });
   if (i < 0 || card._swapping) return;
-  var pool = w.posts.slice(w.shown).sort(function(a, b) { return seen(a) - seen(b); }).slice(0, 40);
+  var pool = w.posts.slice(w.shown).filter(function(p) { return isSwatch(p) === card.classList.contains('fabric'); }).sort(function(a, b) { return seen(a) - seen(b); }).slice(0, 40);
   // Something close in shape, so it is not cropped much.
   var r = RATIO[card._postId] || 1.25; pool.sort(function(a, b) { return Math.abs((RATIO[a.id] || 1.25) - r) - Math.abs((RATIO[b.id] || 1.25) - r); });
   var next = pool[Math.floor(Math.random() * Math.min(12, pool.length))];
@@ -6983,15 +7042,15 @@ function rotateOne() {
   card._swapping = true;
   warmPhoto(thumbUrl(next)).then(function(u) {
     if (!card.isConnected || Date.now() - _touchedAt < ROTATE_AFTER * 1000 || WALLS.grid !== w) { card._swapping = false; return; }
-    var old = card.querySelector('img'), h = card.offsetHeight, im = mk('img', 'swap');
-    im.src = u; im.alt = next.description || ''; im.style.cssText = 'width:100%;height:100%;object-fit:cover'; card.style.height = h + 'px'; card.appendChild(im);
+    var old = card.querySelector('img'), pic = card.querySelector('.pic'), h = pic.offsetHeight, im = mk('img', 'swap');
+    im.src = u; im.alt = next.description || ''; im.style.cssText = 'width:100%;height:100%;object-fit:cover'; pic.style.height = h + 'px'; pic.appendChild(im);
     requestAnimationFrame(function() { requestAnimationFrame(function() { im.classList.add('in'); }); });
     setTimeout(function() {
       var j = w.posts.indexOf(next), was = w.posts[i];
       if (j < 0 || !card.isConnected) { im.remove(); card._swapping = false; return; }
       w.posts[i] = next; w.posts[j] = was;
       if (_sessionOrder) { var k = _sessionOrder[was.id]; _sessionOrder[was.id] = _sessionOrder[next.id]; _sessionOrder[next.id] = k; }
-      var fresh = wallCard(next), fi = fresh.querySelector('img'); fi.src = u; fi.style.cssText = 'width:100%;height:100%;object-fit:cover'; fresh.style.height = h + 'px';
+      var fresh = wallCard(next), fi = fresh.querySelector('img'); fi.src = u; fi.style.cssText = 'width:100%;height:100%;object-fit:cover'; fresh.querySelector('.pic').style.height = h + 'px';
       if (card.style.transform) { LOOSE.posts[next.id] = card.style.transform; delete LOOSE.posts[was.id]; fresh.style.transform = card.style.transform; }
       card.replaceWith(fresh);
       var lg = getLog(); lg[next.id] = lg[next.id] || {}; lg[next.id].seen = Date.now(); try { localStorage.setItem('m2_log', JSON.stringify(lg)); } catch(e) {}
@@ -7098,7 +7157,7 @@ function sortQuick() {
   else {
     var undo = sortSnapshot(post, 'board'); undo.how = { added: [to.id], removed: [], created: [] }; _sortUndo.push(undo);
     to.postIds = to.postIds || []; to.postIds.push(post.id); to.lastAddedAt = Date.now(); logInteraction(post.id, 'board');
-    saveBoards(getBoards()).then(function(r) { if (!r.ok) alert('Added to ' + to.name + ' here, but it did not sync:\n\n' + r.reason); });
+    saveBoards(getBoards()).then(function(r) { if (!r.ok) oops('Added to ' + to.name + ' here, but it did not sync:\n\n' + r.reason); });
     if (post.purpose && !post.purpose_confirmed) setPurpose(post.id, post.purpose);
   }
   sortAnimateAndAdvance(0, null);
@@ -7109,7 +7168,7 @@ function changeGroups(post, change) {
   if (!b) return;
   u.board = b.id; u.was = (b.groups || []).filter(function(g) { return g.ids.indexOf(post.id) >= 0; }).map(function(g) { return g.id; }); u.had = (b.groups || []).map(function(g) { return g.id; }); u.pinned = (b.pins || []).indexOf(post.id) >= 0;
   _sortUndo.push(u); change(b); logInteraction(post.id, 'board');
-  saveBoards(getBoards()).then(function(r) { if (!r.ok) alert('This changed here, but did not sync:\n\n' + r.reason); });
+  saveBoards(getBoards()).then(function(r) { if (!r.ok) notSynced(r.reason); });
 }
 function undoGroups(u) {
   var b = getBoards().find(function(x) { return x.id === u.board; });
@@ -7192,6 +7251,59 @@ function leaveBoard() {
   glide(c && c.querySelector('img'), function() { closeBoard(); if (home) showExplore(); window.scrollTo(0, 0); }, function() { var t = document.querySelector((home ? '.hb' : '.board-card') + '[data-id="' + id + '"] img'); return t; });
 }
 // ---- from photo to photo: swipe, arrow keys, or the arrows on a computer
+// ---- the label under a photo: name, what it is, the details
+function nameOf(p) { var t = (p.visual_tags || [])[0]; return p.name || (t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Photo'); }
+function renderLabel(p) {
+  var d = document.getElementById('lbFacts'), on = getBoards().filter(function(b) { return (b.postIds || []).indexOf(p.id) >= 0; }).map(function(b) { return b.name; });
+  document.getElementById('lbName').textContent = nameOf(p);
+  document.getElementById('lbCaption').textContent = p.kind || p.caption || p.description || '';
+  d.innerHTML = '';
+  function row(k, v) { if (!v) return; d.appendChild(mk('dt', '', k)); var x = mk('dd'); if (v.nodeType) x.appendChild(v); else x.textContent = v; d.appendChild(x); }
+  function day(t) { var x = new Date(t); return isNaN(x) ? '' : x.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  row('On', on.join(', ') || 'No board yet');
+  row('File', p.file_name); if (p.kind) row('Caption', p.caption);
+  if (p.taken_at) row('Taken', day(p.taken_at)); else row('Posted', p.post_date);
+  row('Added', day(p.added_at));
+  var from = '';
+  if (isWeb(p.link || '')) { from = mk('a', '', siteName(p.link)); from.href = p.link; from.target = '_blank'; from.rel = 'noopener noreferrer'; }
+  else if (p.username && p.username !== 'unknown') { from = mk('button', 'lb-tag', (/\s/.test(p.username) ? '' : '@') + p.username); from.onclick = function() { closeLb(); setUser(p.username); }; }
+  row('From', from);
+  document.getElementById('lbImgWrap').classList.toggle('fabric', isSwatch(p));
+  document.getElementById('lbShapeBtn').textContent = isSwatch(p) ? 'Show with a white margin' : 'Fill the card, like fabric';
+  sizeLb();
+}
+// The picture sets the size of its card, so covers drawn on a photo always sit in the right place.
+function sizeLb() {
+  var img = document.getElementById('lbImg'), pic = document.getElementById('lbPic'), p = currentId && postById(currentId); if (!p) return;
+  var r = img.naturalWidth && img.complete ? img.naturalHeight / img.naturalWidth : RATIO[p.id] || 1.25, pad = isSwatch(p) ? 2 : 30, room = Math.min(640, window.innerWidth) - 32 - pad;
+  pic.style.width = Math.round(Math.min(room, window.innerHeight * 0.62 / r)) + 'px'; img.style.aspectRatio = String(1 / r);
+}
+document.getElementById('lbImg').addEventListener('load', sizeLb); window.addEventListener('resize', sizeLb);
+// ---- sheets: the actions that are not needed every time
+function openSheet(title, items) {
+  var l = document.getElementById('sheetList'); document.getElementById('sheetTitle').textContent = title; l.innerHTML = '';
+  items.forEach(function(x) { l.appendChild(mkBtn(x[0], function() { closeSheet(); x[1](); }, x[2] || '')); });
+  document.getElementById('sheet').classList.add('open'); if (l.firstChild) l.firstChild.focus({ preventScroll: true });
+}
+function closeSheet() { document.getElementById('sheet').classList.remove('open'); }
+document.getElementById('sheet').addEventListener('click', function(e) { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('keydown', function(e) { var m = document.querySelector('#sheet.open, #nameModal.open'); if (e.key === 'Escape' && m) { e.stopImmediatePropagation(); m.classList.remove('open'); } }, true);
+function sheetFrom(title, id) { openSheet(title, Array.from(document.getElementById(id).children).filter(function(b) { return b.style.display !== 'none'; }).map(function(b) { return [b.textContent, function() { b.click(); }, b.className === 'del' ? 'btn-no' : '']; })); }
+function photoMore() { var p = postById(currentId); if (p) sheetFrom(nameOf(p), 'lbMoreSrc'); }
+function boardMore() { var b = openBoardObj(); if (b) sheetFrom(b.name, 'boardMoreSrc'); }
+function purposeSheet() { var id = currentId, p = postById(id); openSheet('Purpose', PURPOSES.map(function(n) { return [n, function() { setPurpose(id, n); toast('Saved.', 2000); }, p.purpose === n ? 'btn-go' : '']; })); }
+function editPhoto(id, change) {
+  var p = SEED_POSTS.find(function(x) { return x.id === id; }); if (!p || VIEW_ONLY) return;
+  change(p); if (currentId === id) renderLabel(p); renderGrid();
+  syncPostsToGitHub().then(function(r) { if (!r.ok) notSynced(r.reason); });
+}
+function toggleShape() { editPhoto(currentId, function(p) { p.card = isSwatch(p) ? 'mount' : 'swatch'; }); }
+function editName() { var p = postById(currentId); document.getElementById('nameInput').value = p.name || ''; document.getElementById('kindInput').value = p.kind || ''; document.getElementById('nameModal').classList.add('open'); document.getElementById('nameInput').focus(); }
+function saveName() {
+  var n = document.getElementById('nameInput').value.trim(), k = document.getElementById('kindInput').value.trim();
+  document.getElementById('nameModal').classList.remove('open');
+  editPhoto(currentId, function(p) { if (n) p.name = n; else delete p.name; if (k) p.kind = k; else delete p.kind; }); toast('Saved.', 2000);
+}
 var _lbList = [], _stepping = false, _openTimer = null;
 function listFor(id) {
   var out = [], seen = {};
@@ -7205,7 +7317,7 @@ function stepState() {
   [1, -1].forEach(function(d) { var p = postById(_lbList[i + d]); if (p) warmPhoto(bustUrl(p)).catch(function() {}); });
 }
 function stepPhoto(d) {
-  var i = _lbList.indexOf(currentId), id = _lbList[i + d], img = document.getElementById('lbImg');
+  var i = _lbList.indexOf(currentId), id = _lbList[i + d], img = document.getElementById('lbPic');
   if (i < 0 || !id || !postById(id) || _stepping || viewerOpen()) { img.style.transition = 'transform 0.18s'; img.style.transform = ''; return; }
   _stepping = true;
   function show() {
@@ -7222,7 +7334,7 @@ function stepPhoto(d) {
   }, 140);
 }
 (function() {
-  var img = document.getElementById('lbImg'), x = 0, y = 0, dx = 0, on = false, side = null;
+  var img = document.getElementById('lbPic'), x = 0, y = 0, dx = 0, on = false, side = null;
   img.addEventListener('touchstart', function(e) { on = e.touches.length === 1; side = null; dx = 0; x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
   img.addEventListener('touchmove', function(e) {
     if (!on) return;
@@ -7248,7 +7360,7 @@ function renderLbColors(post) {
 }
 function leaveTo(then) { // from a photo to a fresh wall
   closeLb(); if (currentBoardId) closeBoard();
-  document.getElementById('searchInput').value = ''; activeSearch = ''; activeColor = secondColor = ''; activeLike = null; activeLens = 'all'; addingColor = colorsOpen = false; renderColorRow();
+  document.getElementById('searchInput').value = ''; activeSearch = ''; activeColor = secondColor = homeBoard = ''; activeLike = null; activeLens = 'all'; addingColor = colorsOpen = false; renderColorRow();
   setActivePage('explore'); then(); renderLensPills(); window.scrollTo(0, 0);
 }
 // ---- more like this: what it shows, its colors and its meaning together
@@ -7482,7 +7594,7 @@ function renderDupePairs() {
       btn.onclick = function() {
         row.style.opacity = '0.4';
         mergeDupePosts(cfg[1], cfg[2]).then(function(r) {
-          if (!r.ok) alert('Merge did not sync permanently:\n\n' + r.reason);
+          if (!r.ok) notSynced(r.reason);
           renderDupePairs();
           renderGrid();
         });
