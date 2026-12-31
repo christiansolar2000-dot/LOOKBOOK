@@ -547,7 +547,7 @@ button.group-toggle:not(:disabled):active { transform: none; opacity: 0.6; }
 .suggest { flex: none; width: 124px; } .suggest > img { width: 124px; height: 150px; object-fit: cover; border-radius: 10px; display: block; background: var(--place); cursor: pointer; }
 .suggest-actions { display: flex; gap: 6px; margin-top: 6px; } .suggest-actions .btn { padding: 0 12px !important; } .suggest-actions .btn-go { flex: 1; }
 .suggest.idea { width: 176px; } .idea-pics { display: flex; gap: 3px; border-radius: 10px; overflow: hidden; height: 110px; } .idea-pics img { flex: 1; min-width: 0; width: 0; height: 100%; object-fit: cover; }
-.idea-name { font-size: 13px; font-weight: 500; margin-top: 7px; } #boardIdeas:not(:empty) { padding-bottom: 90px; }
+.idea-name { font-size: 13px; font-weight: 500; margin-top: 7px; }
 .pair-inner { max-width: 760px; margin: 0 auto; padding: 20px 14px 110px; }
 .pair-q { font-size: 22px; font-weight: 600; text-align: center; margin-bottom: 14px; }
 .pair-photos { display: flex; gap: 10px; justify-content: center; } .pair-photo { flex: 1; min-width: 0; text-align: center; }
@@ -823,6 +823,23 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
 #sheetNote { margin: -4px 0 14px; font: 400 14px/1.45 var(--f); color: var(--muted); } #sheetNote:empty { display: none; }
 #sheetList .btn small { display: block; margin-top: 4px; font: 400 13px/1.35 var(--f); opacity: 0.75; white-space: normal; } #sheetList .btn.two { height: auto; padding: 12px 16px !important; }
 .boards-head-acts { display: flex; align-items: center; gap: 16px; } #groupWhere { margin: 0 0 12px; } #groupWhere[hidden] { display: none; }
+/* MOODY 2.8 */
+.sort-cap::after { content: ''; flex: none; width: 44px; } .sort-actions.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } #sortBtnTake { background: var(--skip); border-color: var(--skip-b); }
+#boardsPage .group-cover { flex: none; width: 30px; height: 30px; border-radius: 4px; object-fit: cover; background: var(--place); margin-right: 2px; }
+.lb-acts { flex-wrap: wrap; }
+body[data-page="map"] { overflow: hidden; } #mapPage { position: fixed; left: 0; right: 0; top: 52px; bottom: 53px; overflow: hidden; background: var(--bg); }
+#mapCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #mapCanvas:active { cursor: grabbing; } #mapCanvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.map-bar { position: absolute; z-index: 2; top: 10px; left: 12px; right: 12px; display: flex; gap: 8px; pointer-events: none; } .map-bar button { pointer-events: auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: 500 14px/1 var(--f); cursor: pointer; white-space: nowrap; } .map-bar .grow { flex: 1; } #mapScope { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#mapNote { position: absolute; left: 0; right: 0; top: 45%; text-align: center; padding: 0 40px; color: var(--muted); font: 400 14px/1.5 var(--f); pointer-events: none; }
+#mapCard { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; max-width: 420px; margin: 0 auto; padding: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.14); } #mapCard[hidden] { display: none; }
+.map-top { display: flex; align-items: center; gap: 12px; } .map-top img { width: 52px; height: 52px; object-fit: cover; border-radius: 4px; background: var(--place); } .map-top strong { flex: 1; min-width: 0; font: 600 15px/1.3 var(--f); }
+.map-fit { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: 400 14px/1.2 var(--f); text-align: left; cursor: pointer; } .map-fit:first-of-type { margin-top: 12px; } .map-fit b { font-weight: 400; width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .map-fit i { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) var(--w), var(--place) var(--w)); } .map-fit span { width: 62px; text-align: right; color: var(--muted); font-size: 13px; } .map-fit[aria-pressed="true"] span { color: var(--ink); font-weight: 600; }
+#linkPage { position: fixed; inset: 0; z-index: 360; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); } #linkPage[hidden] { display: none; }
+.link-head { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 620px; min-height: 48px; } .link-head button { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink); font: 500 15px var(--f); cursor: pointer; } .link-head button:disabled { color: var(--muted); opacity: 0.5; }
+.link-ask { margin: 4px 0 14px; text-align: center; font: 600 18px/1.3 var(--f); } .link-ask small { display: block; margin-top: 4px; font: 400 14px/1.4 var(--f); color: var(--muted); }
+#linkGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: min(100%, 620px, calc(100dvh - 270px)); margin: auto; } #linkGrid button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: var(--place); cursor: pointer; touch-action: manipulation; } #linkGrid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.18s; } #linkGrid button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; } #linkGrid button[aria-pressed="true"]::after { content: '\2713'; position: absolute; right: 5px; bottom: 5px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 600 14px/24px var(--f); }
+.link-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 460px; margin-top: 14px; } .link-acts button { min-height: 48px; border: 0; border-radius: 999px; color: var(--ink); font: 500 15px var(--f); cursor: pointer; } #linkNone { background: var(--skip); } #linkYes { background: var(--save); } #linkYes:disabled { opacity: 0.45; }
+@media (min-width: 900px) { #dock { width: 440px; } }
 </style>
 </head>
 <body data-page="explore">
@@ -838,6 +855,7 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
   <div class="dock-bar glass"><i id="dockThumb"></i>
     <button class="nav-tab active" id="tabExplore" onclick="goHome()">Home</button>
     <button class="nav-tab" id="tabBoards" onclick="showBoards()">Boards</button>
+    <button class="nav-tab" id="tabMap" onclick="showMap()">Web</button>
     <button class="nav-tab" id="tabSort" onclick="showSort()">Sort</button>
   </div>
   <button class="nav-add" onclick="openUpload(document.body.dataset.page === 'boards' ? currentBoardId : null)" aria-label="Add photos"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M13 4.5v17M4.5 13h17"></path></svg></button>
@@ -860,7 +878,6 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
   </div>
   <div class="lens-row" id="listColor"></div>
   <div class="boards-grid" id="boardsGrid"></div>
-  <div id="boardIdeas"></div>
   <div id="boardDetail">
     <div id="boardBack"><button class="icon-btn back-btn" onclick="leaveBoard()" aria-label="Back"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3 6 9l6 6"></path></svg></button></div>
     <div class="board-detail-header">
@@ -878,7 +895,9 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
         <div id="boardMoreSrc" hidden>
           <button id="boardSelectBtn" onclick="startBoardSelect()">Select photos</button>
           <button id="boardPinBtn" onclick="pinBoard(currentBoardId)">Pin to Home</button>
+          <button id="boardMapBtn" onclick="showMap({ board: currentBoardId })">See as a web</button>
           <button id="boardShareBtn" onclick="shareBoard()">Share</button>
+          <button id="boardMergeBtn" onclick="mergeBoardSheet()">Merge into another board</button>
           <button id="boardArchiveBtn" onclick="archiveCurrentBoard()">Archive board</button>
           <button class="del" onclick="deleteCurrentBoard()">Delete board</button>
         </div>
@@ -1008,14 +1027,29 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
     <button class="btn" id="sortDonePair" style="display:none" onclick="leaveSort()">Done</button>
   </div>
   <div id="sortUser"></div>
-  <div class="sort-cap"><button class="react" type="button" data-mark="liked" onclick="markSort('liked')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 18.6S3 13.9 3 8.3A4.3 4.3 0 0 1 11 6.200A4.3 4.300 0 0 1 19 8.300C19 13.900 11 18.600 11 18.600Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button><p id="sortCaption"></p><button class="react" type="button" data-mark="fav" onclick="markSort('fav')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 2.800l2.500 5.300 5.700.7-4.200 4 1.100 5.800L11 15.700l-5.100 2.900L7 12.800l-4.200-4 5.700-.7z" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"></path></svg></button></div>
+  <div class="sort-cap"><button class="react" type="button" data-mark="liked" onclick="markSort('liked')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 18.6S3 13.9 3 8.3A4.3 4.3 0 0 1 11 6.200A4.3 4.300 0 0 1 19 8.300C19 13.900 11 18.600 11 18.600Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button><p id="sortCaption"></p></div>
   <div class="lens-row" id="sortPurpose"></div>
   <div id="sortOldStatus" style="display:none;min-height:16px;text-align:center;color:var(--muted);margin-bottom:10px"></div>
   <div class="sort-actions" id="sortActions">
     <button id="sortBtnSkip" onclick="sortSkip()">Skip</button>
+    <button id="sortBtnTake" onclick="sortTake()" style="display:none"></button>
     <button id="sortBtnDelete" onclick="sortDelete()">Delete</button>
     <button id="sortBtnSave" onclick="sortSave()">Boards</button>
   </div>
+</div>
+
+<!-- THE WEB: photos placed by how related they are -->
+<div id="mapPage" style="display:none">
+  <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Your photos, placed by how related they are"></canvas>
+  <div class="map-bar"><button id="mapBack" type="button" onclick="leaveMap()">Back</button><button id="mapScope" type="button" onclick="mapScopeSheet()" aria-haspopup="dialog"></button><span class="grow"></span><button type="button" onclick="mapFit()">Fit</button><button type="button" onclick="openLinks()">Connect</button></div>
+  <div id="mapNote" role="status"></div>
+  <div id="mapCard" hidden></div>
+</div>
+<div id="linkPage" role="dialog" aria-label="Which of these go together?" hidden>
+  <div class="link-head"><button type="button" onclick="closeLinks()">Done</button><span id="linkCount" class="map-count"></span><button type="button" id="linkUndo" onclick="undoLink()">Undo</button></div>
+  <p class="link-ask">Which of these go together?<small>Tap any that feel related, for any reason.</small></p>
+  <div id="linkGrid"></div>
+  <div class="link-acts"><button id="linkNone" type="button" onclick="saveLink(true)">None of these</button><button id="linkYes" type="button" onclick="saveLink(false)">They go together</button></div>
 </div>
 
 <!-- RECENTLY DELETED -->
@@ -1037,11 +1071,12 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
       <button class="lb-step" id="lbNext" type="button" onclick="stepPhoto(1)" aria-label="Next photo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 3l6 6-6 6"></path></svg></button>
     </div>
     <section class="lb-label">
-      <div class="name-row"><h1 id="lbName"></h1><div class="marks"><button class="react" type="button" data-mark="liked" onclick="toggleMark(currentId, 'liked')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 18.6S3 13.9 3 8.3A4.3 4.3 0 0 1 11 6.200A4.3 4.300 0 0 1 19 8.300C19 13.900 11 18.600 11 18.600Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button><button class="react" type="button" data-mark="fav" onclick="toggleMark(currentId, 'fav')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 2.800l2.500 5.300 5.700.7-4.200 4 1.100 5.800L11 15.700l-5.100 2.900L7 12.800l-4.200-4 5.700-.7z" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"></path></svg></button></div></div>
+      <div class="name-row"><h1 id="lbName"></h1><div class="marks"><button class="react" type="button" data-mark="liked" onclick="toggleMark(currentId, 'liked')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 18.6S3 13.9 3 8.3A4.3 4.3 0 0 1 11 6.200A4.3 4.300 0 0 1 19 8.300C19 13.900 11 18.600 11 18.600Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div></div>
       <p class="lb-sub" id="lbCaption"></p>
       <dl id="lbFacts"></dl>
       <div class="lb-acts">
-        <button class="btn btn-go" onclick="openBoardPicker()">Add to board</button>
+        <button class="btn btn-go" id="lbGroupBtn" onclick="groupFromLb()" style="display:none">Add to group</button>
+        <button class="btn btn-go" id="lbBoardBtn" onclick="openBoardPicker()">Add to board</button>
         <button id="lbShareBtn" class="btn" onclick="shareFromLb()">Share</button>
         <button class="btn" type="button" onclick="photoMore()">More</button>
       </div>
@@ -1049,11 +1084,12 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
         <button onclick="editName()">Name and details</button>
         <button id="recropBtn" onclick="recropFromLb()">Crop</button>
         <button id="lbOriginalBtn" onclick="toggleLbOriginal()">See original</button>
-        <button id="lbShapeBtn" onclick="toggleShape()"></button>
         <button id="lbRetagBtn" onclick="retagFromLb()">Tag again</button>
         <button id="lbCensorBtn" onclick="autoCensorFromLb()">Cover part of it</button>
         <button onclick="purposeSheet()">Purpose</button>
         <button id="lbPinBtn" onclick="togglePinFromLb()">Pin to top</button>
+        <button id="lbCoverGroup" onclick="coverFromLb(true)"></button>
+        <button id="lbCoverBoard" onclick="coverFromLb(false)"></button>
         <button id="lbRemoveBoardBtn" onclick="removeFromBoardLb()">Take off this board</button>
         <button class="del" onclick="deleteFromLb()">Delete photo</button>
       </div>
@@ -1269,7 +1305,7 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
     <div id="dupeScanStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div id="auditCensorStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div class="modal-status" id="settingsStatus"></div>
-    <p class="app-version">Moody 2.7</p>
+    <p class="app-version">Moody 2.8</p>
   </div>
 </div>
 
@@ -1733,6 +1769,7 @@ function pickColor(hex, now) {
   if (addingColor && activeColor && hex && hex !== activeColor) { secondColor = hex; if (now) addingColor = false; }
   else { activeColor = hex; if (!hex) { secondColor = ''; addingColor = false; } }
   clearTimeout(_wheelTimer);
+  if (_live) { liveColor(); return; }
   _wheelTimer = setTimeout(redrawColor, now ? 0 : 140);
 }
 function drawWheel(c) {
@@ -1745,6 +1782,21 @@ function drawWheel(c) {
   }
   g.putImageData(im, 0, 0);
 }
+// While the selector is dragged the photos follow it. The same photo keeps its card, so nothing blinks, and
+// the wheel itself is left alone until the finger lifts.
+var _live = null, _liveWait = 0, _liveNext = 0;
+function startLive() { if (!_live) _live = {}; }
+function endLive() { if (!_live) return; _live = null; clearTimeout(_liveWait); _liveWait = 0; var f = document.activeElement, light = f && f.classList.contains('wheel-light'); redrawColor(); if (light) { f = document.querySelector('.wheel-light'); if (f) f.focus({ preventScroll: true }); } }
+function liveColor() {
+  if (_liveWait) return;
+  _liveWait = setTimeout(function() {
+    _liveWait = 0; if (!_live) return;
+    var t0 = performance.now(), at = colorPlace();
+    if (at === 'explore') renderGrid(); else if (at === 'board') { var b = openBoardObj(); if (b) renderBoardGallery(b); } else renderBoards();
+    paintLogo(); _liveNext = performance.now() + Math.min(160, (performance.now() - t0) * 0.6); // a slow phone gets room to breathe
+  }, Math.max(16, _liveNext - performance.now()));
+}
+function liveCard(key, make) { if (!_live) return make(); return _live[key] || (_live[key] = make()); }
 function renderColorRow() {
   var el = document.getElementById('colorRow'), slot = document.getElementById({ explore: 'homeRow', boards: 'listColor', board: 'detailColor' }[colorPlace()]);
   if (slot.nextElementSibling !== el) slot.after(el); // one wheel, shown under the pills of the page he is on
@@ -1769,14 +1821,15 @@ function renderColorRow() {
     wheel.h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; wheel.s = Math.min(1, Math.hypot(x, y));
     pickColor(show());
   }
-  disc.onpointerdown = function(e) { try { disc.setPointerCapture(e.pointerId); } catch(x) {} at(e); disc.onpointermove = at; };
-  disc.onpointerup = disc.onpointercancel = function() { disc.onpointermove = null; };
+  disc.onpointerdown = function(e) { startLive(); try { disc.setPointerCapture(e.pointerId); } catch(x) {} at(e); disc.onpointermove = at; };
+  disc.onpointerup = disc.onpointercancel = function() { disc.onpointermove = null; endLive(); };
   disc.onkeydown = function(e) {
     var k = { ArrowRight: [6, 0], ArrowLeft: [-6, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
     if (!k) return;
     e.preventDefault(); wheel.h = (wheel.h + k[0] + 360) % 360; wheel.s = Math.max(0, Math.min(1, wheel.s + k[1])); pickColor(show());
   };
-  lightRow.oninput = function() { wheel.l = lightRow.value / 100; drawWheel(c); pickColor(show()); };
+  lightRow.onchange = endLive;
+  lightRow.oninput = function() { startLive(); wheel.l = lightRow.value / 100; drawWheel(c); pickColor(show()); };
   drawWheel(c); show();
   side.appendChild(lightRow);
   var sw = mk('div', 'wheel-quick');
@@ -1865,7 +1918,7 @@ async function updateVectors() {
 function words(s) { return String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
 function passesFilters(p) {
   if (activeUser !== 'all' && p.username !== activeUser) return false;
-  return activeLens === 'all' || activeLens === 'lately' || (MARKS[activeLens] ? !!p[MARKS[activeLens]] : p.purpose === activeLens);
+  return activeLens === 'all' || (activeLens === 'likes' ? !!likedAt(p) : p.purpose === activeLens);
 }
 function linkedMatches(term, skip) {
   var ts = words(term);
@@ -1917,16 +1970,14 @@ var LATELY_MIN = 8;
 function latelyOn() { return localStorage.getItem('m2_lately_off') !== '1'; }
 function toggleLately() {
   localStorage.setItem('m2_lately_off', latelyOn() ? '1' : '0');
-  if (!latelyOn() && activeLens === 'lately') activeLens = 'all';
-  updateLatelyBtn(); renderLensPills(); renderGrid();
+  updateLatelyBtn(); _shuffledFrom = null; resetSessionOrder(); renderLensPills(); renderGrid();
 }
-function updateLatelyBtn() { document.getElementById('latelyBtn').textContent = 'Lately suggestions: ' + (latelyOn() ? 'on' : 'off'); }
+function updateLatelyBtn() { document.getElementById('latelyBtn').textContent = 'Recent activity near the top: ' + (latelyOn() ? 'on' : 'off'); }
 function getSearches() { try { return JSON.parse(localStorage.getItem('m2_searches') || '[]'); } catch(e) { return []; } }
 function rememberSearch(t) {
   var s = getSearches().filter(function(x) { return x !== t; }).concat(t).slice(-8);
   try { localStorage.setItem('m2_searches', JSON.stringify(s)); } catch(e) {}
 }
-function latelyPosts(pool) { return latelyScores(pool).slice(0, activeColor ? Math.max(24, Math.min(240, Math.round(pool.length * 0.4))) : 24).map(function(x) { return x.p; }); }
 function latelyScores(pool) {
   var now = Date.now(), DAY = 864e5, log = getLog(), tagW = {}, colW = {}, seeds = {}, mix = null, opened = {};
   getAllPosts().forEach(function(p) {
@@ -1935,7 +1986,7 @@ function latelyScores(pool) {
     if (act && now - act < 14 * DAY) w = (e.board ? 3 : e.keep ? 2 : 1) * (1 - (now - act) / (14 * DAY));
     var age = now - Date.parse(p.added_at || 0);
     if (age < 7 * DAY) w += 1 - age / (7 * DAY);
-    var liked = Math.max(p.liked || 0, p.fav || 0);
+    var liked = likedAt(p);
     if (liked) w += 0.3 + 2 * Math.max(0, 1 - (now - liked) / (30 * DAY)); // what he likes keeps counting a little
     if (w <= 0) return;
     seeds[p.id] = w;
@@ -2013,8 +2064,8 @@ function renderLensPills() {
     var lk = mk('button', 'lens active'), li = mk('img', 'like-thumb'); lk.type = 'button'; li.alt = ''; useThumb(li, like); lk.appendChild(li); lk.appendChild(document.createTextNode('Like this')); lk.onclick = function() { openLb(like.id); }; el.appendChild(lk);
     var x = mk('button', 'lens', 'Clear'); x.type = 'button'; x.onclick = function() { activeLike = null; renderLensPills(); renderGrid(); }; el.appendChild(x);
   }
-  (like ? [] : ['all'].concat(latelyOn() ? 'lately' : [], 'likes', 'favorites')).forEach(function(name) {
-    var b = mk('button', 'lens' + (activeLens === name ? ' active' : ''), { all: 'All', lately: 'Lately', likes: 'Likes', favorites: 'Favorites' }[name]);
+  (like ? [] : ['all', 'likes']).forEach(function(name) {
+    var b = mk('button', 'lens' + (activeLens === name ? ' active' : ''), { all: 'All', likes: 'Likes' }[name]);
     b.type = 'button'; b.setAttribute('aria-pressed', activeLens === name);
     b.onclick = function() { activeLens = name; renderLensPills(); renderGrid(); };
     el.appendChild(b);
@@ -2022,7 +2073,7 @@ function renderLensPills() {
   if (!like) colorPills(el);
   if (!activeColor && activeLens === 'all' && !activeSearch && !like) {
     var sh = mk('button', 'lens', 'Shuffle'); sh.type = 'button';
-    sh.onclick = function() { resetSessionOrder(); renderGrid(); window.scrollTo(0, 0); };
+    sh.onclick = shuffleHome;
     end.appendChild(sh);
   }
 }
@@ -2283,6 +2334,7 @@ function mergeBoard(base, local, remote) {
       if (!l) return g;
       var m = { id: g.id, name: l.name !== b.name ? l.name : g.name, pinned: !!l.pinned !== !!b.pinned ? !!l.pinned : !!g.pinned, parent: (l.parent || null) !== (b.parent || null) ? l.parent || null : g.parent || null, ids: ids(b.ids, l.ids, g.ids) };
       ['pins', 'passed'].forEach(function(k) { if (b[k] || l[k] || g[k]) m[k] = ids(b[k], l[k], g[k]); });
+      var cv = (l.cover || '') !== (b.cover || '') ? l.cover : g.cover; if (cv) m.cover = cv;
       return m;
     });
     (local.groups || []).forEach(function(g) { if (!by(base.groups, g.id) && !by(out.groups, g.id)) out.groups.push(g); });
@@ -3709,9 +3761,9 @@ function renderBoardGallery(board) {
     t.type = 'button'; t.setAttribute('aria-expanded', !shut);
     t.onclick = function() { foldGroups([g.id], !shut); };
     t.appendChild(mk('span', 'group-chev', '›'));
+    if (n) { var ci = mk('img', 'group-cover'); ci.alt = ''; useThumb(ci, coverOrder(g, Object.keys(all).map(function(id) { return byId[id]; }))[0]); t.appendChild(ci); }
     t.appendChild(mk('span', 'group-name', g.name));
     t.appendChild(mk('span', 'group-count', String(n)));
-    if (shut) { var peek = mk('span', 'group-peek'); Object.keys(all).slice(0, 3).forEach(function(id) { var i = mk('img'); i.alt = ''; useThumb(i, byId[id]); peek.appendChild(i); }); t.appendChild(peek); }
     head.appendChild(t);
     if (!VIEW_ONLY && !archiveOpen) { if (n) head.appendChild(mkBtn('Sort', function() { sortIn(board.id, g.id); }, 'text-btn', 'Sort ' + g.name)); head.appendChild(mkBtn('Edit', function() { openGroupSheet(g.id); }, 'text-btn', 'Edit ' + g.name)); }
     box.appendChild(head);
@@ -3753,7 +3805,7 @@ function renderBoardGallery(board) {
 var BOARD_WALLS = [], BOARD_ORDER = [], _boardTick = 0;
 function ratioOf(p) { return RATIO[p.id] || p.ratio || 1.25; }
 function boardWall(to, ids, card) {
-  var g = mk('div', 'grid by-color'), cols = [], spots = [], at = 0, posts = {};
+  var g = mk('div', 'grid by-color'), cols = [], spots = [], at = 0, posts = {}, key = 'g' + BOARD_WALLS.length + '_';
   getAllPosts().forEach(function(p) { posts[p.id] = p; });
   to.appendChild(g);
   BOARD_WALLS.push({ el: g, done: function() { return at >= spots.length; }, place: function(wide) {
@@ -3765,7 +3817,7 @@ function boardWall(to, ids, card) {
     });
     g.style.minHeight = Math.ceil(Math.max.apply(null, tall)) + 'px';
   }, fill: function(until) {
-    for (; at < spots.length && spots[at][2] < until; at++) { var c = card(spots[at][0]); sized(c, posts[spots[at][0]]); cols[spots[at][1]].appendChild(c); }
+    for (; at < spots.length && spots[at][2] < until; at++) { var c = liveCard(key + spots[at][0], function() { var x = card(spots[at][0]); sized(x, posts[spots[at][0]]); return x; }); cols[spots[at][1]].appendChild(c); }
     if (at >= spots.length) g.style.minHeight = '';
   } });
 }
@@ -3917,6 +3969,8 @@ function openGroupSheet(id, inside) {
     list.appendChild(mkBtn('+ Group inside', function() { openGroupSheet(null, g.id); }));
     list.appendChild(mkBtn(g.pinned ? 'Unpin group' : 'Pin to top', function() { closeGroupSheet(); editBoard(function(b) { var x = groupOf(b, g.id); if (x) x.pinned = !x.pinned; }); }));
     list.appendChild(mkBtn('Share', function() { closeGroupSheet(); shareGroup(g.id); }));
+    list.appendChild(mkBtn('See as a web', function() { closeGroupSheet(); showMap({ board: board.id, group: g.id }); }));
+    if (board.groups.length > 1) list.appendChild(mkBtn('Merge into another', function() { closeGroupSheet(); mergeGroupSheet(g.id); }));
   } else if (n && (board.groups || []).length) {
     list.appendChild(mk('div', 'group-hint', 'A photo can be in as many groups as you like.'));
     board.groups.forEach(function(x) {
@@ -4023,44 +4077,409 @@ function renderBoardSuggest(board) {
 
 // Threads running through what was saved that no board is about yet.
 var IDEA_STOP = new Set('portrait,vertical,horizontal,person,people,man,woman,clothing,clothes,apparel,hair,accessory,group,wall,text,display,button,dark,light,moody,monochrome,white,black,red,blue,green,yellow,pink,purple,brown,gray,grey,orange,outdoor,indoor,interior,studio,actor,figure,two figures,close-up,background,white background,black background,black and white,black and white portrait,photo,photography,image,model,alternative,cinematic,editorial,fashion editorial,studio portrait'.split(','));
-function hiddenIdeas() { try { return JSON.parse(localStorage.getItem('m2_ideas_off') || '[]'); } catch(e) { return []; } }
-function boardIdeas() {
-  var all = getAllPosts(), by = {}, now = Date.now(), log = getLog(), off = hiddenIdeas(), boards = getBoards(), out = [];
-  all.forEach(function(p) { Array.from(new Set((p.visual_tags || []).map(function(t) { return String(t).toLowerCase(); }))).forEach(function(t) { if (!IDEA_STOP.has(t) && off.indexOf(t) < 0) (by[t] = by[t] || []).push(p); }); });
-  Object.keys(by).filter(function(t) {
-    var n = by[t].length, stem = t.replace(/s$/, '');
-    if (n < 5 || n > Math.max(12, all.length * 0.12) || boards.some(function(b) { return b.name.toLowerCase().indexOf(stem) >= 0; })) return false;
-    return !boards.some(function(b) { // already what a board is about
-      var k = by[t].filter(function(p) { return (b.postIds || []).indexOf(p.id) >= 0; }).length;
-      return k >= n * 0.6 && k >= (b.postIds || []).length * 0.5;
-    });
-  }).map(function(t) {
-    var fresh = by[t].reduce(function(s, p) { var at = Math.max(Date.parse(p.added_at) || 0, (log[p.id] || {}).open || 0); return s + Math.max(0, 1 - (now - at) / (21 * 864e5)); }, 0);
-    return { tag: t, posts: by[t], s: by[t].length + 2 * fresh };
-  }).sort(function(a, b) { return b.s - a.s; }).forEach(function(i) { // skip near copies of one already listed
-    if (out.length < 6 && !out.some(function(o) { return i.posts.filter(function(p) { return o.posts.indexOf(p) >= 0; }).length > i.posts.length * 0.6; })) out.push(i);
-  });
-  return out;
-}
-function renderBoardIdeas() {
-  var host = document.getElementById('boardIdeas'), list = VIEW_ONLY ? [] : boardIdeas();
-  host.innerHTML = '';
-  if (!list.length) return;
-  var row = mk('div', 'suggest-row');
-  list.forEach(function(i) {
-    var t = mk('div', 'suggest idea'), pics = mk('div', 'idea-pics'), a = mk('div', 'suggest-actions');
-    i.posts.slice(-3).forEach(function(p) { var img = mk('img'); img.alt = ''; img.loading = 'lazy'; useThumb(img, p); pics.appendChild(img); });
-    a.appendChild(mkBtn('Start board', function() { createBoard(i.tag.replace(/^./, function(c) { return c.toUpperCase(); }), i.posts.map(function(p) { return p.id; })); }, 'btn-go'));
-    a.appendChild(mkBtn('×', function() { try { localStorage.setItem('m2_ideas_off', JSON.stringify(hiddenIdeas().concat(i.tag))); } catch(e) {} renderBoardIdeas(); }, '', 'Hide ' + i.tag));
-    t.appendChild(pics); t.appendChild(mk('div', 'idea-name', i.tag + ' · ' + i.posts.length)); t.appendChild(a); row.appendChild(t);
-  });
-  host.appendChild(mkHead('Threads in what you save', '')); host.appendChild(row);
-}
 
 // ─── PAIR ─────────────────────────────────────────────────────────────────────
 // Two saved photos and one question. Answers live in data/pairs.json and show on both photos.
 var PAIRS = [], pairNow = null;
 function cachePairs() { try { localStorage.setItem('m2_pairs_cache', JSON.stringify(PAIRS)); } catch(e) {} }
+// CONNECT: sixteen photos, he taps the ones that belong together. Each round is kept in data/links.json.
+var LINKS = [], _linkMap = null, _linkRound = null, _linkTimer = null, _linkSeen = {};
+function cacheLinks() { try { localStorage.setItem('m2_links_cache', JSON.stringify(LINKS)); } catch(e) {} }
+async function loadLinks() {
+  try { LINKS = JSON.parse(localStorage.getItem('m2_links_cache') || '[]'); } catch(e) { LINKS = []; }
+  _linkMap = null;
+  try {
+    var r = await fetch(ghUrl('data/links.json'), { headers: ghHeaders(), cache: 'no-store' }), remote = [], sha = null;
+    if (r.ok) { var meta = await r.json(); remote = JSON.parse(ghDecode(meta.content) || '[]'); sha = meta.sha; }
+    else if (r.status !== 404) throw new Error('HTTP ' + r.status); // 404: he has not connected anything yet
+    var pending = LINKS.filter(function(n) { return n.pending && !remote.some(function(x) { return x.id === n.id; }); });
+    ghSetBase('links.json', sha, remote, _postKey);
+    LINKS = remote.concat(pending); _linkMap = null; cacheLinks();
+    if (pending.length) syncLinks();
+  } catch(e) { console.warn('connections not loaded, using this device', e); }
+}
+function syncLinks() {
+  clearTimeout(_linkTimer); _linkTimer = null;
+  return ghSerialize(async function() {
+    var sent = LINKS.filter(function(n) { return n.pending; });
+    sent.forEach(function(n) { delete n.pending; });
+    var r = await ghSafeWriteArray('links.json', function() { return LINKS; }, function(v) { LINKS = v; _linkMap = null; }, _postKey);
+    if (!r.ok) { sent.forEach(function(n) { n.pending = true; }); notSynced(r.reason); }
+    cacheLinks();
+    return r;
+  });
+}
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden' && _linkTimer) syncLinks(); });
+// How strongly two photos were tied by hand: up when picked together, slightly down when one was picked and the other passed over.
+function linkMap() {
+  if (_linkMap) return _linkMap;
+  var m = {};
+  function add(a, b, v) { var x = m[a] = m[a] || {}; x[b] = Math.max(-0.4, Math.min(1.5, (x[b] || 0) + v)); }
+  LINKS.forEach(function(l) {
+    var on = {}, w = 2 / Math.max(2, Math.sqrt(l.picked.length + 2)); // three of a kind says more than twelve
+    l.picked.forEach(function(i) { on[i] = true; });
+    l.picked.forEach(function(a) { l.shown.forEach(function(b) { if (a === b) return; if (on[b]) add(a, b, w); else { add(a, b, -0.08); add(b, a, -0.08); } }); });
+  });
+  return _linkMap = m;
+}
+// Some close to one photo, some a step further, some from anywhere: that is where his eye decides, not the tags.
+function linkDeal() {
+  var all = getAllPosts().filter(function(p) { return !_linkSeen[p.id]; });
+  if (all.length < 16) { _linkSeen = {}; all = getAllPosts(); }
+  if (all.length < 16) return all;
+  var of = kindOf(), seed = spread(all, of)[0], ok = {}, out = [seed], used = {}, tags = tagVectors(getAllPosts()), me = tags[seed.id], v = vecOf(seed.id);
+  used[seed.id] = true; all.forEach(function(p) { ok[p.id] = true; });
+  var near = all.filter(function(p) { return p !== seed; }).map(function(p) { var s = 0, o = tags[p.id], w = vecOf(p.id); for (var k in me) if (o[k]) s += me[k] * o[k]; return { p: p, s: s + (v && w && v.length === w.length ? 0.7 * dot(v, w) : 0) }; }).sort(function(a, b) { return b.s - a.s; }).map(function(x) { return x.p; });
+  function take(l, n) { l = spread(l, of); for (var i = 0; i < l.length && n; i++) if (!used[l[i].id]) { used[l[i].id] = true; out.push(l[i]); n--; } }
+  take(near.slice(0, 30), 4); take(near.slice(30, 160), 5); take(all, 16 - out.length);
+  return out.map(function(p) { return { p: p, k: Math.random() }; }).sort(function(a, b) { return a.k - b.k; }).map(function(x) { return x.p; });
+}
+function openLinks() {
+  if (getAllPosts().length < 16) { toast('Connect needs at least 16 photos.', 3000); return; }
+  document.getElementById('linkPage').hidden = false; _linkRound = null; _linkLast = null; nextLink();
+}
+var _linkLast = null, _linkDirty = false;
+function closeLinks() { document.getElementById('linkPage').hidden = true; _linkRound = null; if (_linkDirty) { _linkDirty = false; if (pageOpen('mapPage')) drawMapFor(mapScope, true); } }
+function nextLink(posts, picked) {
+  posts = posts || linkDeal(); _linkRound = { posts: posts, on: {} };
+  (picked || []).forEach(function(i) { _linkRound.on[i] = true; });
+  var g = document.getElementById('linkGrid'); g.innerHTML = '';
+  posts.forEach(function(p) {
+    var b = mk('button'), im = mk('img'); b.type = 'button'; im.alt = nameOf(p); im.draggable = false; useThumb(im, p); b.appendChild(im); b.setAttribute('aria-pressed', !!_linkRound.on[p.id]);
+    b.onclick = function() { if (_linkRound.on[p.id]) delete _linkRound.on[p.id]; else _linkRound.on[p.id] = true; b.setAttribute('aria-pressed', !!_linkRound.on[p.id]); linkState(); };
+    g.appendChild(b);
+  });
+  linkState();
+}
+function linkState() {
+  var n = Object.keys(_linkRound.on).length, r = LINKS.length;
+  document.getElementById('linkYes').disabled = n < 2; document.getElementById('linkNone').disabled = n > 0; document.getElementById('linkNone').style.opacity = n ? 0.45 : '';
+  document.getElementById('linkUndo').disabled = !_linkLast;
+  document.getElementById('linkCount').textContent = r ? r + (r === 1 ? ' round' : ' rounds') : '';
+}
+function saveLink(none) {
+  var r = _linkRound, on = Object.keys(r.on);
+  if (!r || (!none && on.length < 2) || VIEW_ONLY) return;
+  var l = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), shown: r.posts.map(function(p) { return p.id; }), picked: none ? [] : on, pending: true };
+  l.shown.forEach(function(i) { _linkSeen[i] = true; });
+  LINKS.push(l); _linkLast = l; _linkMap = null; _linkDirty = true; cacheLinks();
+  clearTimeout(_linkTimer); _linkTimer = setTimeout(syncLinks, 4000); // several rounds are one save
+  nextLink();
+}
+function undoLink() {
+  var l = _linkLast; if (!l) return;
+  _linkLast = null; LINKS = LINKS.filter(function(x) { return x.id !== l.id; }); _linkMap = null; cacheLinks();
+  clearTimeout(_linkTimer); _linkTimer = setTimeout(syncLinks, 1500);
+  nextLink(l.shown.map(postById).filter(Boolean), l.picked);
+}
+
+// THE WEB. Every photo sits near what it relates to: shared rare tags, meaning, color, his boards and groups, and
+// what he tied together in Connect. A photo that fits several groups is pulled by all of them and lands in between.
+var TILE = 40, MAP = null, mapScope = {}, _mapFrom = null, _mapCache = {}, _view = { x: 0, y: 0, k: 1 }, _mapPick = null, _mapRun = null, _mapTick = 0, _mapJob = 0;
+function showMap(scope) {
+  var from = scope && scope.board && pageOpen('boardsPage') ? currentBoardId : null;
+  if (!scope && pageOpen('mapPage')) { mapFit(); return; }
+  if (currentId) closeLb();
+  if (sortScope) { sortScope = null; _sortUndo = []; }
+  if (currentBoardId) closeBoard();
+  setActivePage('map'); _mapFrom = from; document.getElementById('mapBack').style.display = from ? '' : 'none';
+  mapRoom(); drawMapFor(scope || (mapScope.board ? {} : mapScope));
+}
+function leaveMap() { var b = _mapFrom; _mapFrom = null; showBoards(); if (b && getBoards().some(function(x) { return x.id === b; })) openBoard(b); }
+function mapRoom() { // between the top line and the bottom bar, wherever they are at this size
+  var p = document.getElementById('mapPage'), d = document.getElementById('dock').getBoundingClientRect(), c = document.getElementById('mapCanvas'), r = Math.min(2, window.devicePixelRatio || 1);
+  p.style.top = document.getElementById('top').getBoundingClientRect().bottom + 'px'; p.style.bottom = (d.top > 200 ? window.innerHeight - d.top : 0) + 'px';
+  c.width = Math.round(p.clientWidth * r); c.height = Math.round(p.clientHeight * r); c._r = r;
+}
+function mapScopeSheet() {
+  var l = [['Everything', function() { _mapFrom = null; document.getElementById('mapBack').style.display = 'none'; drawMapFor({}); }, mapScope.board ? '' : 'btn-go']];
+  sortedBoards().forEach(function(b) {
+    if (boardPosts(b).length < 3) return;
+    l.push([b.name, function() { drawMapFor({ board: b.id }); }, mapScope.board === b.id && !mapScope.group ? 'btn-go' : '']);
+    (b.groups || []).forEach(function(g) { if (insideOf(b, g.id).length) l.push([b.name + ' \u203a ' + groupPath(b, g.id).map(function(x) { return x.name; }).join(' \u203a '), function() { drawMapFor({ board: b.id, group: g.id }); }, mapScope.group === g.id ? 'btn-go' : '']); });
+  });
+  openSheet('Show', l);
+}
+function mapPlaces(sc) { // the photos in view and the boards or groups that pull on them
+  var out = { posts: getAllPosts(), at: [], name: 'Everything' }, b = sc.board && getBoards().find(function(x) { return x.id === sc.board; });
+  function set(l) { var s = {}; l.forEach(function(i) { s[i] = true; }); return s; }
+  if (!b) {
+    liveBoards().forEach(function(x) {
+      var rest = set(x.postIds || []);
+      subGroups(x, null).forEach(function(g) { var ids = groupAll(x, g.id); ids.forEach(function(i) { delete rest[i]; }); if (ids.length) out.at.push({ id: g.id, name: g.name, board: x.id, group: g.id, on: set(ids) }); });
+      if (Object.keys(rest).length) out.at.push({ id: x.id, name: x.name, board: x.id, on: rest });
+    });
+    return out;
+  }
+  var g = sc.group && groupOf(b, sc.group), inIt = g ? set(groupAll(b, g.id)) : null;
+  out.posts = boardPosts(b).filter(function(p) { return !inIt || inIt[p.id]; }); out.name = g ? g.name : b.name;
+  (g ? insideOf(b, g.id) : b.groups || []).forEach(function(x) {
+    var own = set(x.ids); insideOf(b, x.id).forEach(function(k) { k.ids.forEach(function(i) { delete own[i]; }); });
+    if (Object.keys(own).length) out.at.push({ id: x.id, name: x.name, board: b.id, group: x.id, on: own });
+  });
+  return out;
+}
+function drawMapFor(sc, again) {
+  mapScope = sc; mapPickNone();
+  var pl = mapPlaces(sc), job = ++_mapJob, note = document.getElementById('mapNote');
+  document.getElementById('mapScope').textContent = pl.name + ' \u2304';
+  if (pl.posts.length < 3) { MAP = null; mapDraw(); note.textContent = 'The web needs at least three photos.'; return; }
+  var key = JSON.stringify(sc) + strHash(pl.posts.map(function(p) { return p.id; }).join() + pl.at.map(function(a) { return a.id + Object.keys(a.on).join(); }).join('|')) + '_' + LINKS.length + '_' + VECS.length;
+  function ready() { if (job !== _mapJob || !pageOpen('mapPage')) return; note.textContent = ''; MAP = _mapCache[key]; mapFit(!again); }
+  if (_mapCache[key]) { ready(); return; }
+  MAP = null; mapDraw(); note.textContent = 'Finding what relates to what\u2026';
+  setTimeout(function() { if (job !== _mapJob) return; _mapCache = {}; _mapCache[key] = mapLayout(pl); ready(); }, 40);
+}
+function mapLayout(pl) {
+  var P = pl.posts, n = P.length, S = new Float32Array(n * n), i, j, k, tags = tagVectors(getAllPosts()), terms = {}, tie = linkMap(), ix = {};
+  P.forEach(function(p, a) { ix[p.id] = a; var v = tags[p.id]; for (var w in v) (terms[w] = terms[w] || []).push([a, v[w]]); });
+  Object.keys(terms).forEach(function(w) { var l = terms[w]; for (var a = 0; a < l.length; a++) for (var b = a + 1; b < l.length; b++) S[l[a][0] * n + l[b][0]] += l[a][1] * l[b][1]; });
+  var V = P.map(function(p) { var v = vecOf(p.id); return v ? Float32Array.from(v) : null; });
+  var L = P.map(function(p) { var t = [0, 0, 0], w = 0; (p.pal || []).forEach(function(x) { var l = _palLab[x[0]] || (_palLab[x[0]] = hexLab(x[0])); for (var q = 0; q < 3; q++) t[q] += l[q] * x[1]; w += x[1]; }); return w ? t.map(function(x) { return x / w; }) : null; });
+  for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+    var s = S[i * n + j], a = V[i], b = V[j];
+    if (a && b && a.length === b.length) { var d = 0; for (k = 0; k < a.length; k++) d += a[k] * b[k]; s += 0.7 * d; }
+    if (L[i] && L[j]) { var dl = L[i][0] - L[j][0], da = L[i][1] - L[j][1], db = L[i][2] - L[j][2]; s += 0.2 * Math.exp(-(0.4 * dl * dl + da * da + db * db) / 0.006); }
+    S[i * n + j] = S[j * n + i] = s;
+  }
+  Object.keys(tie).forEach(function(x) { if (ix[x] === undefined) return; Object.keys(tie[x]).forEach(function(y) { if (ix[y] !== undefined) S[ix[x] * n + ix[y]] += 0.5 * tie[x][y]; }); });
+  // how well each photo fits each board or group: its five closest members, and a clear lift for already being in it
+  var A = pl.at, m = A.length, W = [], mem = A.map(function(x) { return Object.keys(x.on).map(function(id) { return ix[id]; }).filter(function(q) { return q !== undefined; }); });
+  for (i = 0; i < n; i++) {
+    var fit = [];
+    for (j = 0; j < m; j++) {
+      var top = [0, 0, 0, 0, 0], c = 0;
+      mem[j].forEach(function(q) { if (q === i) return; c++; var x = S[i * n + q]; for (var z = 0; z < 5; z++) if (x > top[z]) { top.splice(z, 0, x); top.pop(); break; } });
+      fit.push({ a: j, s: (c ? (top[0] + top[1] + top[2] + top[3] + top[4]) / (c < 5 ? c + 1 : 5) : 0) + (A[j].on[P[i].id] ? 0.16 : 0) });
+    }
+    fit.sort(function(x, y) { return y.s - x.s; }); fit = fit.slice(0, 5);
+    var sum = 0; fit.forEach(function(f) { f.w = Math.exp((f.s - fit[0].s) / 0.075); sum += f.w; }); fit.forEach(function(f) { f.w /= sum; });
+    W.push(fit);
+  }
+  // each photo's closest others
+  var near = [];
+  for (i = 0; i < n; i++) { var row = []; for (j = 0; j < n; j++) if (j !== i) row.push(j); row.sort(function(x, y) { return S[i * n + y] - S[i * n + x]; }); near.push(row.slice(0, 60)); }
+  // boards and groups settle first: related ones side by side
+  var X = new Float32Array(n), Y = new Float32Array(n), hub = [], R = Math.sqrt(n) * TILE * 0.62;
+  if (m) {
+    var T = []; for (i = 0; i < m; i++) T.push(new Float32Array(m));
+    W.forEach(function(f) { for (var x = 0; x < f.length; x++) for (var y = x + 1; y < f.length; y++) { var v = f[x].w * f[y].w; T[f[x].a][f[y].a] += v; T[f[y].a][f[x].a] += v; } });
+    var size = A.map(function() { return 0; }); W.forEach(function(f) { f.forEach(function(q) { size[q.a] += q.w; }); });
+    var order = A.map(function(_, q) { return q; }).sort(function(x, y) { return size[y] - size[x]; });
+    order.forEach(function(q, at) { var ang = at * 2.4, rad = R * 0.9 * Math.sqrt(at / m); hub[q] = { x: Math.cos(ang) * rad, y: Math.sin(ang) * rad, r: Math.max(TILE, Math.sqrt(size[q]) * TILE * 0.72) }; });
+    for (k = 0; k < 400; k++) {
+      var heat = 1 - k / 400;
+      for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) {
+        var p = hub[i], o = hub[j], dx = o.x - p.x || 0.01, dy = o.y - p.y || 0.01, dist = Math.hypot(dx, dy), want = p.r + o.r + TILE, f = dist < want ? (dist - want) * (k < 300 ? 0.25 : 0.5) : k >= 300 ? 0 : heat * 0.02 * (dist - want) * Math.min(1, 3 * T[i][j] / Math.sqrt((size[i] + 1) * (size[j] + 1))), mi = o.r / (p.r + o.r);
+        p.x += dx / dist * f * mi; p.y += dy / dist * f * mi; o.x -= dx / dist * f * (1 - mi); o.y -= dy / dist * f * (1 - mi);
+      }
+      if (k < 300) hub.forEach(function(h) { h.x *= 1 - 0.012 * heat; h.y *= 1 - 0.008 * heat; });
+    }
+  }
+  // then the photos: pulled by every place they fit and by their closest others, never on top of each other
+  function dice(id, salt) { return (parseInt(strHash(salt + id), 36) % 10007) / 10007; }
+  var TX = new Float32Array(n), TY = new Float32Array(n);
+  for (i = 0; i < n; i++) {
+    var ang = dice(P[i].id, 'a') * 6.283, rad = Math.sqrt(dice(P[i].id, 'r')) * R;
+    if (m) { W[i].forEach(function(q) { TX[i] += hub[q.a].x * q.w; TY[i] += hub[q.a].y * q.w; }); rad = Math.sqrt(dice(P[i].id, 'r')) * hub[W[i][0].a].r; }
+    X[i] = TX[i] + Math.cos(ang) * rad; Y[i] = TY[i] + Math.sin(ang) * rad;
+  }
+  // First by likeness alone: each photo toward its closest others and away from the rest, held by the places it fits.
+  var cell = TILE * 1.16, U = cell * 1.7, seed = 7, steps = 260, q, ex, ey, d2, g;
+  function chance() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (k = 0; k < steps; k++) {
+    var h = 1 - k / steps, pull = m ? 0.03 : 0.004, rate = U * 0.55 * h;
+    for (i = 0; i < n; i++) {
+      X[i] += (TX[i] - X[i]) * pull; Y[i] += (TY[i] - Y[i]) * pull;
+      for (j = 0; j < 7 && j < near[i].length; j++) {
+        q = near[i][j]; ex = (X[q] - X[i]) / U; ey = (Y[q] - Y[i]) / U; d2 = ex * ex + ey * ey; g = Math.min(0.45, 0.5 / (1 + 0.25 * d2)) * rate / (1 + j * 0.25);
+        X[i] += ex * g; Y[i] += ey * g; X[q] -= ex * g * 0.5; Y[q] -= ey * g * 0.5;
+      }
+      for (j = 0; j < 9; j++) {
+        q = Math.floor(chance() * n); if (q === i) continue;
+        ex = (X[q] - X[i]) / U; ey = (Y[q] - Y[i]) / U; d2 = ex * ex + ey * ey; g = 1.1 / ((0.12 + d2) * (1 + d2)) * rate * n / 9 / 260;
+        g = Math.min(g, U * 0.4 / (Math.sqrt(d2) + 0.01)); X[i] -= ex * g; Y[i] -= ey * g;
+      }
+    }
+  }
+  // Then room for each one, so none covers another.
+  for (k = 0; k < 220; k++) {
+    var grid = {}, moved = 0;
+    for (i = 0; i < n; i++) { var key = Math.floor(X[i] / cell) + ',' + Math.floor(Y[i] / cell); (grid[key] = grid[key] || []).push(i); }
+    for (i = 0; i < n; i++) { var gx = Math.floor(X[i] / cell), gy = Math.floor(Y[i] / cell);
+      for (var ux = -1; ux < 2; ux++) for (var uy = -1; uy < 2; uy++) { var l = grid[(gx + ux) + ',' + (gy + uy)]; if (l) for (var z = 0; z < l.length; z++) {
+        q = l[z]; if (q <= i) continue; ex = X[q] - X[i] || 0.01 * (q % 3 - 1) + 0.005; ey = Y[q] - Y[i] || 0.01; d2 = Math.hypot(ex, ey); if (d2 >= cell) continue;
+        g = (cell - d2) / d2 * 0.5; moved = Math.max(moved, cell - d2); X[i] -= ex * g; Y[i] -= ey * g; X[q] += ex * g; Y[q] += ey * g;
+      } }
+    }
+    if (moved < 2) break;
+  }
+  // Last, photos trade places whenever that brings closest relatives nearer. The shape stays, the neighbors get better.
+  var ties = P.map(function() { return []; });
+  for (i = 0; i < n; i++) for (j = 0; j < 10 && j < near[i].length; j++) { q = near[i][j]; g = 1 / (1 + j * 0.12); ties[i].push(q, g); ties[q].push(i, g); }
+  function cost(a, x, y, skip) { var t = ties[a], c = 0, e, u, v; for (e = 0; e < t.length; e += 2) if (t[e] !== skip) { u = X[t[e]] - x; v = Y[t[e]] - y; c += t[e + 1] * Math.sqrt(Math.sqrt(u * u + v * v)); } if (m) { u = TX[a] - x; v = TY[a] - y; c += HOLD * Math.sqrt(u * u + v * v) / 10; } return c; }
+  var HOLD = 1, turns = n * 600, heat0 = 14;
+  for (k = 0; k < turns; k++) {
+    i = Math.floor(chance() * n); j = chance() < 0.5 ? near[i][Math.floor(chance() * Math.min(8, near[i].length))] : Math.floor(chance() * n);
+    if (chance() < 0.7) { q = near[i][Math.floor(chance() * Math.min(8, near[i].length))]; j = near[q][Math.floor(chance() * near[q].length)]; }
+    if (i === j) continue;
+    var gain = cost(i, X[i], Y[i], j) + cost(j, X[j], Y[j], i) - cost(i, X[j], Y[j], j) - cost(j, X[i], Y[i], i), warm = heat0 * Math.pow(1 - k / turns, 2);
+    if (gain > 0 || (warm > 0.05 && chance() < Math.exp(gain / warm))) { ex = X[i]; ey = Y[i]; X[i] = X[j]; Y[i] = Y[j]; X[j] = ex; Y[j] = ey; }
+  }
+  var tiles = P.map(function(p, q) { var ra = Math.max(0.5, Math.min(2, ratioOf(p))), w = TILE / Math.sqrt(ra); return { p: p, x: X[q], y: Y[q], w: w, h: w * ra, c: '#' + (((p.pal || [])[0] || ['bbb7b0'])[0]) }; });
+  var labels = A.map(function(x, q) { // a name sits over the photos it holds most
+    var l = tiles.filter(function(_, z) { return W[z][0].a === q; }); if (!l.length) return null;
+    var cx = l.reduce(function(s, z) { return s + z.x; }, 0) / l.length, cy = l.reduce(function(s, z) { return s + z.y; }, 0) / l.length;
+    var far = l.map(function(z) { return Math.hypot(z.x - cx, z.y - cy); }).sort(function(u, v) { return u - v; });
+    return { a: q, x: cx, y: cy, r: far[Math.floor(far.length * 0.85)] + TILE * 0.7, n: l.length };
+  }).filter(Boolean).sort(function(x, y) { return y.n - x.n; });
+  return { tiles: tiles, fit: W, near: near, S: S, n: n, at: A, labels: labels, ix: ix };
+}
+function mapNear(id, n) { return MAP && MAP.ix[id] !== undefined ? MAP.near[MAP.ix[id]].slice(0, n).map(function(q) { return MAP.tiles[q].p.id; }) : []; }
+
+// Small copies of the photos are kept on a few big sheets, so hundreds can move at once without filling the memory.
+var SHEETS = [], _slot = {}, _slotN = 0, _slotBusy = 0, _slotBad = {}, CELL = 128, _sharp = {};
+function slotFor(p) { return _slot[p.id + '_' + (p.rev || 0)]; }
+function loadSlots() {
+  if (!MAP || !pageOpen('mapPage') || _slotBusy >= 8) return;
+  var c = document.getElementById('mapCanvas'), w = c.clientWidth, h = c.clientHeight, l = [];
+  MAP.tiles.forEach(function(t) {
+    if (slotFor(t.p) || _slotBad[t.p.id]) return;
+    var x = (t.x - _view.x) * _view.k + w / 2, y = (t.y - _view.y) * _view.k + h / 2;
+    if (x > -60 && y > -60 && x < w + 60 && y < h + 60) l.push([Math.hypot(x - w / 2, y - h / 2), t.p]);
+  });
+  l.sort(function(a, b) { return a[0] - b[0]; });
+  l.slice(0, 8 - _slotBusy).forEach(function(x) {
+    var p = x[1], im = new Image(), key = p.id + '_' + (p.rev || 0); _slotBad[p.id] = true; _slotBusy++; // held while it loads
+    im.onload = function() {
+      if (!im.naturalWidth || im.src.indexOf('data:image/gif') === 0 || _slot[key]) { return; }
+      var at = _slotN++, s = Math.floor(at / 256), o = at % 256, k = CELL / Math.max(im.naturalWidth, im.naturalHeight), sw = Math.max(1, Math.round(im.naturalWidth * k)), sh = Math.max(1, Math.round(im.naturalHeight * k));
+      if (!SHEETS[s]) { SHEETS[s] = mk('canvas'); SHEETS[s].width = SHEETS[s].height = CELL * 16; }
+      SHEETS[s].getContext('2d').drawImage(im, (o % 16) * CELL, Math.floor(o / 16) * CELL, sw, sh);
+      _slot[key] = { s: s, x: (o % 16) * CELL, y: Math.floor(o / 16) * CELL, w: sw, h: sh }; delete _slotBad[p.id]; _slotBusy--; mapDraw(); loadSlots();
+    };
+    var tries = 0; im.addEventListener('error', function() { if (tries++) return; setTimeout(function() { if (_slot[key]) return; _slotBusy--; loadSlots(); }, 4000); });
+    useThumb(im, p);
+  });
+}
+function sharpFor(t) { // close up, the real preview takes over. Only the last forty are kept
+  var k = t.p.id, e = _sharp[k];
+  if (!e) { var im = new Image(); e = _sharp[k] = { im: im, at: 0 }; im.addEventListener('load', mapDraw); useThumb(im, t.p); var l = Object.keys(_sharp); if (l.length > 40) l.sort(function(a, b) { return _sharp[a].at - _sharp[b].at; }).slice(0, l.length - 40).forEach(function(x) { delete _sharp[x]; }); }
+  e.at = Date.now(); return e.im.complete && e.im.naturalWidth ? e.im : null;
+}
+function mapDraw() { if (!_mapTick) _mapTick = requestAnimationFrame(function() { _mapTick = 0; mapPaint(); }); }
+function mapPaint() {
+  if (!pageOpen('mapPage')) return;
+  var c = document.getElementById('mapCanvas'), g = c.getContext('2d'), r = c._r || 1, w = c.width / r, h = c.height / r, css = getComputedStyle(document.documentElement), ink = css.getPropertyValue('--ink').trim(), bg = css.getPropertyValue('--bg').trim();
+  g.setTransform(r, 0, 0, r, 0, 0); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  if (!MAP) return;
+  var k = _view.k, pick = _mapPick, lit = null;
+  function sx(x) { return (x - _view.x) * k + w / 2; } function sy(y) { return (y - _view.y) * k + h / 2; }
+  if (pick !== null) {
+    lit = {}; lit[pick] = 1; var me = MAP.tiles[pick], l = MAP.near[pick].slice(0, 12), hi = MAP.S[pick * MAP.n + l[0]], lo = MAP.S[pick * MAP.n + l[l.length - 1]];
+    g.strokeStyle = ink; g.lineCap = 'round';
+    l.forEach(function(q) { lit[q] = 1; });
+  }
+  function tile(t, i) {
+    var x = sx(t.x), y = sy(t.y), tw = t.w * k, th = t.h * k, s, im;
+    if (x + tw < 0 || y + th < 0 || x - tw > w || y - th > h) return;
+    g.globalAlpha = lit && !lit[i] ? 0.16 : 1;
+    s = slotFor(t.p); im = Math.max(tw, th) * r > 190 && (!lit || lit[i]) ? sharpFor(t) : null;
+    if (im) g.drawImage(im, x - tw / 2, y - th / 2, tw, th);
+    else if (s) g.drawImage(SHEETS[s.s], s.x, s.y, s.w, s.h, x - tw / 2, y - th / 2, tw, th);
+    else { g.fillStyle = t.c; g.fillRect(x - tw / 2, y - th / 2, tw, th); }
+  }
+  MAP.tiles.forEach(function(t, i) { if (!lit || !lit[i]) tile(t, i); });
+  if (lit) {
+    MAP.near[pick].slice(0, 12).forEach(function(q) { var s = (MAP.S[pick * MAP.n + q] - lo) / (hi - lo || 1), o = MAP.tiles[q]; g.globalAlpha = 0.25 + 0.65 * s; g.lineWidth = 1 + 3.5 * s; g.beginPath(); g.moveTo(sx(me.x), sy(me.y)); g.lineTo(sx(o.x), sy(o.y)); g.stroke(); });
+    MAP.tiles.forEach(function(t, i) { if (lit[i] && i !== pick) tile(t, i); }); tile(me, pick);
+    g.globalAlpha = 1; g.lineWidth = 3; g.strokeRect(sx(me.x) - me.w * k / 2 - 3, sy(me.y) - me.h * k / 2 - 3, me.w * k + 6, me.h * k + 6);
+  }
+  g.globalAlpha = 1; g.font = '600 13px ' + css.getPropertyValue('--f'); g.textAlign = 'center'; g.textBaseline = 'middle'; MAP.tags = [];
+  if (!lit && TILE * k < 150) MAP.labels.forEach(function(b) {
+    var name = MAP.at[b.a].name, tw = g.measureText(name).width + 18, x = sx(b.x), y = Math.max(sy(b.y) - 12, sy(b.y - b.r)), box = [x - tw / 2, y - 13, tw, 26];
+    if (x < -tw || x > w + tw || y < 0 || y > h || MAP.tags.some(function(o) { return box[0] < o[0] + o[2] + 4 && o[0] < box[0] + tw + 4 && box[1] < o[1] + 30 && o[1] < box[1] + 30; })) return;
+    box.push(b); MAP.tags.push(box); g.fillStyle = bg; g.beginPath(); if (g.roundRect) g.roundRect(box[0], box[1], tw, 26, 13); else g.rect(box[0], box[1], tw, 26); g.fill(); g.fillStyle = ink; g.fillText(name, x, y + 0.5);
+  });
+  loadSlots();
+}
+function mapGo(to, now) {
+  if (_mapRun) { _mapRun.stop(); _mapRun = null; }
+  if (now || STILL.matches) { _view = to; mapDraw(); return; }
+  var a = Object.assign({}, _view);
+  _mapRun = spring(0, 1, 0, { resp: 0.45 }, function(t) { _view = { k: a.k * Math.pow(to.k / a.k, t), x: a.x + (to.x - a.x) * t, y: a.y + (to.y - a.y) * t }; mapDraw(); });
+}
+function mapBox(l, room, max) {
+  var c = document.getElementById('mapCanvas'), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  l.forEach(function(t) { x0 = Math.min(x0, t.x - t.w / 2); x1 = Math.max(x1, t.x + t.w / 2); y0 = Math.min(y0, t.y - t.h / 2); y1 = Math.max(y1, t.y + t.h / 2); });
+  var k = Math.min(max || 6, (c.clientWidth - 24) / (x1 - x0), (c.clientHeight - 72 - (room || 0)) / (y1 - y0));
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - (26 - (room || 0) / 2) / k, k: k };
+}
+function mapFit(now) { if (!MAP) return; mapPickNone(); mapGo(mapBox(MAP.tiles, 0, 3), now === true); }
+function mapPickNone() { _mapPick = null; document.getElementById('mapCard').hidden = true; mapDraw(); }
+function mapPick(i) { _mapPick = i; mapCard(); mapGo(mapBox([MAP.tiles[i]].concat(MAP.near[i].slice(0, 5).map(function(q) { return MAP.tiles[q]; })), document.getElementById('mapCard').offsetHeight + 16, 3)); }
+function mapHas(a, id) { var b = getBoards().find(function(x) { return x.id === a.board; }); if (!b) return false; return a.group ? !!groupOf(b, a.group) && groupAll(b, a.group).indexOf(id) >= 0 : b.postIds.indexOf(id) >= 0; }
+function mapCard() {
+  var i = _mapPick, t = MAP.tiles[i], el = document.getElementById('mapCard'), top = mk('div', 'map-top'), im = mk('img');
+  el.innerHTML = ''; el.hidden = false; im.alt = ''; useThumb(im, t.p); top.appendChild(im); top.appendChild(mk('strong', '', nameOf(t.p)));
+  top.appendChild(mkBtn('Open', function() { openLb(t.p.id); }, 'btn-go')); top.appendChild(mkBtn('\u00d7', mapPickNone, '', 'Close')); el.appendChild(top);
+  MAP.fit[i].filter(function(f, z) { return z < 4 && (f.w > 0.06 || mapHas(MAP.at[f.a], t.p.id)); }).forEach(function(f) { // how much it belongs in each place. A tap puts it there
+    var a = MAP.at[f.a], on = mapHas(a, t.p.id), pct = Math.round(f.w * 100), b = mk('button', 'map-fit'), bar = mk('i'); b.type = 'button'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', a.name + ', ' + pct + ' percent. ' + (on ? 'In it. Tap to take out' : 'Tap to add'));
+    bar.style.setProperty('--w', pct + '%'); b.appendChild(mk('b', '', a.name)); b.appendChild(bar); b.appendChild(mk('span', '', on ? '\u2713 ' + pct + '%' : 'Add ' + pct + '%')); b.onclick = function() { mapToggle(a, t.p.id, !on); }; el.appendChild(b);
+  });
+}
+function mapToggle(a, id, add) {
+  var b = getBoards().find(function(x) { return x.id === a.board; });
+  if (!b || VIEW_ONLY) return;
+  var undo = keepBoards([b.id]);
+  if (add) { if (b.postIds.indexOf(id) < 0) { b.postIds.push(id); b.lastAddedAt = Date.now(); } if (a.group) { var g = groupOf(b, a.group); if (g && g.ids.indexOf(id) < 0) g.ids.push(id); } }
+  else if (a.group) [groupOf(b, a.group)].concat(insideOf(b, a.group)).forEach(function(g) { if (g) g.ids = g.ids.filter(function(x) { return x !== id; }); });
+  else b.postIds = b.postIds.filter(function(x) { return x !== id; });
+  saveBoards(getBoards()).then(function(r) { if (!r.ok) notSynced(r.reason); });
+  logInteraction(id, 'board'); mapCard(); _wallStale = true;
+  offerUndo((add ? 'Added to ' : 'Taken out of ') + a.name, function() { undo(); if (_mapPick !== null) mapCard(); });
+}
+(function() {
+  var c = document.getElementById('mapCanvas'), down = {}, start = null, moved = false, lastTap = 0;
+  function spot(e) { var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function zoomAt(p, f) {
+    if (_mapRun) { _mapRun.stop(); _mapRun = null; }
+    var w = c.clientWidth, h = c.clientHeight, k = Math.max(0.12, Math.min(14, _view.k * f)), x = _view.x + (p[0] - w / 2) / _view.k, y = _view.y + (p[1] - h / 2) / _view.k;
+    _view = { k: k, x: x - (p[0] - w / 2) / k, y: y - (p[1] - h / 2) / k }; mapDraw();
+  }
+  function ends() { return Object.keys(down).map(function(i) { return down[i]; }); }
+  c.addEventListener('pointerdown', function(e) { try { c.setPointerCapture(e.pointerId); } catch(x) {} if (_mapRun) { _mapRun.stop(); _mapRun = null; } down[e.pointerId] = spot(e); if (ends().length === 1) { moved = false; start = spot(e); } else moved = true; });
+  c.addEventListener('pointermove', function(e) {
+    if (!down[e.pointerId] || !MAP) return;
+    var p = spot(e), was = down[e.pointerId], l = ends();
+    if (l.length === 1) {
+      if (!moved && Math.hypot(p[0] - start[0], p[1] - start[1]) < 8) return;
+      moved = true; _view = { k: _view.k, x: _view.x - (p[0] - was[0]) / _view.k, y: _view.y - (p[1] - was[1]) / _view.k }; down[e.pointerId] = p; mapDraw();
+    } else if (l.length === 2) {
+      var o = Object.keys(down).filter(function(i) { return +i !== e.pointerId; })[0], q = down[o], d0 = Math.hypot(was[0] - q[0], was[1] - q[1]) || 1, d1 = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      _view.x -= (p[0] - was[0]) / 2 / _view.k; _view.y -= (p[1] - was[1]) / 2 / _view.k; down[e.pointerId] = p; zoomAt([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d1 / d0);
+    }
+  });
+  function up(e) {
+    var had = down[e.pointerId]; delete down[e.pointerId];
+    if (!had || moved || !MAP || e.type === 'pointercancel') return;
+    var p = spot(e), w = c.clientWidth, h = c.clientHeight, x = _view.x + (p[0] - w / 2) / _view.k, y = _view.y + (p[1] - h / 2) / _view.k, tag = (MAP.tags || []).find(function(b) { return p[0] > b[0] && p[0] < b[0] + b[2] && p[1] > b[1] - 6 && p[1] < b[1] + b[3] + 6; });
+    if (tag) { mapGo(mapBox(MAP.tiles.filter(function(_, i) { return MAP.fit[i][0].a === tag[4].a; }), 0, 3)); return; }
+    var slack = Math.max(0, (22 - TILE * _view.k / 2)) / _view.k, best = null, bd = 1e9;
+    MAP.tiles.forEach(function(t, i) { var dx = Math.max(0, Math.abs(t.x - x) - t.w / 2), dy = Math.max(0, Math.abs(t.y - y) - t.h / 2), d = Math.hypot(dx, dy); if (d <= slack && d + Math.hypot(t.x - x, t.y - y) * 0.01 < bd) { bd = d + Math.hypot(t.x - x, t.y - y) * 0.01; best = i; } });
+    if (best === null) { mapPickNone(); return; }
+    if (best === _mapPick) openLb(MAP.tiles[best].p.id); else mapPick(best);
+  }
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', function(e) { e.preventDefault(); zoomAt(spot(e), Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022))); }, { passive: false });
+  c.addEventListener('keydown', function(e) {
+    var s = 60 / _view.k, m = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key];
+    if (m) { _view.x += m[0]; _view.y += m[1]; mapDraw(); } else if (e.key === '+' || e.key === '=') zoomAt([c.clientWidth / 2, c.clientHeight / 2], 1.25); else if (e.key === '-') zoomAt([c.clientWidth / 2, c.clientHeight / 2], 0.8); else if (e.key === 'Escape') mapPickNone(); else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+  ['gesturestart', 'gesturechange'].forEach(function(k) { document.getElementById('mapPage').addEventListener(k, function(e) { e.preventDefault(); }); });
+  window.addEventListener('resize', function() { if (pageOpen('mapPage')) { mapRoom(); mapDraw(); } });
+})();
 async function loadPairs() {
   try { PAIRS = JSON.parse(localStorage.getItem('m2_pairs_cache') || '[]'); } catch(e) { PAIRS = []; }
   try {
@@ -4209,10 +4628,10 @@ function setActivePage(page) {
   land();
   endBoardSelect();
   document.body.classList.remove('canvas-open');
-  [['explore', 'explorePage', 'block'], ['boards', 'boardsPage', 'block'], ['sort', 'sortPage', 'flex'], ['pair', 'pairPage', 'block'], ['deleted', 'deletedPage', 'block']].forEach(function(x) { document.getElementById(x[1]).style.display = x[0] === page ? x[2] : 'none'; });
+  [['explore', 'explorePage', 'block'], ['boards', 'boardsPage', 'block'], ['sort', 'sortPage', 'flex'], ['map', 'mapPage', 'block'], ['pair', 'pairPage', 'block'], ['deleted', 'deletedPage', 'block']].forEach(function(x) { document.getElementById(x[1]).style.display = x[0] === page ? x[2] : 'none'; });
   document.body.dataset.page = page;
   document.getElementById('tabExplore').classList.toggle('active', page === 'explore'); document.getElementById('tabBoards').classList.toggle('active', page === 'boards');
-  document.getElementById('tabSort').classList.toggle('active', page === 'sort'); dockThumb(); syncFind();
+  document.getElementById('tabSort').classList.toggle('active', page === 'sort'); document.getElementById('tabMap').classList.toggle('active', page === 'map'); dockThumb(); syncFind();
   if (page === 'explore' || page === 'boards') renderBoardColor();
 }
 function showExplore() { setActivePage('explore'); renderHomeTop(); if (_wallStale || _wallColor !== activeColor + secondColor) { _wallStale = false; renderLensPills(); renderGrid(); } }
@@ -4350,14 +4769,15 @@ function logInteraction(id, type) {
   log[id].score = (log[id].score || 0) + (type === 'open' ? 1 : type === 'board' ? 3 : type === 'upload' ? 5 : type === 'keep' ? 2 : 0);
   localStorage.setItem('m2_log', JSON.stringify(log));
 }
-// LIKES AND FAVORITES. A like is quick and also steers what Moody suggests. A favorite is his short list.
-var MARKS = { likes: 'liked', favorites: 'fav' }, _marksTimer = null;
+// LIKES. One heart, which also steers what Moody suggests.
+function likedAt(p) { return Math.max(p.liked || 0, p.fav || 0); } // photos starred in 2.7 count as liked
+var _marksTimer = null;
 function toggleMark(id, k) {
   var p = SEED_POSTS.find(function(x) { return x.id === id; });
   if (!p || VIEW_ONLY) return;
-  if (p[k]) delete p[k]; else p[k] = Date.now();
+  if (likedAt(p)) { delete p.liked; delete p.fav; } else p.liked = Date.now();
   drawMarks(p);
-  if (MARKS[activeLens]) renderGrid();
+  if (activeLens === 'likes') renderGrid();
   clearTimeout(_marksTimer); _marksTimer = setTimeout(saveMarks, 1500); // several in a row are one save
 }
 function saveMarks() {
@@ -4368,38 +4788,64 @@ function saveMarks() {
 document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') saveMarks(); });
 function drawMarks(p) {
   document.querySelectorAll('.react').forEach(function(b) {
-    var k = b.dataset.mark, on = !!(p && p[k]);
-    b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', k === 'liked' ? (on ? 'Unlike' : 'Like') : (on ? 'Remove from favorites' : 'Add to favorites'));
+    var on = !!(p && likedAt(p));
+    b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Unlike' : 'Like');
   });
 }
 function markSort(k) { var p = sortQueue[sortIndex]; if (p && !oldMode && !_sortMoving) toggleMark(p.id, k); }
 var _sessionOrder = null; // stable shuffle cache for this session
+var _orderBlind = false; // made before the boards arrived, so the mix could not tell kinds apart
 function getWeightedShuffled(posts) {
   // One order per visit, so the grid does not reshuffle on search or filter.
-  if (!_sessionOrder) { _sessionOrder = {}; homeMix(posts).forEach(function(p, i) { _sessionOrder[p.id] = i; }); }
+  if (!_sessionOrder) { _sessionOrder = {}; _orderBlind = !liveBoards().length; homeMix(posts).forEach(function(p, i) { _sessionOrder[p.id] = i; }); }
   function rank(p) { return _sessionOrder[p.id] !== undefined ? _sessionOrder[p.id] : -1; } // just arrived: first
   return posts.slice().sort(function(a, b) { return rank(a) - rank(b); });
 }
 // About 1 in 4 is a photo opened in the last two weeks. The rest are photos not opened lately that
 // relate to recent opens, saves and searches, with a lift for photos on no board and plenty of chance.
-function homeMix(posts) {
-  function pick(l) { return l.sort(function(a, b) { return b.k - a.k; }).map(function(x) { return x.p; }); }
-  var log = getLog(), now = Date.now(), SPAN = 14 * 864e5, boarded = {}, used = [], rest = [], out = [];
-  if (!latelyOn() || (!getSearches().length && !Object.keys(log).length)) return pick(posts.map(function(p) { return { p: p, k: Math.random() }; }));
-  getBoards().forEach(function(b) { (b.postIds || []).forEach(function(id) { boarded[id] = true; }); });
-  latelyScores(posts).forEach(function(x, i, all) {
-    var at = (log[x.p.id] || {}).open || 0;
-    if (at && now - at < SPAN) used.push({ p: x.p, k: 0.5 * (1 - (now - at) / SPAN) + 0.5 * Math.random() });
-    else rest.push({ p: x.p, k: 0.5 * (1 - i / all.length) + (boarded[x.p.id] ? 0 : 0.2) + 0.45 * Math.random() });
+// ALL: what relates to recent activity sits near the top and thins out into everything else by chance.
+// Shuffle is chance alone, and what was just at the top waits its turn.
+var _shuffledFrom = null;
+function shuffleHome() {
+  _shuffledFrom = {}; ((WALLS.grid || {}).posts || []).slice(0, 80).forEach(function(p) { _shuffledFrom[p.id] = true; });
+  if (WALLS.grid) WALLS.grid.key = '';
+  resetSessionOrder(); renderGrid(); window.scrollTo(0, 0);
+}
+// Two thirds of the photos can be one kind, so plain chance looks like no shuffle at all. This draws from each
+// board and group in turn by chance, big ones more often but not in proportion.
+function kindOf() {
+  var of = {};
+  liveBoards().forEach(function(b) {
+    (b.postIds || []).forEach(function(i) { of[i] = of[i] || b.id; });
+    subGroups(b, null).forEach(function(g) { groupAll(b, g.id).forEach(function(i) { if (of[i] === b.id) of[i] = g.id; }); });
   });
-  used = pick(used); rest = pick(rest);
-  while (used.length || rest.length) {
-    var slot = Math.floor(Math.random() * 4);
-    for (var i = 0; i < 4; i++) { var from = (i === slot ? used : rest).length ? (i === slot ? used : rest) : (i === slot ? rest : used); if (from.length) out.push(from.shift()); }
+  return of;
+}
+function spread(posts, of) {
+  var by = {}, keys, out = [], last = '';
+  of = of || kindOf();
+  posts.map(function(p) { return { p: p, k: Math.random() }; }).sort(function(a, b) { return a.k - b.k; }).forEach(function(x) { var k = of[x.p.id] || 'none'; (by[k] = by[k] || []).push(x.p); });
+  keys = Object.keys(by);
+  while (keys.length) {
+    var w = keys.map(function(k) { return Math.sqrt(by[k].length) * (k === last ? 0.35 : 1); }), at = Math.random() * w.reduce(function(s, x) { return s + x; }, 0), i = 0;
+    while (i < keys.length - 1 && (at -= w[i]) > 0) i++;
+    last = keys[i]; out.push(by[last].pop());
+    if (!by[last].length) keys.splice(i, 1);
   }
   return out;
 }
-// Invalidate session order after uploads so new photos appear
+function homeMix(posts) {
+  var of = kindOf(), log = getLog(), lead = [], used = {}, seen = {}, was = _shuffledFrom;
+  if (was) { var mixed = spread(posts, of), half = Math.floor(posts.length / 2), back = mixed.filter(function(p) { return was[p.id]; }), rest = mixed.filter(function(p) { return !was[p.id]; }); return rest.slice(0, half).concat(spread(rest.slice(half).concat(back), of)); }
+  if (!latelyOn() || (!getSearches().length && !Object.keys(log).length && !posts.some(likedAt))) return spread(posts, of);
+  latelyScores(posts).slice(0, 160).map(function(x, i) { return { p: x.p, k: 1 - i / 160 + 0.6 * Math.random() }; }).sort(function(a, b) { return b.k - a.k; }).forEach(function(x) {
+    var k = of[x.p.id] || 'none';
+    if (lead.length < 42 && (seen[k] || 0) < 10) { lead.push(x.p); used[x.p.id] = true; seen[k] = (seen[k] || 0) + 1; } // no single kind takes over the top
+  });
+  var others = spread(posts.filter(function(p) { return !used[p.id]; }), of), out = [], n = lead.length, i = 0;
+  while (i < n) { if (others.length && Math.random() < 0.15 + 0.7 * i / n) out.push(others.shift()); else out.push(lead[i++]); }
+  return out.concat(others);
+}
 function resetSessionOrder() { _sessionOrder = null; }
 
 // GRID
@@ -4419,14 +4865,10 @@ function renderGrid() {
   } else if (filtered.length === 0 && !postsReady) {
     empty.textContent = 'Connecting…'; empty.classList.remove('show'); bones(grid); return;
   } else if (filtered.length === 0) {
-    empty.textContent = MARKS[activeLens] && !activeSearch ? (activeLens === 'likes' ? 'Nothing liked yet. Tap the heart on a photo.' : 'No favorites yet. Tap the star on a photo.') : 'Nothing matches.';
+    empty.textContent = activeLens === 'likes' && !activeSearch ? 'Nothing liked yet. Tap the heart on a photo.' : 'Nothing matches.';
   }
-  if (activeLens === 'lately' && !activeSearch) {
-    if (SEED_POSTS.length < LATELY_MIN) { filtered = []; empty.classList.add('show'); empty.textContent = 'Lately needs at least ' + LATELY_MIN + ' photos before it can suggest anything.'; }
-    else filtered = latelyPosts(filtered);
-  }
-  var ordered = activeLens === 'lately' && !activeSearch ? filtered : (activeUser === 'all' && !activeSearch && !activeColor && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
-  if (MARKS[activeLens] && !activeColor) ordered = filtered.slice().sort(function(a, b) { return b[MARKS[activeLens]] - a[MARKS[activeLens]]; });
+  var ordered = (activeUser === 'all' && !activeSearch && !activeColor && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
+  if (activeLens === 'likes' && !activeColor) ordered = filtered.slice().sort(function(a, b) { return likedAt(b) - likedAt(a); });
   if (activeLike && !activeSearch && !activeColor) ordered = likeRank(activeLike, filtered);
   document.getElementById('colorFar').innerHTML = '';
   var key = [activeLike, activeLens, activeSearch, activeColor, secondColor, activeUser].join('|');
@@ -4459,7 +4901,7 @@ function bustUrl(post) { if (LOCAL_IMG[post.id]) return LOCAL_IMG[post.id]; retu
 var PATTERN = /camo|tartan|plaid|leopard|cheetah|animal print|zebra|gingham|houndstooth|argyle/i, CLOTH = /\b(pattern|textile|fabric|swatch|texture|print|weave)/i,
   THING = /\b(person|woman|man|model|hand|finger|jacket|coat|shirt|skirt|trouser|pants|jeans|shoe|boot|bag|handbag|purse|backpack|hat|cap|beanie|dress|boxer|shorts|vest|tie|scarf|keychain|padlock|lock|wearing|editorial|outfit|poster|flyer|cartoon|character|illustration|logo|screenshot|mannequin)s?\b/i, _swatch = {};
 function isSwatch(p) {
-  if (!p) return false; if (p.card) return p.card === 'swatch';
+  if (!p) return false;
   var t = (p.visual_tags || []).join(' ') + ' ' + (p.description || ''), c = _swatch[p.id];
   if (!c || c.t !== t) c = _swatch[p.id] = { t: t, y: PATTERN.test(t) && CLOTH.test(t) && !THING.test(t) };
   return c.y;
@@ -4699,7 +5141,11 @@ function openLb(id, passing) {
   var ctxBoard = boardViewVisible ? getBoards().find(function(b) { return b.id === currentBoardId; }) : null;
   var onBoard = ctxBoard && (ctxBoard.postIds || []).indexOf(id) >= 0, pinBtn = document.getElementById('lbPinBtn');
   removeBtn.style.display = pinBtn.style.display = onBoard ? '' : 'none';
+  document.getElementById('lbGroupBtn').style.display = onBoard && !archiveOpen && !VIEW_ONLY ? '' : 'none';
+  document.getElementById('lbBoardBtn').textContent = onBoard && !archiveOpen ? 'Boards' : 'Add to board';
+  document.getElementById('lbBoardBtn').classList.toggle('btn-go', !(onBoard && !archiveOpen));
   if (onBoard) labelLbPin();
+  labelCovers(onBoard ? ctxBoard : null);
   renderLbPairs(id);
 
   document.getElementById('lb').classList.add('open'); lbRest();
@@ -4842,7 +5288,6 @@ function renderBoards() {
   ab.textContent = archiveOpen ? 'All boards' : 'Archived ' + kept; ab.style.display = archiveOpen || kept ? '' : 'none';
   document.querySelector('.new-board-btn').style.display = archiveOpen || VIEW_ONLY ? 'none' : '';
   grid.innerHTML = '';
-  if (archiveOpen) document.getElementById('boardIdeas').innerHTML = '';
   if (!boards.length && archiveOpen) { grid.appendChild(mk('div', 'empty show', 'Nothing archived.')); return; }
   if (!boards.length) {
     grid.innerHTML = '<div style="padding:40px;color:var(--muted);font-size:14px;grid-column:1/-1">No boards yet.</div>';
@@ -4856,7 +5301,7 @@ function renderBoards() {
     card.onkeydown = function(e) { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.onclick(); } };
     var posts = getAllPosts().filter(function(p) { return (board.postIds || []).indexOf(p.id) >= 0; });
     if (activeColor) posts = byColor(posts).map(function(x) { return x.p; });
-    else posts.sort(function(a, b) { return board.postIds.indexOf(b.id) - board.postIds.indexOf(a.id); }); // newest on the board first
+    else posts = coverOrder(board, posts);
     card.appendChild(heap(posts));
     var info = document.createElement('div');
     info.className = 'board-info';
@@ -4870,7 +5315,6 @@ function renderBoards() {
     }
     grid.appendChild(card);
   });
-  if (!archiveOpen) renderBoardIdeas();
 }
 // A new board is only saved once it has a name and at least one photo.
 var newBoardIds = [];
@@ -4934,7 +5378,6 @@ function openBoard(id) {
   document.getElementById('boardDetailName').textContent = board.name;
   endBoardSelect();
   noteBoardOpen(id);
-  document.getElementById('boardIdeas').innerHTML = '';
   renderBoardGallery(board); renderBoardColor();
   setBoardMode('gallery');
   // Hide delete/share/export if view-only
@@ -4958,6 +5401,76 @@ function closeBoard() {
   document.getElementById('boardGallery').style.display = '';
   document.getElementById('boardsGrid').style.display = document.getElementById('boardsHeader').style.display = '';
   renderBoards(); renderBoardColor();
+}
+// MERGING. The first one's photos, groups, pins and what it learned go into the second, then the first goes away.
+function addIds(to, from) { return (to || []).concat((from || []).filter(function(i) { return (to || []).indexOf(i) < 0; })); }
+function keepBoards(ids) { // for undo: exactly how these boards were
+  var was = getBoards().map(function(b, i) { return { at: i, b: JSON.parse(JSON.stringify(b)) }; }).filter(function(x) { return ids.indexOf(x.b.id) >= 0; });
+  return function() {
+    var l = getBoards().slice();
+    was.forEach(function(x) { var i = l.findIndex(function(b) { return b.id === x.b.id; }); if (i >= 0) l[i] = x.b; else l.splice(Math.min(x.at, l.length), 0, x.b); });
+    saveBoards(l).then(function(r) { if (!r.ok) notSynced(r.reason); });
+    resetSessionOrder(); _wallStale = true;
+    if (pageOpen('boardsPage')) { if (currentBoardId && openBoardObj()) renderBoardGallery(openBoardObj()); else renderBoards(); } else if (pageOpen('explorePage')) showExplore();
+    renderHomeTop(); toast('Undone.', 2000);
+  };
+}
+function mergeGroupInto(b, from, to) { // groups with the same name inside both become one
+  var a = groupOf(b, from), c = groupOf(b, to);
+  if (!a || !c || a === c) return;
+  c.ids = addIds(c.ids, a.ids);
+  ['pins', 'passed'].forEach(function(k) { if (a[k] || c[k]) c[k] = addIds(c[k], a[k]); });
+  if (c.passed) c.passed = c.passed.filter(function(i) { return c.ids.indexOf(i) < 0; });
+  if (!c.cover && a.cover) c.cover = a.cover;
+  subGroups(b, from).forEach(function(k) { k.parent = to; });
+  b.groups = b.groups.filter(function(g) { return g.id !== from; });
+  joinTwins(b, to);
+}
+function joinTwins(b, parent) {
+  var seen = {};
+  subGroups(b, parent).forEach(function(g) { var k = g.name.trim().toLowerCase(); if (seen[k]) mergeGroupInto(b, g.id, seen[k]); else seen[k] = g.id; });
+}
+function mergeBoardSheet() {
+  var a = openBoardObj();
+  if (!a || VIEW_ONLY) return;
+  var l = sortedBoards().filter(function(b) { return b.id !== a.id; });
+  if (!l.length) { toast('There is no other board to merge into.', 3000); return; }
+  openSheet('Merge ' + a.name + ' into', l.map(function(b) { return [b.name, function() {
+    openSheet(a.name + ' into ' + b.name, [
+      ['Mix them together', function() { mergeBoards(a.id, b.id, false); }, '', 'Photos and groups join ' + b.name + '. Groups with the same name become one.'],
+      ['Keep as a group', function() { mergeBoards(a.id, b.id, true); }, '', 'Everything goes in a group called ' + a.name + ' on ' + b.name + '.']
+    ], a.name + ' goes away as a board. You can undo this right after.');
+  }, '', boardPosts(b).length + ' photos']; }), 'Pick the board to keep.');
+}
+function mergeBoards(from, to, asGroup) {
+  var l = getBoards(), a = l.find(function(b) { return b.id === from; }), c = l.find(function(b) { return b.id === to; });
+  if (!a || !c) return;
+  var undo = keepBoards([from, to]), g = JSON.parse(JSON.stringify(a.groups || [])), root = null;
+  c.postIds = addIds(c.postIds, a.postIds); c.groups = c.groups || [];
+  var taken = {}; c.groups.forEach(function(x) { taken[x.id] = true; });
+  g.forEach(function(x) { if (taken[x.id]) { var id = x.id + 'm'; g.forEach(function(y) { if (y.parent === x.id) y.parent = id; }); x.id = id; } });
+  if (asGroup) { root = 'g' + Date.now(); var grp = { id: root, name: a.name, ids: a.postIds.slice(), pinned: false, parent: null }; if (a.pins) grp.pins = a.pins.slice(); if (a.cover) grp.cover = a.cover; c.groups.push(grp); }
+  else { if (a.pins) c.pins = addIds(c.pins, a.pins); if (!c.cover && a.cover) c.cover = a.cover; }
+  var have = {}; g.forEach(function(x) { have[x.id] = true; });
+  g.forEach(function(x) { if (!x.parent || !have[x.parent]) x.parent = root; c.groups.push(x); });
+  if (!c.groups.length) delete c.groups; else joinTwins(c, null);
+  if (a.notFit || c.notFit) c.notFit = addIds(c.notFit, a.notFit).filter(function(i) { return c.postIds.indexOf(i) < 0; });
+  if (c.passed) c.passed = c.passed.filter(function(i) { return c.postIds.indexOf(i) < 0; });
+  c.lastAddedAt = Date.now();
+  saveBoards(l.filter(function(b) { return b.id !== from; })).then(function(r) { if (!r.ok) notSynced(r.reason); });
+  resetSessionOrder(); _wallStale = true; closeBoard(); openBoard(to); window.scrollTo(0, 0);
+  offerUndo(a.name + ' merged into ' + c.name, function() { closeBoard(); undo(); });
+}
+function mergeGroupSheet(id) {
+  var b = openBoardObj(), g = groupOf(b, id);
+  if (!g) return;
+  var under = insideOf(b, id), l = b.groups.filter(function(x) { return x.id !== id && under.indexOf(x) < 0; });
+  if (!l.length) { toast('There is no other group to merge into.', 3000); return; }
+  openSheet('Merge ' + g.name + ' into', l.map(function(x) { return [groupPath(b, x.id).map(function(y) { return y.name; }).join(' \u203a '), function() {
+    var undo = keepBoards([b.id]), to = x.name;
+    editBoard(function(bb) { mergeGroupInto(bb, id, x.id); });
+    offerUndo(g.name + ' merged into ' + to, undo);
+  }, '', groupAll(b, x.id).length + ' photos']; }), 'Pick the group to keep. Groups inside ' + g.name + ' move along.');
 }
 function deleteCurrentBoard() {
   var id = currentBoardId, board = getBoards().find(function(b) { return b.id === id; });
@@ -5046,14 +5559,14 @@ function tagVectors(all) { // a rare tag counts for more than a common one
   return of;
 }
 function suggestBoardsForPost(postId, topN, from) {
-  var all = getAllPosts(), tags = tagVectors(all), mine = tags[postId], me = vecOf(postId), sim = {}, now = Date.now(), WEEK = 7 * 864e5;
+  var all = getAllPosts(), tags = tagVectors(all), mine = tags[postId], me = vecOf(postId), tied = linkMap()[postId] || {}, sim = {}, now = Date.now(), WEEK = 7 * 864e5;
   if (!mine || !Object.keys(mine).length) return [];
   function like(id) {
     if (sim[id]) return sim[id];
     var o = tags[id], t = 0, v; if (!o || id === postId) return null;
     for (var k in mine) if (o[k]) t += mine[k] * o[k];
     v = me && vecOf(id);
-    return sim[id] = { id: id, t: t, s: t + (v && v.length === me.length ? 0.7 * dot(me, v) : 0) };
+    return sim[id] = { id: id, t: t, s: t + (v && v.length === me.length ? 0.7 * dot(me, v) : 0) + 0.3 * (tied[id] || 0) };
   }
   function nearest(ids, n) { return (ids || []).map(like).filter(Boolean).sort(function(a, b) { return b.s - a.s; }).slice(0, n); }
   function mean(l, n) { return l.reduce(function(t, x) { return t + x.s; }, 0) / (l.length < n ? l.length + 1 : n); }
@@ -5082,18 +5595,19 @@ function unpass(u) {
 }
 // Photos he keeps in the same group or on the same board belong together, whatever their tags say.
 function togetherness(id) {
-  var s = {};
+  var s = {}, tied = linkMap()[id] || {};
   liveBoards().forEach(function(b) {
     if ((b.postIds || []).indexOf(id) < 0) return;
     b.postIds.forEach(function(i) { s[i] = Math.max(s[i] || 0, 0.3 / (1 + b.postIds.length / 80)); });
     (b.groups || []).forEach(function(g) { if (g.ids.indexOf(id) >= 0) g.ids.forEach(function(i) { s[i] = Math.max(s[i] || 0, 0.25 + 0.35 / (1 + g.ids.length / 80)); }); });
   });
+  Object.keys(tied).forEach(function(i) { s[i] = (s[i] || 0) + 0.45 * tied[i]; });
   return s;
 }
 function renderBoardPickList() {
   var list = document.getElementById('boardPickList');
-  var groups = pickerCtx && pickerCtx.groupsOf, boards = (pickerCtx ? pickerCtx.drafts : []).concat(groups ? scopeGroups(groups).map(function(g) { return { id: g.id, name: scopePath(groups, g), postIds: groupAll(groups, g.id), passed: g.passed }; }) : sortedBoards());
-  document.querySelector('#boardPickerModal .modal-title').textContent = groups ? 'Groups in ' + scopeName() : 'Add to boards';
+  var groups = pickerCtx && pickerCtx.groupsOf, boards = (pickerCtx ? pickerCtx.drafts : []).concat(groups ? scopeGroups(groups).map(function(g) { return { id: g.id, name: scopePath(groups, g), postIds: groupAll(groups, g.id), passed: g.passed, cover: g.cover, pins: g.pins }; }) : sortedBoards());
+  document.querySelector('#boardPickerModal .modal-title').textContent = groups ? 'Groups in ' + (sortScope ? scopeName() : groups.name) : 'Add to boards';
   document.querySelector('#boardPickerModal .modal-save:last-child').textContent = groups ? 'New group' : 'New board';
   list.innerHTML = '';
   if (!boards.length) {
@@ -5105,7 +5619,7 @@ function renderBoardPickList() {
   function row(board) {
     var on = !!(pickerCtx && pickerCtx.selected[board.id]), item = mk('button', 'board-pick-item' + (on ? ' checked' : ''));
     item.type = 'button'; item.setAttribute('aria-pressed', on);
-    var cover = mk('span', 'board-pick-cover'), last = (board.postIds || []).slice().reverse().find(function(id) { return posts[id]; });
+    var cover = mk('span', 'board-pick-cover'), last = (coverOrder(board, (board.postIds || []).map(function(id) { return posts[id]; }).filter(Boolean))[0] || {}).id;
     if (last) { var im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; useThumb(im, posts[last]); cover.appendChild(im); }
     item.appendChild(cover); item.appendChild(mk('span', 'board-pick-name', board.name));
     item.appendChild(mk('span', 'board-pick-count', String((board.postIds || []).length)));
@@ -5158,7 +5672,7 @@ function boardPickerCancel() {
 }
 
 async function createBoardFromPicker() {
-  var ctx = pickerCtx, name = await ask(ctx && ctx.groupsOf ? { title: 'New group', field: 'Name, like Camo', ok: 'Create group' } : { title: 'New board', field: 'Name', ok: 'Create board' });
+  var ctx = pickerCtx, name = await ask(ctx && ctx.groupsOf ? { title: 'New group', sub: ctx.parent && groupOf(ctx.groupsOf, ctx.parent) ? 'Inside ' + groupOf(ctx.groupsOf, ctx.parent).name : '', field: 'Name, like Camo', ok: 'Create group' } : { title: 'New board', field: 'Name', ok: 'Create board' });
   if (!name || !name.trim() || ctx !== pickerCtx) return;
   if (!pickerCtx) return;
   // Held here until Done. Closing the picker, or unticking it, means it is never created.
@@ -6568,7 +7082,9 @@ function setSortFilter(f) {
   if (f !== 'old' && !oldMode) localStorage.removeItem(sortKey()); // filter change = fresh queue
   initSort();
 }
+var _sortSkipFirst = null;
 function reshuffleSort() {
+  _sortSkipFirst = {}; sortQueue.slice(sortIndex, sortIndex + 15).forEach(function(p) { _sortSkipFirst[p.id] = true; });
   localStorage.removeItem(sortKey());
   initSort();
 }
@@ -6595,8 +7111,9 @@ function buildSortQueue() {
   var heavy = pool.filter(function(p) { return boarded[p.id]; });
   // Mostly chance, leaning a little toward what relates to recent opens, saves and searches.
   var lean = {};
-  if (latelyOn() && pool.length) latelyScores(pool).forEach(function(x, i, l) { lean[x.p.id] = 1 - i / l.length; });
-  function shuffle(arr) { return arr.map(function(p) { return { p: p, k: Math.random() + 0.5 * (lean[p.id] || 0) }; }).sort(function(a, b) { return b.k - a.k; }).map(function(x) { return x.p; }); }
+  var fresh = _sortSkipFirst; _sortSkipFirst = null;
+  if (latelyOn() && !fresh && pool.length) latelyScores(pool).forEach(function(x, i, l) { lean[x.p.id] = 1 - i / l.length; });
+  function shuffle(arr) { return arr.map(function(p) { return { p: p, k: Math.random() - (fresh && fresh[p.id] ? 0.6 : 0) + 0.3 * (lean[p.id] || 0) }; }).sort(function(a, b) { return b.k - a.k; }).map(function(x) { return x.p; }); }
   return shuffle(unsorted).concat(shuffle(light)).concat(shuffle(heavy));
 }
 function initSort() {
@@ -6802,11 +7319,16 @@ function sortSave() {
   });
 }
 
+// Swiping down inside a board or group takes the photo out of it. Delete has its own button there.
+function sortTake() {
+  var post = sortQueue[sortIndex];
+  if (!post || _sortMoving || !sortScope) return;
+  if (sortScope.group) takeOutOfGroup(post); else takeOffBoard(post);
+}
 function sortDelete() {
   if (oldMode) return oldDecide(false);
   var post = sortQueue[sortIndex];
   if (!post || _sortMoving) return;
-  if (sortScope) { if (sortScope.group) takeOutOfGroup(post); else takeOffBoard(post); return; } // never deletes the photo itself
   var postId = post.id;
   _sortUndo.push(sortSnapshot(post, 'delete'));
   // No confirmation — deletes go to Recently Deleted and are restorable for
@@ -7025,7 +7547,7 @@ function initSortSwipe() {
       function far(p, v) { return p + heading(v) > 110 || (p > 80 && v > -100); }
       var X = _sc.x + heading(vx), Y = _sc.y + heading(vy), tall = Math.abs(Y) > Math.abs(X) * 1.1;
       if (tall && Y < 0 && upTarget && far(-_sc.y, -vy)) sortQuick();
-      else if (tall && Y > 0 && far(_sc.y, vy)) sortDelete();
+      else if (tall && Y > 0 && far(_sc.y, vy)) { if (sortScope) sortTake(); else sortDelete(); }
       else if (!tall && X > 0 && far(_sc.x, vx)) sortSave();
       else if (!tall && X < 0 && far(-_sc.x, -vx)) sortSkip();
       else sortBack();
@@ -7209,7 +7731,7 @@ function fillWall(host, posts, key) {
   w.more = function(count) {
     posts.slice(w.shown, w.shown + count).forEach(function(p) {
       var at = tall.indexOf(Math.min.apply(null, tall));
-      cols[at].insertBefore(wallCard(p), cols[at]._end || null); tall[at] += ratioOf(p) + 0.05; w.shown++;
+      cols[at].insertBefore(liveCard(p.id, function() { return wallCard(p); }), cols[at]._end || null); tall[at] += ratioOf(p) + 0.05; w.shown++;
     });
     if (w.shown >= posts.length) w.eye.disconnect();
   };
@@ -7330,6 +7852,7 @@ function lbGo(to, v, o, done) {
 }
 function lbCard() { // the card this photo belongs to, wherever it is now
   if (_cameFrom && _cameFrom.isConnected && _cameFrom._postId === currentId) return _cameFrom;
+  if (pageOpen('mapPage')) return null;
   return Array.from(document.querySelectorAll(pageOpen('boardsPage') ? '#boardGrid .card' : '.wall .card')).find(function(c) { return c._postId === currentId; }) || null;
 }
 function lbHome(card) { // where the photo would sit on top of its card
@@ -7403,6 +7926,25 @@ function closePile() {
   var r = el.getBoundingClientRect(); if (r.top < 60 || r.bottom > window.innerHeight - 80) el.scrollIntoView({ block: 'center', behavior: 'instant' });
   if (STILL.matches || document.visibilityState !== 'visible') return;
   el.querySelectorAll('.board-heap .card').forEach(function(c) { var k = +c.dataset.k, i = want.indexOf(c._postId), a = i >= 0 && from[i], b = spot(c, k); if (!a && !(a = spare.shift())) return; fly(c, a, b, c, true, k, false); });
+}
+// COVERS: the photo he chose, else the first pinned one, else one by chance that stays put for the visit.
+var _coverSeed = Math.random().toString(36), _dice = {};
+function diceOf(id) { return _dice[id] || (_dice[id] = parseInt(strHash(_coverSeed + id), 36) || 1); }
+function coverOrder(x, posts) {
+  var by = {}; posts.forEach(function(p) { by[p.id] = p; });
+  var first = [x.cover].concat(x.pins || []).filter(function(id, i, l) { return by[id] && l.indexOf(id) === i; }), on = {}; first.forEach(function(id) { on[id] = true; });
+  return first.map(function(id) { return by[id]; }).concat(posts.filter(function(p) { return !on[p.id]; }).sort(function(a, b) { return diceOf(x.id + a.id) - diceOf(x.id + b.id); }));
+}
+function labelCovers(b) {
+  var g = b && lbGroup(), go = g && g !== true && groupOf(b, g), bg = document.getElementById('lbCoverGroup'), bb = document.getElementById('lbCoverBoard'), can = b && !archiveOpen && !VIEW_ONLY;
+  bg.style.display = can && go ? '' : 'none'; bb.style.display = can ? '' : 'none';
+  if (go) bg.textContent = go.cover === currentId ? 'Stop using as cover of ' + go.name : 'Make cover of ' + go.name;
+  if (b) bb.textContent = b.cover === currentId ? 'Stop using as cover of ' + b.name : 'Make cover of ' + b.name;
+}
+function coverFromLb(forGroup) {
+  var id = currentId, g = lbGroup(), name = '', on;
+  editBoard(function(b) { var x = forGroup ? groupOf(b, g) : b; if (!x) return; on = x.cover !== id; if (on) x.cover = id; else delete x.cover; name = x.name; });
+  labelCovers(openBoardObj()); toast(on ? 'Cover of ' + name + '.' : 'Cover removed from ' + name + '.', 2500);
 }
 function heap(posts) {
   var h = mk('div', 'board-heap');
@@ -7546,7 +8088,7 @@ function scopeBoard() { return sortScope && getBoards().find(function(b) { retur
 function scopeName() { var b = scopeBoard(), g = b && sortScope.group && groupOf(b, sortScope.group); return g ? g.name : b ? b.name : ''; }
 // On a board, every group on it. In a group, only the groups inside it, however deep.
 function insideOf(b, gid) { return (b.groups || []).filter(function(g) { return g.id !== gid && groupPath(b, g.id).some(function(x) { return x.id === gid; }); }); }
-function scopeGroups(b) { return sortScope.group ? insideOf(b, sortScope.group) : (b.groups || []); }
+function scopeGroups(b) { return sortScope && sortScope.group ? insideOf(b, sortScope.group) : (b.groups || []); }
 function groupAll(b, gid) { var s = {}, g = groupOf(b, gid); (g ? [g] : []).concat(insideOf(b, gid)).forEach(function(x) { x.ids.forEach(function(i) { s[i] = true; }); }); return Object.keys(s); }
 function scopePath(b, g) { var l = groupPath(b, g.id), at = l.findIndex(function(x) { return sortScope && x.id === sortScope.group; }); return l.slice(at + 1).map(function(x) { return x.name; }).join(' \u203a '); }
 function bestGroup(post) {
@@ -7617,7 +8159,8 @@ function renderSortUp(post) {
   upTarget = kept || l[0] || (post && !oldMode && (upChoices().find(function(x) { return !hasPhoto(x, post.id); }) || upChoices()[0])) || null;
   drawUp();
   document.getElementById('sortBtnSave').textContent = scoped ? 'Groups' : 'Boards';
-  document.getElementById('sortBtnDelete').textContent = !scoped ? 'Delete' : sortScope.group ? 'Take out' : 'Take off board';
+  var take = document.getElementById('sortBtnTake'); take.style.display = scoped ? '' : 'none'; take.textContent = scoped && !sortScope.group ? 'Take off' : 'Take out';
+  document.getElementById('sortActions').classList.toggle('four', scoped);
 }
 function sortQuick() {
   var post = sortQueue[sortIndex], to = upTarget;
@@ -7682,23 +8225,33 @@ function takeOffBoard(post) {
   });
   sortAnimateAndAdvance(0, null, 1);
 }
-function openGroupPicker(post) {
-  var b = scopeBoard(), sel = {};
+function groupFromLb() { var p = postById(currentId), b = openBoardObj(); if (p && b) openGroupPicker(p, b, lbGroup()); }
+function openGroupPicker(post, on, inside) {
+  var b = on || scopeBoard(), sel = {};
   if (!b) return;
   (b.groups || []).forEach(function(g) { if (g.ids.indexOf(post.id) >= 0) sel[g.id] = true; });
-  pickerCtx = { postId: post.id, selected: sel, was: Object.assign({}, sel), drafts: [], groupsOf: b };
+  pickerCtx = { postId: post.id, selected: sel, was: Object.assign({}, sel), drafts: [], groupsOf: b, fromPhoto: !!on, parent: on ? (inside && inside !== true ? inside : null) : sortScope.group };
   renderBoardPickList(); document.getElementById('boardPickerModal').classList.add('open');
 }
 function groupPickerDone(ctx) {
   var post = postById(ctx.postId), made = ctx.drafts.filter(function(d) { return ctx.selected[d.id]; });
   if (!post) return;
-  changeGroups(post, function(b) {
-    b.groups = (b.groups || []).concat(made.map(function(d) { return { id: d.id, name: d.name, ids: [], pinned: false, parent: sortScope.group }; }));
+  function change(b) {
+    b.groups = (b.groups || []).concat(made.map(function(d) { return { id: d.id, name: d.name, ids: [], pinned: false, parent: ctx.parent }; }));
     b.groups.forEach(function(g) {
       var want = !!ctx.selected[g.id], has = g.ids.indexOf(post.id) >= 0;
       if (want && !has) g.ids.push(post.id); else if (!want && has) g.ids = g.ids.filter(function(i) { return i !== post.id; });
     });
-  }, Object.keys(ctx.selected).filter(function(id) { return !ctx.was[id]; }));
+  }
+  var fresh = Object.keys(ctx.selected).filter(function(id) { return !ctx.was[id]; });
+  if (ctx.fromPhoto) {
+    if (!fresh.length && !Object.keys(ctx.was).some(function(id) { return !ctx.selected[id]; })) return;
+    editBoard(change); logInteraction(post.id, 'board');
+    var b = openBoardObj(), names = fresh.map(function(id) { return (groupOf(b, id) || {}).name; }).filter(Boolean);
+    toast(names.length ? 'Added to ' + names.join(', ') + '.' : 'Groups changed.', 2500);
+    return;
+  }
+  changeGroups(post, change, fresh);
   sortAnimateAndAdvance(1, null);
 }
 // ---- boards: groups apart, or all photos together
@@ -7763,7 +8316,6 @@ function renderLabel(p) {
   else if (p.username && p.username !== 'unknown') { from = mk('button', 'lb-tag', (/\s/.test(p.username) ? '' : '@') + p.username); from.onclick = function() { closeLb(); setUser(p.username); }; }
   row('From', from);
   document.getElementById('lbImgWrap').classList.toggle('fabric', isSwatch(p));
-  document.getElementById('lbShapeBtn').textContent = isSwatch(p) ? 'Show with a white margin' : 'Fill the card, like fabric';
   sizeLb();
 }
 // The picture sets the size of its card, so covers drawn on a photo always sit in the right place.
@@ -7792,7 +8344,6 @@ function editPhoto(id, change) {
   change(p); if (currentId === id) renderLabel(p); renderGrid();
   syncPostsToGitHub().then(function(r) { if (!r.ok) notSynced(r.reason); });
 }
-function toggleShape() { editPhoto(currentId, function(p) { p.card = isSwatch(p) ? 'mount' : 'swatch'; }); }
 function editName() { var p = postById(currentId); document.getElementById('nameInput').value = p.name || ''; document.getElementById('kindInput').value = p.kind || ''; document.getElementById('nameModal').classList.add('open'); document.getElementById('nameInput').focus(); }
 function saveName() {
   var n = document.getElementById('nameInput').value.trim(), k = document.getElementById('kindInput').value.trim();
@@ -7802,6 +8353,7 @@ function saveName() {
 var _lbList = [], _stepping = false, _openTimer = null;
 function listFor(id) {
   var out = [], seen = {};
+  if (pageOpen('mapPage')) return [id].concat(mapNear(id, 60));
   if (pageOpen('boardsPage') && currentBoardId) BOARD_ORDER.forEach(function(x) { seen[x] = true; out.push(x); });
   else if (pageOpen('explorePage')) Object.keys(WALLS).forEach(function(k) { if (!document.getElementById(k)) return; WALLS[k].posts.forEach(function(p) { if (!seen[p.id]) { seen[p.id] = true; out.push(p.id); } }); });
   return seen[id] ? out : [id].concat(out);
@@ -7915,12 +8467,13 @@ function likeRank(id, pool) {
         checkInbox();
       });
       loadAllBoards().then(function() {
+        if (_orderBlind && liveBoards().length && pageOpen('explorePage') && window.scrollY < 200) { resetSessionOrder(); renderGrid(); }
         renderHomeTop();
         if (document.getElementById('boardsPage').style.display !== 'none') renderBoards();
       });
       loadCanvasFromGitHub();
       loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
-      loadNotes(); loadPairs(); loadVectors();
+      loadNotes(); loadPairs(); loadLinks(); loadVectors();
       loadUse().then(function() { if (document.getElementById('boardsPage').style.display !== 'none' && !currentBoardId) renderBoards(); });
       postsDone.then(loadOldReview);
     });
