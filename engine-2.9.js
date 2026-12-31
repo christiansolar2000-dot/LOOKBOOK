@@ -1547,13 +1547,13 @@ function palMatch(a, b) {
 }
 // RELATED means close in meaning first and sharing words second, where a rare word says more than a common one. Photos he tied
 // together himself come before anything Moody finds. Color plays no part.
-var WORDS = 0.3, TIED = 0.45, NEAR_ANY = 0.6; // NEAR_ANY: how close any two photos are in meaning, for one that has no meaning saved yet
+var WORDS = 0.3, NEAR_ANY = 0.6; // NEAR_ANY: how close any two photos are in meaning, for one that has no meaning saved yet
 function relate(id, pool) {
   var tags = tagVectors(getAllPosts()), mine = tags[id] || {}, v = vecOf(id), tied = linkMap()[id] || {};
   return pool.filter(function(p) { return p.id !== id; }).map(function(p) {
-    var o = tags[p.id] || {}, w = vecOf(p.id), s = 0, k;
+    var o = tags[p.id] || {}, w = vecOf(p.id), t = tied[p.id] || 0, s = 0, k;
     for (k in mine) if (o[k]) s += mine[k] * o[k];
-    return { p: p, s: (v && w && v.length === w.length ? dot(v, w) : NEAR_ANY) + WORDS * s + TIED * (tied[p.id] || 0) };
+    return { p: p, s: (v && w && v.length === w.length ? dot(v, w) : NEAR_ANY) + WORDS * s + (t > 0 ? 1 + t : 0.45 * t) };
   }).sort(function(a, b) { return b.s - a.s; });
 }
 function likeRank(id, pool) { return postById(id) ? relate(id, pool).slice(0, 90).map(function(x) { return x.p; }) : []; }

@@ -137,3 +137,110 @@ check('a photo added here without words waits for the daily job', async d => {
 check('his own work can be marked', async d => {
   await open(d); await d.run(() => { openLb('2003'); toggleMyWork(); }); await settled(d); is((await stored('posts.json')).find(p => p.id === '2003').purpose === 'My Work', 'not saved'); await d.run(() => { toggleMyWork(); closeLb(); }); await settled(d); is((await stored('posts.json')).find(p => p.id === '2003').purpose === '', 'not taken off');
 });
+// ---- what earlier notes asked for, one by one
+const board = async id => (await stored('boards.json')).find(b => b.id === id);
+check('a swipe still files a photo after another device changed the boards', async d => {
+  await open(d); await d.run(() => { showSort(); }); await until(d, () => sortQueue.length === 4); await elsewhere('boards.json', l => { l[2].name = 'Posters, renamed there'; }); await d.run(() => refreshLists());
+  const r = await d.run(() => { const id = sortQueue[sortIndex].id, to = upTarget.id; sortQuick(); return { id, to }; }); await wait(500); await d.run(() => leaveSort()); await settled(d); is((await board(r.to)).postIds.includes(r.id), 'the photo was not filed'); is((await board('13')).name === 'Posters, renamed there', 'the other change was lost');
+});
+check('a new board is saved only with a photo in it, and deleting one can be undone', async d => {
+  await open(d); await d.run(() => { showBoards(); createBoard('Empty one'); saveNewBoard(); closeNewBoard(); }); is(await d.run(() => !getBoards().some(b => b.name === 'Empty one')), 'an empty board was saved');
+  await d.run(() => { createBoard('Full one', ['2003', '2004']); saveNewBoard(); }); await settled(d); is((await stored('boards.json')).some(b => b.name === 'Full one' && b.postIds.length === 2), 'the board was not saved');
+  await d.run(() => { openBoardFrom(null, '13', 'boards'); deleteCurrentBoard(); }); is(await d.run(() => document.getElementById('confirmModal').classList.contains('open') && getBoards().some(b => b.id === '13')), 'it did not ask first');
+  await d.run(() => document.getElementById('confirmOkBtn').click()); await settled(d); is(!(await board('13')), 'not deleted'); await d.run(() => document.getElementById('undoBtn').click()); await settled(d); is((await board('13')).postIds.length === 16, 'undo did not bring it back');
+});
+check('a crop keeps the original, and the full photo comes back', async d => {
+  await open(d); await d.run(() => { openLb('2070'); recropFromLb(); }); await until(d, () => cropRect && !document.getElementById('cropConfirmBtn').disabled); const was = (await stored('posts.json')).find(p => p.id === '2070');
+  await d.run(() => { cropRect = { l: 0.25, t: 0.1, r: 0.75, b: 0.9 }; cropConfirm(); }); await until(d, () => postById('2070').crop && /saved/.test(document.getElementById('toast').textContent), null, 20000); await settled(d);
+  const p = (await stored('posts.json')).find(x => x.id === '2070'); is(p.original && Math.abs(p.crop.w - 0.5) < 0.02 && p.rev, 'the crop was not recorded'); is((await ask('/_file?path=originals/2070.jpg')).status === 200, 'the original was not kept');
+  await d.run(() => { recropFromLb(); }); await until(d, () => cropRect && !document.getElementById('cropConfirmBtn').disabled); await d.run(() => { cropFull(); cropConfirm(); }); await until(d, () => !postById('2070').crop, null, 20000); await settled(d); is(!(await stored('posts.json')).find(x => x.id === '2070').crop, 'still cropped'); is(was.visual_tags.join() === p.visual_tags.join(), 'tags changed');
+});
+check('selecting on a board: pin, group, take off, undo', async d => {
+  await open(d); await d.run(() => { openBoardFrom(null, '13', 'boards'); startBoardSelect('2100'); boardSel['2101'] = true; pinSelected(); }); await settled(d); is((await board('13')).pins.join() === '2100,2101', 'pins: ' + (await board('13')).pins);
+  await d.run(() => { startBoardSelect('2102'); boardSel['2103'] = true; openGroupSheet(null, null); document.getElementById('groupName').value = 'Bold'; saveGroupSheet(); }); await settled(d); is((await board('13')).groups.find(g => g.name === 'Bold').ids.join() === '2102,2103', 'the group is wrong');
+  await d.run(() => { startBoardSelect('2104'); removeSelected(); }); await settled(d); is(!(await board('13')).postIds.includes('2104'), 'not taken off'); is(await d.run(() => !!postById('2104')), 'the photo itself is gone'); await d.run(() => document.getElementById('undoBtn').click()); await settled(d); is((await board('13')).postIds.includes('2104'), 'undo did not put it back');
+});
+check('groups inside groups: a photo in several, a pin inside one, a cover, merging and undo', async d => {
+  await open(d); await d.run(() => { openBoardFrom(null, '11', 'boards'); setMembers(['2040'], 'g3', true); setPins({ 2044: 'g2' }, true); }); await settled(d); let b = await board('11'); const g = n => b.groups.find(x => x.id === n);
+  is(g('g3').ids.includes('2040') && b.groups.filter(x => x.ids.includes('2040')).length === 2, 'the photo is not in two groups'); is(g('g2').pins.join() === '2044' && !b.pins.includes('2044'), 'the pin is not inside the group');
+  await d.run(() => { const undo = keepBoards(['11']); editBoard(x => mergeGroupInto(x, 'g3', 'g1')); offerUndo('Merged', undo); }); await settled(d); b = await board('11'); is(!g('g3') && g('g1').ids.length > 40 && g('g4').parent === 'g1', 'merge: ' + JSON.stringify(b.groups.map(x => [x.id, x.ids.length, x.parent])));
+  await d.run(() => document.getElementById('undoBtn').click()); await settled(d); b = await board('11'); is(g('g3') && g('g4').parent === 'g3', 'undo did not split them again');
+  await d.run(() => { editBoard(x => { x.cover = '2010'; }); showBoards(); }); is(await d.run(() => boardCover(getBoards()[0]).id) === '2010', 'the chosen cover does not show');
+});
+check('sorting inside a group offers only what is inside it, down takes out, delete deletes', async d => {
+  await open(d); await d.run(() => { sortIn('11', 'g2'); setSortFilter('all'); }); await wait(300); is(await d.run(() => upChoices().map(g => g.id).join()) === 'g3,g4', 'offered: ' + await d.run(() => upChoices().map(g => g.name).join()));
+  const a = await d.run(() => sortQueue[sortIndex].id); await d.run(() => sortTake()); await wait(450); const x = await d.run(() => sortQueue[sortIndex].id); await d.run(() => sortDelete()); await wait(450); await d.run(() => leaveSort()); await settled(d);
+  const b = await board('11'); is(b.postIds.includes(a) && !b.groups.filter(g => g.id !== 'g1').some(g => g.ids.includes(a)), 'down did not take it out of the group only'); is((await stored('trash.json')).some(t => t.post.id === x) && !(await stored('posts.json')).some(p => p.id === x), 'not deleted');
+});
+check('archiving a board can hide its photos, and brings both back', async d => {
+  await open(d); await d.run(() => { openBoardFrom(null, '14', 'boards'); doArchive('14', getBoards().find(b => b.id === '14').postIds.slice()); }); await settled(d); is((await board('14')).archived && !(await d.run(() => !!postById('2116'))), 'still showing');
+  await d.run(() => { bringBack('14'); }); await settled(d); is(!(await board('14')).archived && await d.run(() => !!postById('2116')), 'not back');
+});
+check('merging two boards, mixed or as a group, and undo', async d => {
+  await open(d); await d.run(() => { openBoardFrom(null, '13', 'boards'); mergeBoards('13', '14', true); }); await settled(d); let b = await board('14'); is(!(await board('13')) && b.groups.some(g => g.name === 'Posters' && g.ids.length === 16), 'as a group: ' + JSON.stringify(b.groups));
+  await d.run(() => document.getElementById('undoBtn').click()); await settled(d); is((await board('13')).postIds.length === 16 && !((await board('14')).groups || []).length, 'undo did not split them');
+});
+check('one heart, and Likes shows the newest first', async d => {
+  await open(d); await d.run(() => { toggleMark('2005', 'liked'); }); await wait(30); await d.run(() => { toggleMark('2006', 'liked'); [...document.querySelectorAll('#lensPills .lens')].find(b => b.textContent === 'Likes').click(); }); await wait(200); is(await d.run(() => WALLS.grid.posts.map(p => p.id).join()) === '2006,2005', 'Likes shows ' + await d.run(() => WALLS.grid.posts.map(p => p.id).join()));
+});
+check('photos tied in Connect are saved and come first in More like this', async d => {
+  await open(d); await d.run(() => { openLinks(); nextLink(getAllPosts().filter(p => ['2002', '2110', '2003', '2004'].includes(p.id)), ['2002', '2110']); saveLink(false); closeLinks(); return syncLinks(); }); await settled(d); is((await stored('links.json')).length === 1, 'not saved');
+  is(await d.run(() => likeRank('2002', getAllPosts())[0].id) === '2110', 'the tied photo is not first');
+});
+check('dragging a color changes the photos while he drags', async d => {
+  await open(d); await d.run(() => { colorsOpen = true; renderColorRow(); renderLensPills(); }); const top = () => (WALLS.grid.posts[0].colors || [])[0]; await d.run(() => pickColor('#4f7d4a', true)); await wait(500); is(await d.run(top) === 'green', 'green: ' + await d.run(top)); await d.run(() => { startLive(); pickColor('#e3c23c'); }); await wait(400); is(await d.run(top) === 'yellow', 'yellow: ' + await d.run(top)); await d.run(() => endLive());
+});
+check('search finds words, and words linked to them', async d => {
+  await open(d); await d.run(() => { activeSearch = 'motorcycle'; renderGrid(); }); await wait(300); const r = await d.run(() => ({ heads: [...document.querySelectorAll('#gridMore .grid-heading')].map(h => h.textContent), n: document.querySelectorAll('#gridMore .card').length })); is(r.heads.some(h => /Linked/.test(h)) && r.n >= 18, JSON.stringify(r));
+  is(await d.run(() => { activeSearch = 'leather jacket'; renderGrid(); return WALLS.grid.posts.length; }) === 19, 'two words find the wrong photos');
+});
+check('images from a web page are left for the job, with the board he chose', async d => {
+  await open(d); await d.run(() => { const j = openWeb('Images from a page', '', '14'); webFrom = 'https://example.com/a'; showWeb([{ u: 'https://example.com/1.jpg', a: 'One' }, { u: 'https://example.com/2.jpg', a: '' }], j); webPicks['https://example.com/1.jpg'] = 'One'; return saveWeb(); }); await settled(d);
+  const c = (await saves()).find(x => /^inbox\/web-/.test(x.path)); is(c, 'nothing was left in the inbox'); const j = JSON.parse(await (await ask('/_file?path=' + c.path)).text()); is(j.board === '14' && j.picks.length === 1 && j.picks[0].a === 'One' && j.page === 'https://example.com/a', JSON.stringify(j));
+});
+check('a large set goes to the inbox in one pack', async d => {
+  await open(d); await d.run(async () => { const l = []; for (let i = 0; i < 14; i++) { const c = document.createElement('canvas'); c.width = c.height = 80 + i; c.getContext('2d').fillRect(i, 0, 20, 60); l.push(new File([await new Promise(f => c.toBlob(f, 'image/jpeg'))], 'photo ' + i + '.jpg', { type: 'image/jpeg' })); } openUpload(null); await offerBigSet(l); await sendBigSet(); });
+  const c = (await saves()).find(x => /^inbox\/batch-/.test(x.path)); is(c && /-14\.zip$/.test(c.path), 'packs: ' + (await saves()).map(x => x.path));
+});
+check('sharing makes the files, one picture, and one page', async d => {
+  await open(d); const r = await d.run(async () => { const b = getBoards().find(x => x.id === '13'), parts = [{ name: '', posts: boardPosts(b).slice(0, 5) }], t = () => {}; return [await photoFiles(parts[0].posts, t), await boardSheet('Posters', parts, t), await boardPage('Posters', parts, t)].map(l => l.length + ' ' + l[0].type + ' ' + (l[0].size > 500)); });
+  is(r.join() === '5 image/png true,1 image/jpeg true,1 text/html true' || r.join() === '5 image/jpeg true,1 image/jpeg true,1 text/html true', r.join());
+});
+check('an opened photo goes into a group, and photos that might fit show on a board', async d => {
+  await open(d); await d.run(() => { openBoardFrom(null, '12', 'boards'); }); await wait(300); await d.run(() => { openLb('2085'); openGroupPicker(postById('2085'), openBoardObj()); pickerCtx.selected.g5 = true; boardPickerDone(); closeLb(); }); await settled(d); is((await board('12')).groups[0].ids.includes('2085'), 'not in the group');
+  await d.run(() => { getBoards().find(b => b.id === '13').postIds = getBoards().find(b => b.id === '13').postIds.slice(3); openBoardFrom(null, '13', 'boards'); }); is(await d.run(() => suggestPhotosForBoard(openBoardObj()).some(p => p.visual_tags[0] === 'poster')), 'no poster is suggested for Posters');
+});
+check('duplicates are found and merging keeps the boards of both', async d => {
+  await open(d); await d.run(() => { getBoards().find(b => b.id === '14').postIds.push('2011'); mergeDupePosts('2010', '2011'); }); await settled(d); const b = await board('14'), p = await stored('posts.json'); is(b.postIds.includes('2010') && !b.postIds.includes('2011') && !p.some(x => x.id === '2011'), 'the kept photo did not take over the board');
+});
+check('light and dark, and the logo takes the color he searches', async d => {
+  await open(d); await d.run(() => setTheme('dark')); is(await d.run(() => document.documentElement.dataset.theme) === 'dark', 'not dark'); await d.run(() => setTheme('light')); is(await d.run(() => document.documentElement.dataset.theme) !== 'dark', 'still dark'); await d.run(() => pickColor('#3c64a0', true)); await wait(300); is(/^#/.test(await d.run(() => document.documentElement.style.getPropertyValue('--logo'))), 'the logo has no color');
+});
+check('the search box is not a password field, and no password box sits in the page', async d => {
+  await open(d); const r = await d.run(() => ({ s: document.getElementById('searchInput').type, p: [...document.querySelectorAll('input[type=password]')].map(i => i.id) })); is(r.s === 'search' && !r.p.length, JSON.stringify(r));
+});
+check('a photo opens full size and zooms, and a hold on a board starts picking', async d => {
+  await open(d); await d.run(() => { openLb('2100'); openViewer(); }); await wait(300); await d.run(() => { const v = document.getElementById('viewer'); for (let i = 0; i < 12; i++) v.dispatchEvent(new WheelEvent('wheel', { deltaY: -40, clientX: innerWidth / 2, clientY: innerHeight / 2, bubbles: true, cancelable: true })); });
+  is(await d.run(() => viewerOpen() && vw.s) > 1.5, 'it does not zoom'); await d.run(() => { closeLb(); openBoardFrom(null, '13', 'boards'); }); await wait(700);
+  const at = await d.run(() => { const r = document.querySelector('#boardGrid .card').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await d.drag(at, at, 900); await wait(200); is(await d.run(() => selectedIds().length) === 1, 'a hold does not start picking');
+});
+check('pinned boards sit on Home and open, groups or all together', async d => {
+  await open(d); is(await d.run(() => [...document.querySelectorAll('#homeBoards .hb-name')].map(x => x.textContent).join()) === 'Swatches', 'on Home: ' + await d.run(() => document.getElementById('homeBoards').textContent)); await d.run(() => document.querySelector('#homeBoards .hb').click()); await wait(700);
+  is(await d.run(() => currentBoardId) === '11', 'it does not open'); const heads = await d.run(() => document.querySelectorAll('#boardGrid .group-head, #boardGrid [class*="group"]').length); await d.run(() => setTogether(true)); await wait(300); is(await d.run(() => document.querySelectorAll('#boardGrid .group-head, #boardGrid [class*="group"]').length) < heads, 'All together still shows groups'); await d.run(() => setTogether(false));
+});
+check('color also sorts Lately, the list of boards and one board', async d => {
+  await open(d); await d.run(() => { [...document.querySelectorAll('#lensPills .lens')].find(b => b.textContent === 'Lately').click(); pickColor('#3c64a0', true); }); await wait(300); is(/blue|white/.test(await d.run(() => WALLS.grid.posts[0].colors.join())), 'Lately: ' + await d.run(() => WALLS.grid.posts[0].colors.join()));
+  await d.run(() => { showBoards(); }); await wait(300); is(await d.run(() => boardsNow()[0].name === 'Paintings' || boardsNow()[1].name === 'Paintings'), 'boards: ' + await d.run(() => boardsNow().map(b => b.name).join())); await d.run(() => { openBoardFrom(null, '12', 'boards'); setTogether(true); }); await wait(600); is(await d.run(() => postById(document.querySelector('#boardGrid .card')._postId).visual_tags[1]) === 'shoe', 'a board is not sorted by color'); await d.run(() => setTogether(false));
+});
+check('Sort offers one board, with a list and a lock, and never zooms', async d => {
+  await open(d); await d.run(() => { showSort(); setSortFilter('all'); }); await wait(400); await d.run(() => { toggleUpMenu(); }); is(await d.run(() => document.querySelectorAll('#upMenu [role=menuitemradio]').length) === 5, 'the list does not hold every board'); await d.run(() => { [...document.querySelectorAll('#upMenu [role=menuitemradio]')].find(b => /Paintings/.test(b.textContent)).click(); toggleUpLock(); }); is(await d.run(() => upTarget.name) === 'Paintings', 'the choice does not hold');
+  await d.run(() => sortSkip()); await wait(450); is(await d.run(() => upTarget.name) === 'Paintings', 'the lock lets go'); await d.run(() => toggleUpLock()); const t = await d.run(() => ['sortPage', 'sortCard'].map(i => getComputedStyle(document.getElementById(i)).touchAction).join()); is(!/auto/.test(t), 'touch: ' + t);
+});
+check('nothing jumps while photos load: every shape is known before', async d => {
+  await open(d); is(await d.run(() => getAllPosts().every(p => ratioOf(p) > 0 && ratioOf(p) < 6)), 'a shape is missing'); const h = await d.run(() => document.getElementById('grid').offsetHeight); await ask('/_slow?ms=600'); await d.run(() => { _shown = {}; WALLS.grid.key = ''; renderGrid(); }); const a = await d.run(() => document.getElementById('grid').offsetHeight); await wait(2500); const b = await d.run(() => document.getElementById('grid').offsetHeight); await ask('/_slow?ms=0'); is(Math.abs(a - b) < 6, 'the wall grew from ' + a + ' to ' + b + ', was ' + h);
+});
+check('on a laptop: tabs in the top line, arrow keys, and the mouse sorts', async d => {
+  await open(d, { size: { width: 1280, height: 800 } }); await d.run(() => { openLb(WALLS.grid.posts[1].id); }); const a = await d.run(() => currentId); await d.run(() => stepPhoto(1)); await wait(500); is(await d.run(() => currentId) !== a, 'the next photo does not come'); await d.run(() => { closeLb(); showSort(); }); await until(d, () => sortQueue.length === 4 && document.getElementById('sortImg').complete); await wait(300);
+  const id = await d.run(() => sortQueue[sortIndex].id), at = await d.run(() => { const r = document.getElementById('sortCard').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await d.mouse(at, [at[0] - 300, at[1]]);
+  await until(d, i => sortQueue[sortIndex] && sortQueue[sortIndex].id !== i, id, 4000);
+});

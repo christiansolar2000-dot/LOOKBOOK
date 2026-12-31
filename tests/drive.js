@@ -20,6 +20,7 @@ async function chrome() {
     for (let i = 1; i <= n; i++) { await s.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) }); await wait(12); }
     await s.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await s.detach();
   };
+  d.mouse = async (a, z) => { await p.mouse.move(a[0], a[1]); await p.mouse.down(); await p.mouse.move(z[0], z[1], { steps: 12 }); await p.mouse.up(); };
   d.tap = async (x, y) => { await p.touchscreen.tap(x, y); };
   d.back = () => p.goBack().catch(() => {}); d.hide = async on => { await p.evaluate(on => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => on ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }, on); };
   d.end = () => b.close(); await d.fresh(); return d;
@@ -46,6 +47,7 @@ async function safari() {
   d.shot = async f => fs.writeFileSync(f, Buffer.from(await say('GET', `/session/${S}/screenshot`), 'base64'));
   const act = l => say('POST', `/session/${S}/actions`, { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: l }] });
   d.drag = async (a, z, ms) => { const n = 6, l = [{ type: 'pointerMove', duration: 0, x: Math.round(a[0]), y: Math.round(a[1]) }, { type: 'pointerDown', button: 0 }]; for (let i = 1; i <= n; i++) l.push({ type: 'pointerMove', duration: Math.round((ms || 160) / n), x: Math.round(a[0] + (z[0] - a[0]) * i / n), y: Math.round(a[1] + (z[1] - a[1]) * i / n) }); l.push({ type: 'pointerUp', button: 0 }); await act(l); };
+  d.mouse = (a, z) => d.drag(a, z);
   d.tap = (x, y) => act([{ type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 40 }, { type: 'pointerUp', button: 0 }]);
   d.back = () => say('POST', `/session/${S}/back`).catch(() => {});
   d.hide = on => d.run(on => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => on ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }, on);
