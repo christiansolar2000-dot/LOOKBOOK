@@ -209,7 +209,7 @@ document.addEventListener('error', function(e) {
 
 async function forgetDevice() {
   keepRecord = function() {}; // leaving the page would write it again
-  try { await caches.delete('moody-key'); await caches.delete('moody-img'); await caches.delete(KEPT); } catch(e) {}
+  await Promise.race([Promise.all(['moody-key', 'moody-img', KEPT].map(function(n) { return caches.delete(n); })).catch(function() {}), lbDelay(3000)]);
   Object.keys(localStorage).forEach(function(k) { if (k.indexOf(RECORD) === 0 || k === 'm2_gone' || /^m2_\w+_cache$/.test(k)) localStorage.removeItem(k); });
   location.reload();
 }
@@ -820,7 +820,7 @@ function ghMerge3(baseMap, local, remote, keyFn, both, old) { // old: the local 
     var k = String(keyFn(l));
     if (remoteKeys[k]) return;
     if (!(k in baseMap)) out.push(l); // added on this device
-    else if (JSON.stringify(l) !== baseMap[k]) out.push(l); // edited here, deleted elsewhere: keep
+    else if (JSON.stringify(l) !== baseMap[k] && !(old && both === mergePost)) out.push(l); // edited here, deleted elsewhere: keep. Not for a photo from an earlier visit: it is in the trash
   });
   return out;
 }

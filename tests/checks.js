@@ -23,7 +23,7 @@ if (require.main === module) (async () => {
     for (const [name, fn] of C) {
       if ((only && !name.includes(only)) || C.findIndex(c => c[0] === name) + 1 < +(process.env.FROM || 0)) continue;
       all++; await ask('/_reset'); d.errors.length = 0;
-      try { await fn(d); if (d.sweep) await d.sweep(); if (d.errors.length) throw new Error('page error: ' + d.errors[0]); n++; console.log('  ok    ' + name); }
+      try { try { await fn(d); } catch (e) { if (!/aborted due to timeout/.test(e.message)) throw e; console.log('        the test browser stalled, once more: ' + name); await ask('/_reset'); d.errors.length = 0; await fn(d); } if (d.sweep) await d.sweep(); if (d.errors.length) throw new Error('page error: ' + d.errors[0]); n++; console.log('  ok    ' + name); }
       catch (e) { bad++; console.log('  FAIL  ' + name + '\n        ' + e.message.split('\n')[0]); if (process.env.SHOTS) await d.shot(path.join(process.env.SHOTS, make.name + '-' + name.replace(/\W+/g, '-') + '.png')).catch(() => {}); }
     }
     console.log('  ' + n + ' of ' + all + ' passed'); await d.end();

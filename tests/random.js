@@ -21,7 +21,7 @@ function world(seed, A) {
     if (p === '') return answer(200, { private: true });
     if (p === 'contents/data') return answer(200, Object.keys(H.files).map(f => ({ name: f.slice(5), sha: H.files[f], type: 'file' })));
     if ((g = p.match(/^git\/blobs\/(\w+)$/))) return H.blobs[g[1]] ? answer(200, H.blobs[g[1]]) : answer(404, {});
-    if (p === 'commits') { const s = Date.parse(u.searchParams.get('since')), e = Date.parse(u.searchParams.get('until')); return answer(200, H.commits.filter(c => c.path === u.searchParams.get('path') && c.at >= s && c.at <= e).reverse().slice(0, 100).map(c => ({ commit: { message: c.message } }))); }
+    if (p === 'commits') { const s = Date.parse(u.searchParams.get('since')) || 0, e = Date.parse(u.searchParams.get('until')) || 9e15; return answer(200, H.commits.filter(c => c.path === u.searchParams.get('path') && c.at >= s && c.at <= e).reverse().slice(0, 100).map(c => ({ commit: { message: c.message } }))); }
     if ((g = p.match(/^contents\/(data\/[\w.]+)$/)) && m === 'PUT') {
       const j = JSON.parse(o.body), have = H.files[g[1]]; if (have && !j.sha) return answer(422, { message: 'sha' }); if (have && have !== j.sha) { H.clashes++; return answer(409, { message: 'does not match' }); }
       H.puts++; return answer(200, { content: { sha: H.write(g[1], Buffer.from(j.content, 'base64').toString('utf8'), j.message) } });

@@ -323,6 +323,10 @@ check('what an earlier visit could not send does not undo newer work from anothe
   await elsewhere('posts.json', l => { l.find(p => p.id === '2010').notes = 'Tuesday, there'; }); await elsewhere('boards.json', l => { const b = l.find(b => b.id === '13'); b.name = 'Posters for the show'; b.postIds.push('2040'); }); await d.go(HOME); await ready(d); await settled(d); const p = await photo('2010');
   is(p.notes === 'Tuesday, there', 'the note is: ' + p.notes); is(p.name === 'Only here', 'what nobody else changed is lost'); is((await board('13')) && (await board('13')).postIds.includes('2040'), 'a board someone worked on since is gone'); is(!(await board('14')), 'a board nobody touched came back');
 });
+check('an old heart does not bring back a photo deleted since', async d => {
+  await open(d); await settled(d); await ask('/_fail?n=99'); await d.run(() => { toggleMark('2005', 'liked'); saveMarks(); }); await wait(300); await d.go(HOME + 'icon-180.png'); await ask('/_fail?n=0'); const p = await photo('2005');
+  await elsewhere('posts.json', l => { l.splice(l.findIndex(x => x.id === '2005'), 1); }); await elsewhere('trash.json', t => { t.push({ post: p, boardIds: ['11'], deletedAt: Date.now() }); }); await d.go(HOME); await ready(d); await settled(d); is(!(await photo('2005')) && await gone('2005'), 'it is back on the wall');
+});
 check('Moody goes on when the storage of the phone never answers', async d => {
   await d.fresh(); await d.go(HOME + 'icon-180.png'); await d.run(() => localStorage.setItem('lb_gh_token', 'test-key')); await d.go(HOME); await ready(d); await d.run(() => { CacheStorage.prototype.open = () => new Promise(() => {}); }); await elsewhere('posts.json', l => { l.find(p => p.id === '2011').notes = 'there'; });
   await d.run(() => { refreshLists(); SEED_POSTS.find(p => p.id === '2010').notes = 'here'; syncPostsToGitHub(); }); await wait(9000); await settled(d); is((await photo('2010')).notes === 'here' && await d.run(() => SEED_POSTS.find(p => p.id === '2011').notes) === 'there', 'saving hangs');
