@@ -370,7 +370,7 @@ button:not(:disabled):active, .board-card:active { transform: scale(0.95); }
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
 @keyframes fadein { from { opacity: 0; } }
 @media (hover: hover) { .btn:hover, .board-action-btn:hover { border-color: var(--muted); } .board-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(60,50,40,0.12); } }
-@media (prefers-reduced-motion: reduce) { #opening { display: none; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #opening { display: none !important; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 .sort-top { position: absolute; top: 12px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; align-items: center; }
 .sort-text { font: 500 13px var(--f) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; min-height: 40px; padding: 0 6px !important; }

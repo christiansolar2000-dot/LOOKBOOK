@@ -398,7 +398,7 @@ async function pull(file, again) {
   var L = LISTS[file], sha = SHAS[file] || null, b = GH_BASE[file], open = SENT[file] || leftOn(file).length, had = {}, c;
   if (!sha && b.sha) return null; // a list never just disappears
   if (!open && b.sha === sha && (sha || b.sure)) { b.sure = true; return null; }
-  if (!open && b.sure && !again && Date.now() - (_past[sha] || 0) < 60000) return null;
+  if (!open && b.sure && !again && Date.now() - (_past[sha] || 0) < 20000) return null;
   if (open) await checkSent(file);
   if (sha) { c = await keptCopy(file); c = c && c.sha === sha ? c.list : await download(file, sha); }
   L.get().forEach(function(x) { had[L.key(x)] = true; });
