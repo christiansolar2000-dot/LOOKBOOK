@@ -16,7 +16,7 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #F0EEE9; --bg-elevated: #D5D5D8; --bg-hover: #EBE9E3;
+  --bg: #F0EEE9; --bg-elevated: #D5D5D8;
   --ink: #222222; --muted: #5C5652; --faint: #C8C6C4; --chip: #DBD2DB; --place: #E3E0DA;
   --save: #D3E4F1; --save-b: #9BBFD9; --ok: #C8E4CA; --ok-b: #8DC490;
   --skip: #F6EBC8; --skip-b: #DCC97A; --no: #ECD8DC; --no-b: #D4A8B0;
@@ -50,14 +50,6 @@ body { background: var(--bg); font-family: var(--f); color: var(--ink); min-heig
 }
 #searchInput:focus { border-bottom-color: var(--ink); }
 #searchInput::placeholder { color: var(--muted); }
-.pill {
-  font-size:13px;  
-  padding: 5px 12px; border: 1px solid var(--faint);
-  background: transparent; color: var(--muted); cursor: pointer;
-  transition: all 0.15s; font-family: var(--f); white-space: nowrap;
-}
-.pill:hover { border-color: var(--muted); color: var(--ink); }
-.pill.active { background: var(--ink); color:var(--bg); border-color: var(--ink); }
 
 .grid { padding: 16px 20px; columns: 5 180px; column-gap: 8px; }
 .card {
@@ -198,7 +190,7 @@ body { background: var(--bg); font-family: var(--f); color: var(--ink); min-heig
 .field { margin-bottom: 14px; }
 .field-status { font-size:13px; color: var(--muted); margin-top: 4px; min-height: 14px; }
 .field-status .clear-link { color: var(--ink); text-decoration: underline; cursor: pointer; margin-left: 8px; }
-.field-status.is-saved { color: #2a7a2a; }
+.field-status.is-saved { color: #2a7a2a; } html[data-theme="dark"] .field-status.is-saved { color: #8FCB8F; }
 .field label { display: block; font-size:13px;   color: var(--muted); margin-bottom: 5px; }
 .field input {
   width: 100%; border: none; border-bottom: 1px solid var(--faint);
@@ -277,7 +269,7 @@ body { background: var(--bg); font-family: var(--f); color: var(--ink); min-heig
 .confirm-modal { position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:900;display:none;align-items:center;justify-content:center; }
 .confirm-modal.open { display:flex; }
 .confirm-box { background:var(--bg);padding:28px;max-width:320px;width:90%;text-align:center; }
-.confirm-box p { font-size:13px;color:#111;margin-bottom:6px;line-height:1.5; }
+.confirm-box p { font-size:13px;color:var(--ink);margin-bottom:6px;line-height:1.5; }
 .confirm-box .confirm-sub { font-size:13px;color:var(--muted);font-style:italic;margin-bottom:20px; }
 .confirm-btns { display:flex;gap:10px;justify-content:center; }
 .confirm-btn { font-size:13px;padding:9px 20px;border:none;cursor:pointer;font-family:var(--f);transition:all 0.15s; }
@@ -313,8 +305,8 @@ body { background: var(--bg); font-family: var(--f); color: var(--ink); min-heig
 .crop-actions { display:flex; gap:8px; margin-top:4px; }
 .crop-btn { font-size:13px;   padding:10px 14px; min-height:44px; border:none; cursor:pointer; font-family:var(--f); }
 .crop-btn:disabled { opacity:0.5; }
-.crop-btn-cancel { background:rgba(255,255,255,0.12); color:#fff; }
-.crop-btn-ok { background:#fff; color:#111; }
+.crop-btn-cancel { background:transparent !important; color:#fff !important; border-color:rgba(255,255,255,0.55) !important; }
+.crop-btn-ok { background:#fff !important; color:#111 !important; }
 .crop-counter { font-size:13px; color:rgba(255,255,255,0.5); margin-top:8px;  }
 
 
@@ -338,7 +330,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .lens-row { display:flex; gap:6px; flex-wrap:wrap; }
 .lens { font-size:13px; letter-spacing:0.04em; font-family:var(--f); padding:0 14px; min-height:36px; border:1px solid var(--faint); background:var(--bg); color:var(--muted); cursor:pointer; }
 .lens.active { background:var(--ink); border-color:var(--ink); color:var(--bg); }
-.lens.suggested { border-color:var(--ink); color:var(--ink); border-style:dashed; }
 
 /* LOOK: same layout and palette, softer controls. One button shape, real press feedback, small motion. */
 :root { --lift: 0 1px 2px rgba(60,50,40,0.10), 0 2px 8px rgba(60,50,40,0.06); --paper: #FAF9F6; --spring: transform 0.16s cubic-bezier(.2,1.4,.4,1); }
@@ -353,7 +344,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .new-board-btn, .nav-add { box-shadow: var(--lift); }
 .nav-add { border: 1px solid var(--ok-b); }
 .lens.active, .sort-filter-pill.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.lens.suggested { border-style: dashed; border-color: var(--ink); }
 .modal-save { min-height: 46px; font-size: 14px !important; }
 .crop-btn { min-height: 46px; }
 button:not(:disabled):active, .board-card:active { transform: scale(0.95); }
@@ -380,7 +370,7 @@ button:not(:disabled):active, .board-card:active { transform: scale(0.95); }
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
 @keyframes fadein { from { opacity: 0; } }
 @media (hover: hover) { .btn:hover, .board-action-btn:hover { border-color: var(--muted); } .board-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(60,50,40,0.12); } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #opening { display: none; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 .sort-top { position: absolute; top: 12px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; align-items: center; }
 .sort-text { font: 500 13px var(--f) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; min-height: 40px; padding: 0 6px !important; }
@@ -454,8 +444,8 @@ button.board-pick-item:active { transform: none !important; background: var(--pl
 .app-version { font-size: 13px; color: var(--muted); text-align: center; margin: 14px 0 0; }
 
 /* ═══ MOODY 2.3 LOOK ═══ The soft paper look of the first versions, with the marker logo, Home and slow drift kept. */
-:root { --bg-elevated: #FAF9F6; --paper: #FAF9F6; --field: #FAF9F6; --veil: rgba(240,238,233,0.94); --pop: #E3207F; --logo: var(--ink); --edge: #FAF9F6; }
-html[data-theme="dark"] { color-scheme: dark; --bg: #1C1B1E; --bg-elevated: #29272C; --bg-hover: #333036; --ink: #F0EEE9; --muted: #B3AFB6; --faint: #45414A; --chip: #3A3640; --place: #2D2B30; --paper: #2D2B30; --field: #2D2B30; --veil: rgba(28,27,30,0.92); --edge: #F0EEE9; --pop: #FF4FA3; --lift: 0 1px 2px rgba(0,0,0,0.3), 0 2px 8px rgba(0,0,0,0.2);
+:root { --bg-elevated: #FAF9F6; --paper: #FAF9F6; --field: #FAF9F6; --veil: rgba(240,238,233,0.94); --logo: var(--ink); }
+html[data-theme="dark"] { color-scheme: dark; --bg: #1C1B1E; --bg-elevated: #29272C; --ink: #F0EEE9; --muted: #B3AFB6; --faint: #45414A; --chip: #3A3640; --place: #2D2B30; --paper: #2D2B30; --field: #2D2B30; --veil: rgba(28,27,30,0.92); --lift: 0 1px 2px rgba(0,0,0,0.3), 0 2px 8px rgba(0,0,0,0.2);
   --save: #24425A; --save-b: #3E6A8C; --ok: #28492F; --ok-b: #437A4E; --skip: #4D421F; --skip-b: #7C6B33; --no: #55303A; --no-b: #85505D; }
 body { font-size: 16px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 #top { display: flex; align-items: center; gap: 6px; padding: calc(14px + env(safe-area-inset-top)) 16px 8px 20px; }
@@ -521,7 +511,7 @@ button.hb:not(:disabled):active { transform: none; }
 @font-face { font-family: 'Moody Title'; src: url(fonts/franklin.woff2) format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215; }
 @font-face { font-family: 'Moody Title'; src: url(fonts/franklin-ext.woff2) format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1CC, U+1E6-1E7, U+1EA-1EB, U+1F1-1F5, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E37, U+1E3A-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E5B, U+1E5E-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113; }
 /* ═══ CARDSTOCK, Moody 2.4 ═══ Every picture sits on a white card on a warm table. Fabric patterns fill the card. */
-:root { --paper: #FFFFFF; --field: #FFFFFF; --bg-elevated: #FFFFFF; --bg-hover: #F7F5F1; --edge-c: #E4E1DA; --place: #E6E3DC; --sub: #4A4541; --r: 18px;
+:root { --paper: #FFFFFF; --field: #FFFFFF; --bg-elevated: #FFFFFF; --edge-c: #E4E1DA; --place: #E6E3DC; --sub: #4A4541; --r: 18px;
   --lift: 0 1px 2px rgba(70,58,44,0.07), 0 8px 26px rgba(70,58,44,0.09); --soft: 0 1px 2px rgba(70,58,44,0.08);
   --info: #2C5F86; --info-t: #D3E4F1; --good: #2F6B38; --good-t: #C8E4CA; --warn: #7A5A12; --warn-t: #F6EBC8; --bad: #8F3445; --bad-t: #ECD8DC;
   --t1: 900 30px/1.05 'Moody Title', var(--f); --t2: 500 17px/1.35 var(--f); --t3: 400 15px/1.5 var(--f); }
@@ -530,11 +520,11 @@ html[data-theme="dark"] { --paper: #29272C; --field: #29272C; --bg-elevated: #29
 body { font: var(--t3); }
 /* the card */
 .card { background: var(--paper) !important; border: 1px solid var(--edge-c); border-radius: var(--r) !important; box-shadow: var(--lift); padding: 9px; overflow: hidden; }
-.card .pic { position: relative; background: var(--place); border-radius: 2px; overflow: hidden; } .card.fabric { padding: 0; } .card.fabric .pic { border-radius: 0; }
+.card .pic { position: relative; background: var(--place); border-radius: 2px; overflow: hidden; }
 .card:hover img { opacity: 1; } .card-label { display: none !important; } .wall .card { border-radius: var(--r) !important; margin-bottom: 12px; background: var(--paper); }
 .wall { gap: 12px; padding: 4px 16px 0; } #boardGrid .grid { columns: 5 190px; column-gap: 12px; padding: 0 16px; } #boardGrid .card { margin-bottom: 12px; border-radius: var(--r) !important; }
 #boardGrid .grid.by-color { gap: 12px; }
-@media (max-width: 640px) { #boardGrid .grid { columns: 3; column-gap: 8px; padding: 0 12px; } #boardGrid .card { padding: 5px; margin-bottom: 8px; border-radius: 12px !important; } #boardGrid .card.fabric { padding: 0; } #boardGrid .grid.by-color { gap: 8px; } }
+@media (max-width: 640px) { #boardGrid .grid { columns: 3; column-gap: 8px; padding: 0 12px; } #boardGrid .card { padding: 5px; margin-bottom: 8px; border-radius: 12px !important; } #boardGrid .grid.by-color { gap: 8px; } }
 /* Home: one row above the wall */
 #top, #explorePage, #boardsPage, #deletedPage { max-width: 1440px; margin-left: auto; margin-right: auto; box-sizing: border-box; } #top { padding: calc(10px + env(safe-area-inset-top)) 10px 6px 16px; } #navLogo svg { width: 158px; height: auto; }
 #searchInput { height: 46px; box-shadow: inset 0 0 0 1px var(--edge-c); }
@@ -554,7 +544,7 @@ body { font: var(--t3); }
 .group-box { border: 0; background: none; box-shadow: none; margin: 0 0 14px; } .group-top { padding: 0 8px 0 4px; } .group-name { font: 700 17px/1.35 var(--f); } .group-count { font: var(--t3); } #boardGrid .group-body .grid { padding: 0 16px; } @media (max-width: 640px) { #boardGrid .group-body .grid { padding: 0 12px; } }
 /* One photo, like a museum label */
 #lb { background: var(--bg); } .lb-inner { max-width: 640px; padding: calc(66px + env(safe-area-inset-top)) 16px 60px; box-sizing: border-box; } .lb-close { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: auto; z-index: 8; background: var(--paper); border: 1px solid var(--edge-c); box-shadow: var(--soft); width: 46px; height: 46px; display: grid; place-items: center; }
-.lb-img-wrap { width: fit-content; max-width: 100%; margin: 0 auto; padding: 14px; background: var(--paper); border: 1px solid var(--edge-c); border-radius: var(--r) !important; box-shadow: var(--lift); box-sizing: border-box; } .lb-img-wrap.fabric { padding: 0; } #lbPic { position: relative; max-width: 100%; border-radius: 2px; overflow: hidden; background: var(--place); } #lbPic .lb-img { width: 100%; height: auto; max-height: none; background: none; }
+.lb-img-wrap { width: fit-content; max-width: 100%; margin: 0 auto; padding: 14px; background: var(--paper); border: 1px solid var(--edge-c); border-radius: var(--r) !important; box-shadow: var(--lift); box-sizing: border-box; } #lbPic { position: relative; max-width: 100%; border-radius: 2px; overflow: hidden; background: var(--place); } #lbPic .lb-img { width: 100%; height: auto; max-height: none; background: none; }
 .lb-label { padding: 24px 4px 0; } .lb-label h1 { font: var(--t1); letter-spacing: -0.04em; overflow-wrap: anywhere; } .lb-label .lb-sub { font: var(--t2); color: var(--sub); margin-top: 5px; } .lb-label dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 20px; margin-top: 14px; } .lb-label dt { color: var(--muted); } .lb-label dd { overflow-wrap: anywhere; } .lb-label dd a { color: inherit; text-underline-offset: 3px; }
 .lb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 8px; } .lb-find { padding: 0; margin: 0 -7px; } #lbMoreSrc { display: none !important; }
 .lb-notes-wrap { padding: 10px 0 14px; border: 0; } .lb-notes { font: 400 16px var(--f); height: 46px; border: 0 !important; border-radius: 999px; background: var(--field); box-shadow: inset 0 0 0 1px var(--edge-c); padding: 0 18px; width: 100%; } .lb-meta { display: block; padding: 0; border: 0; } .lb-tags { max-width: none; justify-content: flex-start; gap: 0 18px; } .lb-tag { background: none !important; border: 0; border-radius: 0; padding: 0; min-height: 44px; font: 500 15px var(--f); color: var(--ink); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px; } .lb-tag:hover { color: var(--ink); }
@@ -572,7 +562,7 @@ body { font: var(--t3); }
 #toast.warn { background: var(--warn-t); color: var(--warn); } #toast.no { background: var(--bad-t); color: var(--bad); } #toast.warn::before, #toast.no::before { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M10 3v9M10 15v1.2'/%3E%3C/svg%3E"); }
 #toast small { display: block; font: 400 15px/1.4 var(--f); margin-top: 2px; overflow-wrap: anywhere; } #undoBar { left: 50% !important; right: auto !important; transform: translateX(-50%); width: min(430px, calc(100% - 24px)); box-sizing: border-box; animation: none; }
 /* Sort */
-#sortImgWrap { border-radius: 2px !important; box-shadow: none; } #sortCard { background: var(--paper); border: 1px solid var(--edge-c); border-radius: var(--r); box-shadow: var(--lift); padding: 11px; overflow: hidden; } #sortCard.fabric { padding: 0; } #sortCard.fabric #sortImgWrap { border-radius: 0 !important; } #sortCard.fabric #sortImg { width: min(320px, 70vw) !important; } .sort-actions button { border-color: transparent; } #sortBtnSave { background: var(--save); } .sort-up { border-color: transparent; } .up-menu { border-color: var(--edge-c); }
+#sortImgWrap { border-radius: 2px !important; box-shadow: none; } #sortCard { background: var(--paper); border: 1px solid var(--edge-c); border-radius: var(--r); box-shadow: var(--lift); padding: 11px; overflow: hidden; } .sort-actions button { border-color: transparent; } #sortBtnSave { background: var(--save); } .sort-up { border-color: transparent; } .up-menu { border-color: var(--edge-c); }
 @media (min-width: 900px) { #homeRow { padding-left: 16px; } .thumb-row { margin: 0; padding-left: 0; } }
 @media print { #dock { display: none; } }
 #boardSwitch, .board-switch { max-width: 360px; }
@@ -635,7 +625,7 @@ html[data-theme="dark"] { --fill: rgba(255,255,255,0.09); --fill2: rgba(255,255,
 :root { --t1: 600 22px/1.2 var(--f); --t2: 400 14px/1.45 var(--f); --t3: 400 14px/1.5 var(--f); --lift: none; --float: 0 4px 24px rgba(50,42,34,0.14); --line: #D9D6D0; --edge-c: #D9D6D0; --r: 4px; --paper: #FAF9F6; --field: transparent; --bg-elevated: #F6F4F0; --fill: transparent; --fill2: rgba(70,58,44,0.08); }
 html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --line: #38353C; --edge-c: #38353C; --paper: #242327; --field: transparent; --bg-elevated: #242327; --fill: transparent; --fill2: rgba(255,255,255,0.1); }
 /* photos: nothing around them */
-.card, .wall .card, #boardGrid .card, #boardGrid .card.fabric { background: var(--place) !important; border: 0; padding: 0; border-radius: var(--r) !important; box-shadow: none !important; } .card .pic { border-radius: 0; } .wall { gap: 6px; padding: 10px 12px 0; } .wall .card { margin-bottom: 6px; }
+.card, .wall .card, #boardGrid .card { background: var(--place) !important; border: 0; padding: 0; border-radius: var(--r) !important; box-shadow: none !important; } .card .pic { border-radius: 0; } .wall { gap: 6px; padding: 10px 12px 0; } .wall .card { margin-bottom: 6px; }
 #boardGrid .grid, #boardGrid .group-body .grid { column-gap: 6px; padding: 0 12px; } #boardGrid .card { margin-bottom: 6px; } #boardGrid .grid.by-color { gap: 6px; } @media (hover: hover) { .wall .card:hover img, #boardGrid .card:hover img { opacity: 0.9; } }
 /* top */
 #top { background: var(--bg); min-height: 52px; padding: calc(4px + env(safe-area-inset-top)) 6px 4px 14px; } #top::before { inset: 0 calc(50% - 50vw) 0; background: var(--bg); border-bottom: 1px solid var(--line); opacity: 1; } #navLogo { height: 44px; } #navLogo svg { height: 19px; } .icon-btn { width: 44px; height: 44px; } .icon-btn svg { width: 19px; height: 19px; } .icon-btn:hover { background: var(--fill2); }
@@ -660,9 +650,9 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
 #boardBack .icon-btn { background: none; } #boardBack { padding: 2px 4px 0; } .board-detail-header { margin: -40px 14px 12px 50px; padding: 0; } @media (min-width: 900px) { .board-detail-header { margin-left: 56px; } #boardBack { padding-left: 10px; } } .board-detail-name { margin: 0; line-height: 28px; } #boardDetailCount { font: 400 13px/1.4 var(--f); color: var(--muted); margin-top: 1px; } .board-tools { margin: 12px 0 0 -36px; gap: 6px; } .board-detail-header .board-row { margin-left: -36px !important; } .board-switch { background: none; border: 1px solid var(--line); padding: 2px; } .board-switch button { font: 500 13px/1 var(--f); min-height: 38px; } .board-switch button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .group-name { font: 600 14px/1.3 var(--f); } .group-count { font: 400 13px/1 var(--f); } .group-box { border-top: 1px solid var(--line); border-radius: 0; } .group-head { padding: 14px 14px 8px; } .group-more { padding: 0 14px; } #boardSuggest summary { padding: 10px 14px; font: 400 13px/1.4 var(--f); color: var(--muted); }
 /* one photo */
-#lb .lb-close { box-shadow: none !important; width: 44px; height: 44px; right: 8px; background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; } .lb-inner { padding: calc(54px + env(safe-area-inset-top)) 14px 60px; } .lb-img-wrap, .lb-img-wrap.fabric { padding: 0; border: 0; background: var(--place); border-radius: var(--r) !important; } #lbPic { border-radius: 0; } .lb-label { padding-top: 16px; } .lb-label h1 { font: 600 17px/1.35 var(--f); letter-spacing: 0; } .lb-label .lb-sub { font: 400 14px/1.45 var(--f); color: var(--muted); margin-top: 3px; } .lb-label dl { font-size: 13px; gap: 3px 16px; margin-top: 12px; } .lb-acts { margin: 16px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); gap: 6px; } #lbColors .swatch::before { width: 20px; height: 20px; } #lbColors .swatch { width: 34px; } .lb-notes { border-radius: 0; background: none; border-bottom: 1px solid var(--line) !important; padding: 0; font-size: 16px; } .lb-tag { font: 400 13px/1 var(--f); color: var(--muted); text-decoration: none; min-height: 36px; } .lb-tags { gap: 0 14px; } .section-label { font: 600 14px/1.3 var(--f); } .thumb { width: 92px; height: 112px; border: 0; border-radius: var(--r); } .thumb-row { gap: 6px; } .lb-step { background: var(--bg); }
+#lb .lb-close { box-shadow: none !important; width: 44px; height: 44px; right: 8px; background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; } .lb-inner { padding: calc(54px + env(safe-area-inset-top)) 14px 60px; } .lb-img-wrap { padding: 0; border: 0; background: var(--place); border-radius: var(--r) !important; } #lbPic { border-radius: 0; } .lb-label { padding-top: 16px; } .lb-label h1 { font: 600 17px/1.35 var(--f); letter-spacing: 0; } .lb-label .lb-sub { font: 400 14px/1.45 var(--f); color: var(--muted); margin-top: 3px; } .lb-label dl { font-size: 13px; gap: 3px 16px; margin-top: 12px; } .lb-acts { margin: 16px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); gap: 6px; } #lbColors .swatch::before { width: 20px; height: 20px; } #lbColors .swatch { width: 34px; } .lb-notes { border-radius: 0; background: none; border-bottom: 1px solid var(--line) !important; padding: 0; font-size: 16px; } .lb-tag { font: 400 13px/1 var(--f); color: var(--muted); text-decoration: none; min-height: 36px; } .lb-tags { gap: 0 14px; } .section-label { font: 600 14px/1.3 var(--f); } .thumb { width: 92px; height: 112px; border: 0; border-radius: var(--r); } .thumb-row { gap: 6px; } .lb-step { background: var(--bg); }
 /* sort */
-#sortCard, #sortCard.fabric { background: none; border: 0; padding: 0; border-radius: var(--r); } #sortCard.dragging { box-shadow: var(--float); } #sortImgWrap { border-radius: var(--r) !important; } .sort-up { border: 1px solid var(--save-b); } .sort-up button { min-height: 44px; font: 500 14px/1.2 var(--f); } .sort-actions { gap: 6px; } .sort-actions button { height: 44px; font: 500 14px/1 var(--f); } #sortProgress { font: 500 13px/1 var(--f); } #sortCaption { font-size: 13px; } .sort-top .sort-filter-pill { min-height: 38px; } .up-menu { border-radius: 10px; box-shadow: var(--float); }
+#sortCard { background: none; border: 0; padding: 0; border-radius: var(--r); } #sortCard.dragging { box-shadow: var(--float); } #sortImgWrap { border-radius: var(--r) !important; } .sort-up { border: 1px solid var(--save-b); } .sort-up button { min-height: 44px; font: 500 14px/1.2 var(--f); } .sort-actions { gap: 6px; } .sort-actions button { height: 44px; font: 500 14px/1 var(--f); } #sortProgress { font: 500 13px/1 var(--f); } #sortCaption { font-size: 13px; } .sort-top .sort-filter-pill { min-height: 38px; } .up-menu { border-radius: 10px; box-shadow: var(--float); }
 /* sheets and messages */
 .modal, .confirm-box { border-radius: 12px; background: var(--bg-elevated); } .modal-title { font: 600 15px/1.35 var(--f); } .modal-close { background: none; } .share-choice, .scraped-card { background: none; border: 1px solid var(--line); border-radius: 8px; } .modal .field input, #askField, .nb-input { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0; padding: 0; background: none; } .web-ask { background: none; border-bottom: 1px solid var(--line); border-radius: 0; } .web-ask .nb-input { border: 0 !important; padding: 0; } .web-ask .btn { border: 0; } .drop-zone { min-height: 46px; } .drop-hint { font: 500 14px var(--f); } #toast, #undoBar { border-radius: 8px; font-size: 14px; bottom: calc(66px + env(safe-area-inset-bottom)) !important; } @media (min-width: 900px) { #toast, #undoBar { bottom: 20px !important; } } .copy-note { border-radius: 8px; font-size: 14px; }
 @media (max-width: 640px) { .modal-bg .modal, #sheet .modal, .pick-modal { border-radius: 14px 14px 0 0; padding-top: 24px; } .modal::before { width: 32px; height: 4px; margin-left: -16px; top: 8px; background: var(--faint); } .modal-close { top: 12px; right: 8px; } }
@@ -674,7 +664,7 @@ body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and
 .react { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 0.32s var(--give), color 0.15s; }
 .react svg path { fill: none; } .react[aria-pressed="true"] { color: var(--ink); } .react[aria-pressed="true"] svg path { fill: currentColor; } .react:active { transform: scale(0.86); }
 .name-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .name-row h1 { flex: 1; min-width: 0; } .name-row .marks { display: flex; margin: -9px -10px 0 0; }
-.sort-cap { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; max-width: 460px; min-height: 44px; margin-bottom: 10px; } .sort-cap #sortCaption { flex: 1; margin: 0 !important; } #sortPage.done .sort-cap, #sortPage.old .sort-cap .react { display: none; }
+.sort-cap { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; max-width: 460px; min-height: 44px; margin-bottom: 10px; } .sort-cap #sortCaption { flex: 1; margin: 0 !important; } #sortPage.done .sort-cap { display: none; }
 #sortProgress { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
 .up-why { padding: 8px 12px 6px; font: 400 13px/1.4 var(--f); color: var(--muted); }
 .hb::after { content: '\203a'; margin-left: 5px; color: var(--muted); } .hb { gap: 0; }
@@ -895,7 +885,7 @@ body[data-page="map"] { overflow: hidden; } #mapPage { position: fixed; left: 0;
         <button class="btn" type="button" onclick="photoMore()">More</button>
       </div>
       <div id="lbMoreSrc">
-        <button onclick="editName()">Name and details</button>
+        <button onclick="editName()">Change the name</button>
         <button id="recropBtn" onclick="recropFromLb()">Crop</button>
         <button id="lbOriginalBtn" onclick="toggleLbOriginal()">See original</button>
         <button id="lbRetagBtn" onclick="retagFromLb()">Tag again</button>
@@ -925,7 +915,7 @@ body[data-page="map"] { overflow: hidden; } #mapPage { position: fixed; left: 0;
 
 <!-- FULL SCREEN PHOTO -->
 <div class="modal-bg" id="sheet"><div class="modal" role="dialog" aria-labelledby="sheetTitle"><div class="modal-title" id="sheetTitle"></div><button class="modal-close" aria-label="Close" onclick="closeSheet()">×</button><p id="sheetNote"></p><div id="sheetList"></div></div></div>
-<div class="modal-bg" id="nameModal"><div class="modal" style="max-width:430px"><div class="modal-title">Name and details</div><button class="modal-close" aria-label="Close" onclick="document.getElementById('nameModal').classList.remove('open')">×</button>
+<div class="modal-bg" id="nameModal"><div class="modal" style="max-width:430px"><div class="modal-title">Name</div><button class="modal-close" aria-label="Close" onclick="document.getElementById('nameModal').classList.remove('open')">×</button>
   <div class="field"><label for="nameInput">Name</label><input id="nameInput" type="text" autocomplete="off" placeholder="Leave empty to use the first tag"></div>
   <button class="modal-save" onclick="saveName()">Save</button></div></div>
 <div id="viewer" aria-label="Photo, full screen">
@@ -1097,7 +1087,7 @@ body[data-page="map"] { overflow: hidden; } #mapPage { position: fixed; left: 0;
 <script src="engine-2.9.js" onerror="document.getElementById('empty').textContent = 'Moody did not load completely. Check your connection and reload.'; document.getElementById('empty').className = 'empty show'; var o = document.getElementById('opening'); if (o) o.remove();"></script>
 <script>
 function oops(text) { var x = String(text).split('\n\n'); toast(x[0].replace(/:$/, '.'), 12000, /^(saved|added|uploaded)/i.test(x[0]) ? 'warn' : 'no', x.slice(1).join(' ')); }
-function notSynced(why) { toast('Saved on this device. Not synced yet.', 12000, 'warn', why); }
+function notSynced(why) { var no = /^Not saved/.test(why); _told = !/put them back/.test(why); toast(no ? why : 'Saved on this device. Not synced yet.', 12000, 'warn', no ? '' : why); }
 function toast(text, ms, kind, more) {
   var t = document.getElementById('toast');
   t.className = kind || (/^(saved|pinned|added|copied|crop saved|kept)/i.test(text) || / is pinned |^\d+ new photos? added/.test(text) ? 'ok' : /could not|did not/i.test(text) ? 'no' : '');
@@ -2217,11 +2207,10 @@ function renderDeleted() {
   var grid = document.getElementById('deletedGrid');
   var empty = document.getElementById('deletedEmpty');
   grid.innerHTML = '';
-  var items = TRASH.slice().sort(function(a, b) { return (b.deletedAt || 0) - (a.deletedAt || 0); });
+  var items = TRASH.filter(function(t) { return t.post && !t.gone; }).sort(function(a, b) { return (b.deletedAt || 0) - (a.deletedAt || 0); });
   empty.style.display = items.length ? 'none' : 'block';
   var now = Date.now();
   items.forEach(function(t) {
-    if (!t.post) return;
     var daysLeft = Math.max(0, Math.ceil((TRASH_TTL_MS - (now - (t.deletedAt || now))) / 86400000));
     var cell = document.createElement('div');
     cell.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
@@ -2268,9 +2257,6 @@ function renderDeleted() {
 }
 function setUser(u) {
   activeUser = u;
-  document.querySelectorAll('.pill').forEach(function(p) {
-    p.classList.toggle('active', p.dataset.user === u);
-  });
   renderGrid();
 }
 
@@ -2339,12 +2325,12 @@ function renderGrid() {
   var filtered = getFiltered();
   renderHomeTop();
   empty.classList.toggle('show', filtered.length === 0);
-  if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0 && GH_BASE['posts.json']) {
+  if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0 && loaded('posts.json')) {
     empty.textContent = 'Nothing here yet. Tap Add to save your first photo.';
   } else if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0 && !getGhToken()) {
     empty.innerHTML = ''; empty.appendChild(mk('p', '', STORE_MSG || 'Your photos are private.')); var cn = mkBtn('Connect Moody', openSettings, 'btn-go'); cn.style.marginTop = '16px'; empty.appendChild(cn);
   } else if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0) {
-    empty.textContent = STORE_MSG || 'Could not load your photos. Check your connection and reload.';
+    empty.textContent = STORE_MSG || 'Your photos did not load yet. Moody keeps trying.';
   } else if (filtered.length === 0 && !postsReady) {
     empty.textContent = 'Connecting…'; empty.classList.remove('show'); bones(grid); return;
   } else if (filtered.length === 0) {
@@ -2631,8 +2617,9 @@ function closeLb() {
 document.getElementById('lb').addEventListener('click', function(e) { if (e.target.id === 'lb') closeLb(); });
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { if (viewerOpen()) closeViewer(); else closeFrom(); closeUpload(); boardPickerCancel(); document.getElementById('settingsModal').classList.remove('open'); } });
 function showArchive(on) { archiveOpen = on; renderBoards(); window.scrollTo(0, 0); }
-function saveArchive(photosToo, boards) { // photos first, then boards
-  return (photosToo ? syncPostsToGitHub() : Promise.resolve({ ok: true })).then(function(r) { return r.ok ? saveBoards(boards || getBoards()) : r; }).then(function(r) { if (!r.ok) notSynced(r.reason); return r; });
+function saveArchive(photosToo, boards) { // the photos and the board together
+  if (boards) BOARDS = boards;
+  return save.apply(null, photosToo ? ['posts.json', 'boards.json'] : ['boards.json']).then(function(r) { if (!r.ok) notSynced(r.reason); return r; });
 }
 function archiveCurrentBoard() {
   var b = openBoardObj(), other = {};
@@ -2844,7 +2831,7 @@ function deleteCurrentBoard() {
     offerUndo('Deleted \u201c' + gone.name + '\u201d', function() {
       if (getBoards().some(function(b) { return b.id === id; })) return;
       var back = getBoards().slice();
-      back.splice(at, 0, gone); holdPhotos(id, held); BOARDS = back;
+      back.splice(at, 0, gone); holdPhotos(id, held);
       saveArchive(held.length, back);
       refreshBoardsView();
     });
@@ -3294,8 +3281,8 @@ function finishCrop(rect) {
     done(file, full ? null : { x: px.x / W, y: px.y / H, w: px.w / W, h: px.h / H });
   }).catch(function(err) {
     console.error('crop failed', err);
-    oops('The crop did not work. Try again.');
-    if (!item.recrop) done(item.file, null); // an upload goes on with the uncropped photo
+    oops(item.recrop ? 'The crop did not work, so the photo is unchanged. Try again.' : 'The crop did not work, so the full photo goes in.');
+    if (!item.recrop) done(item.file, null);
   }).then(function() { cropQueueIndex++; showCropItem(); });
 }
 function cropConfirm() { if (cropRect && !cropBusy) finishCrop(cropRect); }
@@ -3323,7 +3310,8 @@ function updateCredentialStatus() {
     clearBtn.className = 'clear-link';
     clearBtn.textContent = 'Clear';
     clearBtn.onclick = async function() {
-      if (await ask({ title: 'Disconnect Moody on this device?', sub: 'Nothing new will save until you connect again.', ok: 'Disconnect', no: true })) {
+      var lost = notYet();
+      if (await ask({ title: 'Disconnect Moody on this device?', sub: (lost ? 'Changes to ' + lost + ' are not on GitHub yet and will be lost. ' : '') + 'Nothing new will save until you connect again.', ok: 'Disconnect', no: true })) {
         localStorage.removeItem('lb_gh_token');
         forgetDevice();
       }
@@ -3390,10 +3378,8 @@ async function saveUpload() {
   if (_sortNext) { sortFresh(_sortNext); return; }
   if (bigSet) return sendBigSet();
   var status = document.getElementById('uploadStatus');
-  var token = getGhToken();
   if (!pendingFiles.length) return;
-  if (!STORE_OK) { status.textContent = (STORE_MSG || 'Still connecting. Try again in a moment.') + ' Nothing was saved.'; return; }
-  if (!token) { status.textContent = 'Not saved. Connect Moody in Settings, then try again.'; return; }
+  if (!STORE_OK || !loaded('posts.json') || !loaded('trash.json')) { status.textContent = (STORE_MSG || 'Your photos are still loading. Try again in a moment.') + ' Nothing was saved.'; return; }
   // Work from a copy so closing the window mid-save cannot drop photos.
   var batch = pendingFiles.slice(), infos = scrapedData.slice(), metas = pendingMeta.slice();
   var note = document.getElementById('upNote').value.trim();
@@ -3405,20 +3391,20 @@ async function saveUpload() {
   var toBoard = uploadBoard, before = {};
   getAllPosts().forEach(function(p) { before[p.id] = true; });
   var res = await saveBatch(batch, infos, metas, { user: manualUser, tags: extraTags, note: note }, function(t) { status.textContent = t; });
-    if (!res.ok) {
-      status.textContent = (batch.length - res.errors) + ' saved here. The tags have not synced yet.';
-      oops('Saved here. The tags have not synced yet.\n\n' + res.reason);
-      setTimeout(closeUpload, 3200);
-      pendingFiles = []; scrapedData = [];
-      return;
-    }
   var target = toBoard && getBoards().find(function(b) { return b.id === toBoard; }), mine = metas.map(function(m) { return m.hash; });
-  if (target) {
+  if (target && res.saved.length) {
     getAllPosts().forEach(function(p) { if (!before[p.id] && mine.indexOf(p.fingerprint) >= 0 && target.postIds.indexOf(p.id) < 0) target.postIds.push(p.id); });
     target.lastAddedAt = Date.now();
     var put = await saveBoards(getBoards());
     refreshBoardsView();
-    if (!put.ok) notSynced(put.reason);
+    if (res.ok) res = Object.assign(res, { ok: put.ok, reason: put.reason });
+  }
+  if (!res.ok) {
+    status.textContent = (batch.length - res.errors) + ' saved on this device. Not synced yet.';
+    notSynced(res.reason);
+    setTimeout(closeUpload, 3200);
+    pendingFiles = []; scrapedData = [];
+    return;
   }
   status.textContent = res.errors ? (batch.length - res.errors) + ' saved, ' + res.errors + ' failed: ' + res.details.join('; ')   : batch.length + (batch.length === 1 ? ' photo saved.' : ' photos saved.');
   pendingFiles = []; scrapedData = [];
@@ -3676,16 +3662,14 @@ function handleFiles(files) {
 
 
 // CONFIRM MODAL
-var confirmCallback = null;
 function openConfirm(msg, sub, cb) {
   document.getElementById('confirmMsg').textContent = msg;
   document.getElementById('confirmSub').textContent = sub || '';
   document.getElementById('confirmOkBtn').textContent = 'Delete';
-  confirmCallback = cb;
   document.getElementById('confirmOkBtn').onclick = function() { closeConfirm(); if (cb) cb(); };
   document.getElementById('confirmModal').classList.add('open');
 }
-function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); confirmCallback = null; }
+function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); }
 
 // REMOVE FROM BOARD (lightbox, board context only) — unlinks the photo from
 // the currently open board. Photo stays in the collection and all other boards.
@@ -3801,8 +3785,7 @@ async function saveRecrop(id, item, file, rect) {
       if (oldCrop) try { var all = getCrops(); all[id] = oldCrop; localStorage.setItem('m2_crops', JSON.stringify(all)); } catch(e2) {}
       show(before);
     }
-    oops(replaced ? 'The crop is saved, but its details are not yet:\n\n' + e.message + '\n\nKeep Moody open and make any other change, or crop again, to finish.'
-                   : 'The crop did not save, so the photo is unchanged:\n\n' + e.message + '\n\nTry again.');
+    if (replaced) notSynced(e.message); else oops('The crop did not save, so the photo is unchanged:\n\n' + e.message + '\n\nTry again.');
   }
 }
 
@@ -4092,7 +4075,7 @@ function sortUndoState() {
 function sortUndo() {
   if (_sortMoving || !_sortUndo.length) return;
   var u = _sortUndo.pop(), said = 'Back one photo.', saves = [];
-  if (u.did === 'delete' && TRASH.some(function(t) { return t.post && t.post.id === u.id; })) {
+  if (u.did === 'delete' && inTrash(u.id)) {
     saves.push(restoreFromTrash(u.id)); said = 'Photo restored.';
   }
   var post = getAllPosts().find(function(p) { return p.id === u.id; });
@@ -4115,7 +4098,7 @@ function sortUndo() {
   }
   var log = getLog();
   if (u.log) log[u.id] = u.log; else delete log[u.id];
-  localStorage.setItem('m2_log', JSON.stringify(log));
+  try { localStorage.setItem('m2_log', JSON.stringify(log)); } catch(e) {}
   // Put the photo back in front, wherever the queue has moved to since.
   var at = sortQueue.findIndex(function(p) { return p.id === u.id; });
   if (at >= 0) { sortQueue.splice(at, 1); if (at < sortIndex) sortIndex--; }
@@ -4623,7 +4606,7 @@ function sortQuick() {
   else {
     var undo = sortSnapshot(post, 'board'); undo.how = { added: [to.id], removed: [], created: [] }; undo.passed = notePass(upOffer, post, [to.id]); _sortUndo.push(undo);
     to.postIds = to.postIds || []; to.postIds.push(post.id); to.lastAddedAt = Date.now(); logInteraction(post.id, 'board');
-    saveBoards(getBoards()).then(function(r) { if (!r.ok) oops('Added to ' + to.name + ' here, but it did not sync:\n\n' + r.reason); });
+    saveBoards(getBoards()).then(function(r) { if (!r.ok) notSynced(r.reason); });
   }
   sortAnimateAndAdvance(0, null);
 }
@@ -4893,42 +4876,56 @@ function leaveTo(then) { // from a photo to a fresh wall
 var activeLike = null;
 function likeThis(id) { leaveTo(function() { activeLike = id; renderLensPills(); renderGrid(); }); }
 // Opens the private storage and brings every list up to date. Runs at the start, and again when a lost connection is back.
-var _connecting = false, _awake = Promise.resolve();
+var _connecting = false, _awake = Promise.resolve(), _saidStore = '';
 function connect() {
   if (_connecting || STORE_OK) return;
   _connecting = true;
   Promise.all([prepareStore(), _awake]).then(function(r) {
-    if (!r[0]) { postsReady = true; renderGrid(); if (SEED_POSTS.length) toast(STORE_MSG, 9000); return; }
+    if (!r[0]) {
+      postsReady = true;
+      if (STORE_MSG !== _saidStore) { _saidStore = STORE_MSG; if (SEED_POSTS.length) toast(STORE_MSG, 9000); else renderGrid(); }
+      if (r[0] === null) tryLater();
+      return;
+    }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function() {}); // asks the phone not to clear Moody
-    return openLists(function(file, changed) {
-      var first = file === 'posts.json' && !postsReady;
-      if (file === 'posts.json') postsReady = true;
-      if (file === 'vectors.json') { vecsReady = true; scheduleVectors(); }
-      if (file === 'trash.json') { trashReady = true; purgeExpiredTrash(); }
-      if (file === 'use.json' && JSON.stringify(USE.find(function(d) { return d.id === deviceId(); })) !== JSON.stringify(myUse())) syncUseSoon();
-      if (changed || first) listChanged(file);
-    }).then(function() {
-      ['posts', 'boards', 'trash', 'canvas', 'notes', 'pairs', 'use', 'links', 'old_review'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); }); // 2.8 kept its copies here, and the space is small
+    return openLists().then(function() {
+      if (!postsReady) { postsReady = true; renderGrid(); }
       checkInbox();
+      return leaveOld();
     });
   }).catch(function(e) { console.warn('start failed', e); }).then(function() { _connecting = false; });
 }
-// A list has a new version: only what is on screen is drawn again.
-// The wall never moves under him: what comes in while he is looking waits until he comes back to it.
-var _arrivedAt = Date.now();
-document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') _arrivedAt = Date.now(); });
-function looking() {
-  if (!pageOpen('explorePage') || !WALLS.grid || !WALLS.grid.shown || (window.scrollY < 40 && Date.now() - _arrivedAt < 8000)) return false;
-  return WALLS.grid.posts.slice(0, WALLS.grid.shown).every(function(p) { return postById(p.id); }); // unless a photo in it is gone
+// A list is there: for the first time since he opened Moody, or in a new version. came is what is new in it.
+function listIn(file, first, came) {
+  if (first && file === 'posts.json') postsReady = true;
+  if (first && file === 'vectors.json') scheduleVectors();
+  if (first && /^(posts|trash)/.test(file) && loaded('posts.json') && loaded('trash.json')) purgeExpiredTrash();
+  if (first && file === 'use.json' && JSON.stringify(USE.find(function(d) { return d.id === deviceId(); })) !== JSON.stringify(myUse())) syncUseSoon();
+  if (came || (file === 'posts.json' && !WALLS.grid)) listChanged(file, came || []);
 }
-function listChanged(file) {
-  if (file === 'posts.json') { if (looking()) _wallStale = true; else renderGrid(); scheduleVectors(); }
+// Only what is on screen is drawn again, and the wall never moves under him. While the opening covers it, it can still change.
+function looking() { return pageOpen('explorePage') && !!WALLS.grid && WALLS.grid.shown > 0 && !document.getElementById('opening'); }
+function listChanged(file, fresh) {
+  if (file === 'posts.json') {
+    if (looking()) {
+      _wallStale = true; renderHomeTop();
+      document.querySelectorAll('#explorePage .card').forEach(function(c) { if (c._postId && !postById(c._postId)) c.style.visibility = 'hidden'; }); // deleted on another device: an empty place, nothing shifts
+    } else renderGrid();
+    scheduleVectors(); sayNew(fresh);
+  }
   if (file === 'boards.json') {
     if (_orderBlind && liveBoards().length && !looking()) { resetSessionOrder(); renderGrid(); }
     renderHomeTop(); refreshBoardsView();
   }
   if (file === 'use.json' && pageOpen('boardsPage') && !currentBoardId) renderBoards();
   if (file === 'trash.json' && pageOpen('deletedPage')) renderDeleted();
+}
+function sayNew(l) {
+  if (!l.length || document.getElementById('opening')) return; // under the opening they are on the wall already
+  var one = l.length === 1, text = l.length + (one ? ' new photo is in. ' : ' new photos are in. ');
+  if (!looking()) { toast(text + 'Find ' + (one ? 'it' : 'them') + ' in Sort.', 7000, 'ok'); return; }
+  toast(text + 'Tap to see ' + (one ? 'it' : 'them') + '.', 12000, 'ok');
+  document.getElementById('toast').onclick = function() { toast('', 1); leaveTo(function() { _wallStale = false; renderHomeTop(); renderGrid(); }); }; // just arrived, so they are on top
 }
 // START. There is no lock screen: its password sat in this public file, so it protected nothing.
 // The photos are private because GitHub only opens them with the key saved on this device.
@@ -4937,10 +4934,7 @@ function listChanged(file) {
   function boot() {
     renderLensPills(); renderGrid();
     // First what this device kept, then GitHub is asked what changed since.
-    _awake = Promise.race([wakeLists(), lbDelay(3000)]).then(function() {
-      if (!SEED_POSTS.length) try { SEED_POSTS = JSON.parse(localStorage.getItem('m2_posts_cache') || '[]'); BOARDS = JSON.parse(localStorage.getItem('m2_boards_cache') || '[]'); } catch(e) {} // from 2.8, for its first start only
-      if (SEED_POSTS.length) { resetSessionOrder(); renderGrid(); renderHomeTop(); }
-    });
+    _awake = Promise.race([wakeLists(), lbDelay(3000)]).then(function() { if (SEED_POSTS.length) { resetSessionOrder(); renderGrid(); } });
     takeWebLink();
     connect();
   }

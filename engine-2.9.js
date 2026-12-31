@@ -207,7 +207,7 @@ document.addEventListener('error', function(e) {
 
 async function forgetDevice() {
   try { await caches.delete('moody-key'); await caches.delete('moody-img'); await caches.delete(KEPT); } catch(e) {}
-  ['unsaved', 'posts_cache', 'boards_cache', 'trash_cache', 'canvas_cache', 'notes_cache', 'pairs_cache', 'use_cache', 'links_cache', 'old_review_cache'].forEach(function(k) { localStorage.removeItem('m2_' + k); });
+  Object.keys(localStorage).forEach(function(k) { if (k.indexOf(RECORD) === 0 || k === 'm2_gone' || /^m2_\w+_cache$/.test(k)) localStorage.removeItem(k); });
   location.reload();
 }
 // Nothing loads or saves until this device's key opens the storage AND GitHub says it is private.
@@ -216,10 +216,9 @@ async function prepareStore() {
   // The image worker is a speed-up, never a gate: some iPhone browsers leave it waiting forever.
   await Promise.race([shareKeyWithWorker().catch(function(e) { console.warn('image worker', e); }), lbDelay(4000)]);
   try {
-    var ctl = new AbortController(), timer = setTimeout(function() { ctl.abort(); }, 15000), r, l;
-    try { r = fetch(REPO_API, { headers: ghHeaders(), cache: 'no-store', signal: ctl.signal }); l = versions(ctl.signal).catch(function(e) { return e; }); r = await r; l = await l; } finally { clearTimeout(timer); }
+    var l = versions().catch(function(e) { return e; }), r = await timed(15000, function(signal) { return fetch(REPO_API, { headers: ghHeaders(), cache: 'no-store', signal: signal }); }); l = await l;
     if (r.status === 401) { STORE_MSG = 'GitHub no longer accepts this key. Add a new one in Settings.'; return false; }
-    if (r.status === 404 || r.status === 403) { STORE_MSG = 'This key cannot open ' + GH_REPO + '. Give it access on GitHub, or add a new key in Settings.'; return false; }
+    if (r.status === 404 || (r.status === 403 && !refused(r).rest)) { STORE_MSG = 'This key cannot open ' + GH_REPO + '. Give it access on GitHub, or add a new key in Settings.'; return false; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     if ((await r.json()).private !== true) { STORE_MSG = GH_REPO + ' is public, so saving is off. Make it private on GitHub, then reload.'; return false; }
     if (l) throw l;
@@ -235,7 +234,7 @@ async function prepareStore() {
   } catch(e) {
     STORE_MSG = 'Could not reach GitHub. Showing what is saved on this device.';
     console.warn('store check failed', e);
-    return false;
+    return null; // worth another try
   }
 }
 function lbDelay(ms) { return new Promise(function(res) { setTimeout(res, ms); }); }
@@ -243,12 +242,12 @@ function ghBackoff(attempt) { return 400 * (attempt + 1) + Math.random() * 400; 
 
 // ── THE LISTS ────────────────────────────────────────────────────────────────
 // Photos, boards, the trash, ties, use and meaning are lists in data/ of the private repo. For each one this device keeps
-//   GH_BASE   the version it last saw on GitHub, item by item
-//   a copy    of that version, so a list is only downloaded again after it changed
-//   UNSAVED   what was changed here and is not on GitHub yet. Closing Moody does not lose it.
+//   GH_BASE   the version that changes are measured against, item by item. It is sure once GitHub has answered. Until then he
+//             looks at the copy, and what he changes waits
+//   a copy    of the last version from GitHub, so a list is only downloaded again after it changed
+//   a record  of what was changed here and is not on GitHub yet, so closing Moody does not lose it. Every open tab has its own
 // A save names the version it is based on. If another device saved in between, GitHub refuses it, and the two are merged
 // item by item: changes and deletes made here win, what the other device added or changed stays.
-// A list this device never saw is never saved, so a blank device cannot wipe the collection.
 var LISTS = {
   'posts.json': { get: function() { return SEED_POSTS; }, set: function(v) { SEED_POSTS = v; }, key: _postKey, both: mergePost },
   'boards.json': { get: function() { return BOARDS; }, set: function(v) { BOARDS = v; }, key: _boardKey, both: mergeBoard },
@@ -257,11 +256,13 @@ var LISTS = {
   'use.json': { get: function() { return USE; }, set: function(v) { USE = v; }, key: _postKey },
   'vectors.json': { get: function() { return VECS; }, set: function(v) { VECS = v; indexVecs(); }, key: _postKey }
 };
-var KEPT = 'moody-lists', GH_BASE = {}, SHAS = {}, UNSAVED = {}, _past = {}, _lookedAt = 0;
-try { UNSAVED = JSON.parse(localStorage.getItem('m2_unsaved') || '{}'); } catch(e) {}
-var _behind = Object.keys(UNSAVED).length > 0; // something is known to be missing on GitHub
+var KEPT = 'moody-lists', GH_BASE = {}, SHAS = {}, _past = {}, _lookedAt = 0;
+Object.keys(LISTS).forEach(function(f) { GH_BASE[f] = { sha: null, map: {}, sure: false }; });
+function loaded(file) { return GH_BASE[file].sure; }
 
-// What this device has that GitHub does not: item -> [as it was, as it is now]. null means it was not there, or is gone.
+// UNSAVED is what this tab has that GitHub does not: item -> [as it was, as it is now]. null means not there.
+var RECORD = 'm2_unsaved_', MINE = RECORD + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), UNSAVED = {}, SENT = {}, LEFT = [], _noRoom = false, _sends = 0;
+if (navigator.locks) navigator.locks.request(MINE, function() { return new Promise(function() {}); }).catch(function() {}); // held for as long as this tab is open
 function changesIn(file) {
   var was = GH_BASE[file].map, now = ghMapOf(LISTS[file].get(), LISTS[file].key), d = {}, k;
   for (k in now) if (now[k] !== was[k]) d[k] = [k in was ? was[k] : null, now[k]];
@@ -269,146 +270,292 @@ function changesIn(file) {
   return d;
 }
 function remember(file) {
-  if (!GH_BASE[file]) return;
   var d = changesIn(file);
   if (Object.keys(d).length) UNSAVED[file] = d; else if (UNSAVED[file]) delete UNSAVED[file]; else return;
-  try { localStorage.setItem('m2_unsaved', JSON.stringify(UNSAVED)); } catch(e) { console.warn('no room to remember unsaved changes', e); }
+  keepRecord();
+}
+function keepRecord() {
+  try {
+    if (LEFT.length || Object.keys(UNSAVED).length || Object.keys(SENT).length) localStorage.setItem(MINE, JSON.stringify({ left: LEFT, d: UNSAVED, sent: SENT })); else localStorage.removeItem(MINE);
+    _noRoom = false;
+  } catch(e) { _noRoom = true; console.warn('no room to remember unsaved changes', e); }
+}
+// What a closed tab could not save goes into the record of the first tab that looks, oldest first. The lock tells whether its tab
+// is still open. Answers whether some belong to a tab that is.
+async function takeOver() {
+  var keys = [], open = false;
+  function read(k, lock) {
+    var r = null;
+    if (!lock) { open = true; return; }
+    try { r = JSON.parse(localStorage.getItem(k)); } catch(e) {}
+    localStorage.removeItem(k);
+    if (r && r.d) { LEFT = LEFT.concat(r.left || [], { d: r.d, sent: r.sent || {} }); keepRecord(); }
+  }
+  for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(RECORD) === 0 && k !== MINE) keys.push(k); }
+  for (var key of keys.sort()) if (navigator.locks) await navigator.locks.request(key, { ifAvailable: true }, read.bind(null, key)); else read(key, true);
+  return open;
+}
+function leftOn(file) { return LEFT.filter(function(r) { return r.d[file] || r.sent[file]; }); }
+function settle(file) { // what closed tabs left for this list is dealt with
+  LEFT.forEach(function(r) { delete r.d[file]; delete r.sent[file]; });
+  LEFT = LEFT.filter(function(r) { return Object.keys(r.d).length || Object.keys(r.sent).length; }); keepRecord();
+}
+function replay(file, list, d) {
+  var L = LISTS[file], was = {}, mine = [], n = 0;
+  for (var k in d) { n++; if (d[k][0] !== null) was[k] = d[k][0]; if (d[k][1] !== null) mine.push(JSON.parse(d[k][1])); }
+  return n ? ghMerge3(was, mine, list, L.key, L.both) : list;
+}
+// A photo or board stays the same object when a new version of it comes in, so a screen that holds one never edits a lost copy.
+function sameObjects(file, list) {
+  var L = LISTS[file], old = {};
+  L.get().forEach(function(o) { old[L.key(o)] = o; });
+  return list.map(function(n) {
+    var id = L.key(n), o = old[id];
+    if (!o || o === n) return n;
+    delete old[id]; Object.keys(o).forEach(function(k) { delete o[k]; });
+    return Object.assign(o, n);
+  });
+}
+function setBase(file, sha, list, sure) {
+  var was = GH_BASE[file].sha;
+  if (was && was !== sha) _past[was] = Date.now(); // an answer that comes in late is not news
+  delete _past[sha]; if (sure && sha) SHAS[file] = sha;
+  GH_BASE[file] = { sha: sha, map: ghMapOf(list, LISTS[file].key), sure: sure };
+}
+// A version comes in, and what is not on GitHub yet goes back on top of it: first what closed tabs left, then what changed here.
+// With the copy that is only to look at. What closed tabs left is dealt with once it went on top of the version GitHub has now.
+function take(file, sha, list, sure) {
+  var mine = changesIn(file), left = leftOn(file), full = left.reduce(function(l, r) { return replay(file, l, r.d[file]); }, list);
+  setBase(file, sha, sure ? list : full, sure);
+  LISTS[file].set(sameObjects(file, replay(file, full, mine)));
+  dropMarks(file, sha); remember(file);
+  if (sure && left.length) settle(file);
 }
 async function keepCopy(file, sha, text) {
   try { await (await caches.open(KEPT)).put('/' + file, new Response(text, { headers: { 'X-Version': sha } })); } catch(e) { console.warn('copy not kept', file, e); }
 }
 async function keptCopy(file) {
-  try { var r = await (await caches.open(KEPT)).match('/' + file); return r ? { sha: r.headers.get('X-Version'), list: await r.json() } : null; } catch(e) { return null; }
+  try { var r = await (await caches.open(KEPT)).match('/' + file), l = r && await r.json(); return Array.isArray(l) ? { sha: r.headers.get('X-Version'), list: l } : null; } catch(e) { return null; }
 }
-function setBase(file, sha, list) {
-  if (GH_BASE[file] && GH_BASE[file].sha) _past[GH_BASE[file].sha] = true; // an answer that arrives late is not news
-  delete _past[sha];
-  GH_BASE[file] = { sha: sha || null, map: ghMapOf(list, LISTS[file].key) };
+// A request that never gets an answer would hold up every save after it.
+function timed(ms, run) {
+  var c = new AbortController(), t = setTimeout(function() { c.abort(); }, ms);
+  return run(c.signal).finally(function() { clearTimeout(t); });
 }
-// A version from GitHub comes in, and what is not saved yet goes back on top of it.
-function take(file, sha, list) {
-  var L = LISTS[file], d = GH_BASE[file] ? changesIn(file) : UNSAVED[file] || {}, was = {}, mine = [];
-  Object.keys(d).forEach(function(k) { if (d[k][0] !== null) was[k] = d[k][0]; if (d[k][1] !== null) mine.push(JSON.parse(d[k][1])); });
-  L.set(Object.keys(d).length ? ghMerge3(was, mine, list, L.key, L.both) : list);
-  setBase(file, sha, list); remember(file);
-}
+function refused(r) { var e = new Error('HTTP ' + r.status); e.status = r.status; e.rest = !!r.headers.get('retry-after') || r.headers.get('x-ratelimit-remaining') === '0'; return e; }
 // One look at the folder tells which lists changed.
-async function versions(signal) {
-  var r = await fetch(ghUrl('data'), { headers: ghHeaders(), cache: 'no-store', signal: signal }), s = {};
-  if (r.status !== 404) { if (!r.ok) throw new Error('HTTP ' + r.status); (await r.json()).forEach(function(f) { s[f.name] = f.sha; }); }
-  SHAS = s; _lookedAt = Date.now();
+function versions() {
+  return timed(15000, async function(signal) {
+    var r = await fetch(ghUrl('data'), { headers: ghHeaders(), cache: 'no-store', signal: signal }), s = {};
+    if (r.status !== 404) { if (!r.ok) throw refused(r); (await r.json()).forEach(function(f) { s[f.name] = f.sha; }); }
+    SHAS = s; _lookedAt = Date.now();
+  });
 }
-async function download(file, sha) {
-  var r = await fetch(REPO_API + '/git/blobs/' + sha, { headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store' });
-  if (!r.ok) throw new Error(file + ' could not be read (HTTP ' + r.status + ')');
-  var text = await r.text(), list = JSON.parse(text);
-  if (!Array.isArray(list)) throw new Error(file + ' on GitHub is not a list.');
-  keepCopy(file, sha, text);
-  return list;
+function download(file, sha) {
+  return timed(60000, async function(signal) {
+    var r = await fetch(REPO_API + '/git/blobs/' + sha, { headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store', signal: signal });
+    if (!r.ok) throw refused(r);
+    var text = await r.text(), list = JSON.parse(text);
+    if (!Array.isArray(list)) throw new Error(file + ' on GitHub is not a list');
+    keepCopy(file, sha, text);
+    return list;
+  });
 }
-// Brings in a list if GitHub has a version this device has not seen yet. Answers whether it did.
-async function pull(file, refused) {
-  var sha = SHAS[file], b = GH_BASE[file];
-  if (!sha) { if (!b) take(file, null, []); return false; }
-  if (b && (b.sha === sha || (_past[sha] && !refused))) return false;
-  take(file, sha, await download(file, sha));
-  return true;
+// A save can arrive while its answer gets lost. Every save has a mark in its message, so a later look can tell that it did arrive,
+// and what others changed after it is not undone.
+async function checkSent(file) {
+  for (var r of leftOn(file).concat({ sent: SENT })) {
+    var yes = [];
+    for (var s of r.sent[file] || []) if (await arrived(file, s)) yes.push(s);
+    yes.forEach(function(s) {
+      for (var k in s.d) {
+        var was = s.d[k][0], is = s.d[k][1], map = GH_BASE[file].map, d = r.d && (r.d[file] = r.d[file] || {});
+        if (d) { d[k] = [is, d[k] ? d[k][1] : was]; if (d[k][0] === d[k][1]) delete d[k]; } else if (is === null) delete map[k]; else map[k] = is;
+      }
+    });
+    if (r.d) { r.d[file] = r.d[file] || {}; delete r.sent[file]; } else if (yes.length) dropMarks(file);
+  }
+}
+function dropMarks(file, sha) { // of the saves without an answer, only one based on the version GitHub has now can still arrive
+  if (!SENT[file]) return;
+  SENT[file] = SENT[file].filter(function(s) { return sha && s.base === sha; }); if (!SENT[file].length) delete SENT[file];
+  remember(file); keepRecord();
+}
+function arrived(file, s) {
+  return timed(15000, async function(signal) {
+    var q = 'commits?path=data/' + file + '&since=' + new Date(s.at - 6e5).toISOString() + '&until=' + new Date(s.at + 6e5).toISOString() + '&per_page=100';
+    var r = await fetch(REPO_API + '/' + q, { headers: ghHeaders(), cache: 'no-store', signal: signal });
+    if (!r.ok) throw refused(r);
+    return (await r.json()).some(function(c) { return c.commit.message.indexOf(s.id) >= 0; });
+  });
+}
+// Brings in a list if GitHub has a version this device has not seen yet. Answers with what is new in it, or null when nothing changed.
+async function pull(file, again) {
+  var L = LISTS[file], sha = SHAS[file] || null, b = GH_BASE[file], open = SENT[file] || leftOn(file).length, had = {}, c;
+  if (!sha && b.sha) return null; // a list never just disappears
+  if (!open && b.sha === sha && (sha || b.sure)) { b.sure = true; return null; }
+  if (!open && b.sure && !again && Date.now() - (_past[sha] || 0) < 60000) return null;
+  if (open) await checkSent(file);
+  if (sha) { c = await keptCopy(file); c = c && c.sha === sha ? c.list : await download(file, sha); }
+  L.get().forEach(function(x) { had[L.key(x)] = true; });
+  take(file, sha, c || [], true);
+  return b.sha ? L.get().filter(function(x) { return !had[L.key(x)]; }) : [];
 }
 // First what this device kept, before anything is asked of GitHub.
 function wakeLists() {
-  return Promise.all(Object.keys(LISTS).map(async function(f) { var c = await keptCopy(f); if (c && Array.isArray(c.list) && !GH_BASE[f]) take(f, c.sha, c.list); }));
+  return takeOver().then(function(open) { if (open) return lbDelay(250).then(takeOver); }).catch(function(e) { console.warn('unsaved changes not read', e); }).then(function() {
+    return Promise.all(Object.keys(LISTS).map(async function(f) { var c = await keptCopy(f) || oldCopy(f); if (c && !loaded(f)) take(f, c.sha, c.list, false); }));
+  });
 }
-// Then only what changed. came(file, changed) runs as each list is there.
-function openLists(came) {
-  return ghSerialize(function() {
-    return Promise.all(Object.keys(LISTS).map(function(f) { return pull(f).catch(function(e) { console.warn(f + ' not loaded', e); return false; }).then(function(changed) { came(f, changed); }); }));
-  }).then(catchUp);
+async function pullAll() {
+  var fresh = 0;
+  await Promise.all(Object.keys(LISTS).map(async function(f) {
+    var first = !loaded(f), came;
+    try { came = await pull(f); } catch(e) { console.warn(f + ' not loaded', e); return; }
+    if (came && f === 'posts.json') fresh = came.length;
+    if (first || came) listIn(f, first, came);
+  }));
+  return fresh;
 }
-// Changes from another tab or device show up when he comes back to this one.
+function openLists() { return ghSerialize(pullAll).then(catchUp); }
+// Changes from another tab or device show up when he comes back to this one. Answers how many photos are new.
+var _refresh = null;
 function refreshLists() {
   if (!STORE_OK) return Promise.resolve(0);
-  return ghSerialize(async function() {
-    var had = {}; SEED_POSTS.forEach(function(p) { had[p.id] = true; });
-    await versions();
-    await Promise.all(Object.keys(LISTS).map(function(f) { return pull(f).then(function(changed) { if (changed) listChanged(f); }); }));
-    return SEED_POSTS.filter(function(p) { return !had[p.id]; }).length;
-  });
+  if (!_refresh) _refresh = takeOver().then(function() { return ghSerialize(async function() { await versions(); return pullAll(); }); }).finally(function() { _refresh = null; });
+  return _refresh;
+}
+// The first start after 2.8 shows the copies 2.8 kept. What it could not send goes out now, then they make room.
+function oldList(n) { try { var l = JSON.parse(localStorage.getItem('m2_' + n + '_cache')); return Array.isArray(l) ? l : []; } catch(e) { return []; } }
+function oldCopy(file) { var n = file.replace('.json', ''), l = /^(posts|boards|trash)$/.test(n) ? oldList(n) : []; return l.length ? { sha: null, list: l } : null; }
+async function leaveOld() {
+  var ties = oldList('links').filter(function(l) { return l.pending && !LINKS.some(function(x) { return x.id === l.id; }); });
+  ties.forEach(function(l) { delete l.pending; LINKS.push(l); });
+  if (ties.length) { _linkMap = null; save('links.json'); }
+  for (var n of ['notes', 'pairs']) {
+    var mine = oldList(n).filter(function(x) { return x.pending; }), path = 'data/' + n + '.json', there = [];
+    if (!mine.length) continue;
+    if (SHAS[n + '.json']) there = JSON.parse(decodeURIComponent(escape(atob(await readRepoFile(path)))));
+    mine = mine.filter(function(x) { delete x.pending; return !there.some(function(y) { return y.id === x.id; }); });
+    if (mine.length) await putRepoFile(path, textB64(JSON.stringify(there.concat(mine))), 'Update ' + n + '.json');
+  }
+  ['posts', 'boards', 'trash', 'canvas', 'notes', 'pairs', 'use', 'links', 'old_review'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
 }
 
 // ── SAVING ───────────────────────────────────────────────────────────────────
 // Every write goes through one line, so no two ever race each other to the storage.
 // A change is remembered on this device at once and sent right away. While he sorts, changes wait for each other and go
-// together, at most once every PACE milliseconds. Photos go first, then boards, then the trash.
-var _ghWriteChain = Promise.resolve(), PACE = 0, _due = {}, _waiting = [], _dueTimer = null, _sentAt = 0, _againTimer = null;
+// together, at most once every PACE milliseconds. Photos go first, then boards, then the trash. Whatever still waits goes along.
+var _ghWriteChain = Promise.resolve(), PACE = 0, _due = {}, _waiting = [], _dueTimer = null, _sentAt = 0, _again = 0, _againTimer = null, _told = false;
 function ghSerialize(fn) {
   var run = _ghWriteChain.then(function() { return fn(); });
   _ghWriteChain = run.then(function(){}, function(){}); // never let the chain break
   return run;
 }
+function textB64(t) { return btoa(unescape(encodeURIComponent(t))); }
 function save() {
   var files = Array.from(arguments), p;
   files.forEach(function(f) { remember(f); _due[f] = true; });
   p = new Promise(function(done) { _waiting.push({ files: files, done: done }); });
-  if (!PACE) send(); else if (!_dueTimer) _dueTimer = setTimeout(send, Math.max(1000, _sentAt + PACE - Date.now()));
+  if (!PACE || document.visibilityState === 'hidden') send(); else if (!_dueTimer) _dueTimer = setTimeout(send, Math.max(1000, _sentAt + PACE - Date.now()));
   return p;
 }
 function savePace(ms) { PACE = ms; if (!ms) send(); }
 function send() {
-  clearTimeout(_dueTimer); _dueTimer = null;
-  var files = Object.keys(LISTS).filter(function(f) { return _due[f]; }), who = _waiting;
-  _due = {}; _waiting = [];
+  var files = Object.keys(LISTS).filter(function(f) { return _due[f] || UNSAVED[f]; }), who = _waiting;
+  clearTimeout(_dueTimer); _dueTimer = null; _due = {}; _waiting = [];
   if (!files.length) return Promise.resolve();
   return ghSerialize(async function() {
-    var out = {}, stop = null, chain = ['posts.json', 'boards.json', 'trash.json'];
+    var out = {}, stop = null, no;
     _sentAt = Date.now();
-    for (var f of files) { var linked = chain.indexOf(f) >= 0; out[f] = linked && stop ? stop : await write(f); if (linked && !out[f].ok) stop = out[f]; }
-    who.forEach(function(w) { var bad = w.files.find(function(f) { return !out[f].ok; }); w.done(bad ? { ok: false, reason: out[bad].reason } : { ok: true, merged: w.files.some(function(f) { return out[f].merged; }) }); });
-    clearTimeout(_againTimer); if (files.some(function(f) { return !out[f].ok; })) { _behind = true; _againTimer = setTimeout(catchUp, 30000); }
+    for (var f of files) { var linked = /^(posts|boards|trash)/.test(f); out[f] = linked && stop ? stop : await write(f); if (linked && !out[f].ok) stop = out[f]; }
+    who.forEach(function(w) { var bad = w.files.find(function(f) { return !out[f].ok; }); w.done(bad ? { ok: false, reason: out[bad].reason } : { ok: true }); });
+    no = files.filter(function(f) { return !out[f].ok; });
+    if (!no.length) _again = 0;
+    if (unfinished()) tryLater(no.length && no.every(function(f) { return out[f].stop; }));
+    else { clearTimeout(_againTimer); if (_told) { _told = false; toast('Your last changes are saved now.', 4000, 'ok'); } }
+    if (GONE.length && out['trash.json'] && out['trash.json'].ok) clearFiles();
   });
 }
 async function write(file) {
-  var merged = false;
-  if (!getGhToken()) return { ok: false, reason: 'Connect Moody in Settings, then try again.' };
+  var d, text, mark, r, sha;
+  if (!getGhToken()) return { ok: false, stop: true, reason: 'Connect Moody in Settings, then try again.' };
   if (!STORE_OK) return { ok: false, reason: STORE_MSG || 'Still connecting to GitHub.' };
-  if (!GH_BASE[file]) return { ok: false, reason: file + ' has not loaded from GitHub on this device yet, so saving is blocked to protect your collection. Reload Moody and try again.' };
   try {
+    if (!loaded(file) || SENT[file]) await askFor([file]); // first what GitHub has, and whether the last save did arrive
     for (var tries = 0; ; tries++) {
-      var b = GH_BASE[file], list = LISTS[file].get() || [], text = JSON.stringify(list), had = Object.keys(b.map).filter(function(k) { return file !== 'trash.json' || !isExpired(JSON.parse(b.map[k])); }).length;
-      if (!Object.keys(changesIn(file)).length) return { ok: true, merged: merged }; // GitHub has it all
-      if (had >= 10 && list.length < had * 0.5) return { ok: false, reason: 'Blocked: this save would shrink ' + file + ' from ' + had + ' to ' + list.length + ' items. Nothing was changed on GitHub.' };
-      var body = { message: 'Update ' + file, content: btoa(unescape(encodeURIComponent(text))) };
-      if (b.sha) body.sha = b.sha;
-      var r = await fetch(ghUrl('data/' + file), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) });
-      if (r.ok) {
-        var sha = (await r.json()).content.sha;
-        setBase(file, sha, JSON.parse(text)); keepCopy(file, sha, text); remember(file); // edits made while this was on its way still count as unsaved
-        return { ok: true, merged: merged };
+      d = changesIn(file);
+      if (!Object.keys(d).length) { remember(file); return { ok: true }; } // GitHub has it all
+      if ((text = shrunk(file))) return { ok: false, reason: text };
+      text = JSON.stringify(LISTS[file].get());
+      mark = { id: MINE.slice(RECORD.length) + '.' + (++_sends), at: Date.now(), base: GH_BASE[file].sha, d: d };
+      SENT[file] = (SENT[file] || []).slice(-7).concat(mark); UNSAVED[file] = d; keepRecord();
+      r = await timed(90000, async function(signal) {
+        var body = { message: 'Update ' + file + ' (' + mark.id + ')', content: textB64(text) }; if (mark.base) body.sha = mark.base;
+        var a = await fetch(ghUrl('data/' + file), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body), signal: signal });
+        if (a.status >= 500) throw refused(a); // it may have arrived all the same
+        return a.ok ? (await a.json()).content.sha : refused(a);
+      });
+      if (typeof r === 'string') {
+        setBase(file, r, JSON.parse(text), true); delete SENT[file]; keepCopy(file, r, text); remember(file); // edits made while this was on its way still count as unsaved
+        return { ok: true };
       }
-      if ((r.status !== 409 && r.status !== 422) || tries > 3) throw new Error('GitHub rejected the save (HTTP ' + r.status + '): ' + ((await r.json().catch(function() { return {}; })).message || 'unknown error'));
+      SENT[file].pop(); if (!SENT[file].length) delete SENT[file]; keepRecord();
+      if ((r.status !== 409 && r.status !== 422) || tries > 3) throw r;
       if (tries) await lbDelay(ghBackoff(tries));
-      await versions(); if (await pull(file, true)) merged = true; // another device saved first
+      await askFor([file], true); // another device saved first
     }
   } catch(e) {
-    console.error(file + ' sync failed', e);
-    return { ok: false, reason: e.message };
+    console.error(file + ' not saved', e);
+    return { ok: false, stop: e.status === 401 || ((e.status === 403 || e.status === 404) && !e.rest), reason: _noRoom ? 'Not saved yet, and this device has no room left to remember it. Keep Moody open until it is.' : whyNot(e) };
   }
 }
-// What could not be saved earlier, here or before Moody was closed, is tried again.
-function catchUp() {
-  if (!_behind) return Promise.resolve();
-  if (!STORE_OK) { connect(); return Promise.resolve(); }
-  var l = Object.keys(UNSAVED).filter(function(f) { if (LISTS[f]) remember(f); return LISTS[f] && GH_BASE[f] && UNSAVED[f]; });
-  if (!l.length) { _behind = false; return Promise.resolve(); }
-  return save.apply(null, l).then(function(r) { if (r.ok) { _behind = false; toast('Your last changes are saved now.', 4000, 'ok'); } });
+async function askFor(files, again) {
+  await versions();
+  for (var f of files) { var first = !loaded(f), came = await pull(f, again); if (first || came) listIn(f, first, came); }
 }
-document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') send(); });
+// More than half of a list gone at once is a mistake of Moody's, never something he did. Back to what GitHub has.
+function shrunk(file) {
+  var map = GH_BASE[file].map, had = Object.keys(map), has = LISTS[file].get().length, what = { 'posts.json': ' photos', 'boards.json': ' boards' }[file] || ' lines';
+  if (file === 'trash.json' || had.length < 10 || has >= had.length * 0.5) return '';
+  LISTS[file].set(sameObjects(file, had.map(function(k) { return JSON.parse(map[k]); }))); remember(file); listIn(file, false, []);
+  return 'Not saved. This would have taken away ' + (had.length - has) + ' of ' + had.length + what + ' at once, so Moody put them back.';
+}
+function whyNot(e) { // in words he can use
+  var s = e.status;
+  if (s === 401) return 'GitHub no longer accepts this key. Add a new one in Settings.';
+  if (e.rest || s === 429) return 'GitHub asks for a short break. Moody tries again by itself.';
+  if (s === 403 || s === 404) return 'This key cannot save to ' + GH_REPO + '. Give it access on GitHub, or add a new key in Settings.';
+  return (s ? 'GitHub could not take it just now.' : 'GitHub did not answer.') + ' Moody tries again by itself.';
+}
+// What could not be saved is tried again: soon at first, then less and less often. A key that does not work waits for him.
+function unfinished() { return !STORE_OK || !!LEFT.length || !!Object.keys(UNSAVED).length || !Object.keys(LISTS).every(loaded); }
+function tryLater(stop) { clearTimeout(_againTimer); if (!stop) _againTimer = setTimeout(catchUp, Math.min(6e5, 3e4 * Math.pow(2, _again++))); }
+function catchUp() {
+  clearTimeout(_againTimer);
+  if (!STORE_OK) { connect(); return Promise.resolve(); }
+  return (LEFT.length || !Object.keys(LISTS).every(loaded) ? refreshLists().catch(function(e) { console.warn('refresh failed', e); }) : Promise.resolve()).then(function() {
+    if (Object.keys(UNSAVED).length) return send();
+    if (unfinished()) tryLater();
+  });
+}
+// What would be lost if this device forgot everything now, in words. '' when nothing would.
+function notYet() {
+  var n = { photo: {}, board: {}, 'round of Connect': {} };
+  [{ d: UNSAVED }].concat(LEFT).forEach(function(r) { [['posts.json', 'photo'], ['trash.json', 'photo'], ['boards.json', 'board'], ['links.json', 'round of Connect']].forEach(function(x) { Object.keys(r.d[x[0]] || {}).forEach(function(k) { n[x[1]][k] = true; }); }); });
+  return Object.keys(n).map(function(k) { var c = Object.keys(n[k]).length; return c ? c + ' ' + (c === 1 ? k : k === 'round of Connect' ? 'rounds of Connect' : k + 's') : ''; }).filter(Boolean).join(' and ');
+}
+// Leaving Moody: what waits goes out now. Coming back: what changed elsewhere comes in.
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState !== 'hidden') { backAgain(); return; }
+  saveMarks(); if (_linkTimer) syncLinks(); if (_seenTimer) keepSeen(); if (_useTimer && Date.now() - _useSentAt > 6e4) syncUse();
+  send();
+});
+window.addEventListener('focus', backAgain);
 window.addEventListener('online', backAgain);
 
 function syncPostsToGitHub() { scheduleVectors(); return save('posts.json'); }
-function saveBoards(b) {
-  BOARDS = b;
-  return save('boards.json').then(function(r) { if (r.ok && r.merged) listChanged('boards.json'); return r; });
-}
+function saveBoards(b) { BOARDS = b; return save('boards.json'); }
 
 // SHARE INBOX: the iPhone Shortcut drops images in inbox/ and a job in the moody-data repo
 // tags and files them (tools/import_inbox.py there), so Moody never has to stay open.
@@ -416,16 +563,15 @@ function saveBoards(b) {
 var _inboxBusy = false, _inboxAt = 0, _inboxTimer = null, _inboxSince = 0;
 async function checkInbox() {
   clearTimeout(_inboxTimer);
-  if (!STORE_OK || _inboxBusy || !GH_BASE['posts.json']) return;
+  if (!STORE_OK || _inboxBusy || !loaded('posts.json')) return;
   _inboxBusy = true; _inboxAt = Date.now();
   try {
-    var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
+    var l = await timed(15000, function(signal) { return fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store', signal: signal }); });
     var files = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file'; }).map(function(f) { return f.name; }) : [];
     var n = files.reduce(function(t, f) { var z = f.match(/^batch-.*-(\d+)\.zip$/i); return t + (z ? +z[1] : /\.(jpe?g|png|webp|zip)$/i.test(f) ? 1 : 0); }, 0);
     var added = Date.now() - _lookedAt > 5000 ? await refreshLists() : 0, web = l.ok || l.status === 404 ? webDone(files) : '', coming = Object.keys(webWaiting()).length;
     if (web) toast(web + (added ? ' Find them in Sort or on their board.' : ''), 8000);
-    else if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
-    else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
+    else if (n && !added && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
     var untagged = SEED_POSTS.filter(function(p) { return p.needs_tags && Date.now() - savedAt(p) < 36e5; }).length;
     _inboxSince = n || coming || untagged ? _inboxSince || Date.now() : 0;
     // Look again while some are waiting, for up to 15 minutes.
@@ -435,12 +581,10 @@ async function checkInbox() {
 }
 function backAgain() {
   if (document.visibilityState !== 'visible') return;
+  _again = 0;
   if (!STORE_OK) { if (postsReady && getGhToken()) connect(); return; }
-  if (Date.now() - _inboxAt > 20000) checkInbox(); else if (Date.now() - _lookedAt > 3000) refreshLists().catch(function(e) { console.warn('refresh failed', e); });
-  catchUp();
+  if (!_inboxBusy) (Date.now() - _inboxAt > 20000 ? checkInbox() : Date.now() - _lookedAt > 3000 ? refreshLists() : Promise.resolve()).catch(function(e) { console.warn('refresh failed', e); }).then(catchUp);
 }
-document.addEventListener('visibilitychange', backAgain);
-window.addEventListener('focus', backAgain);
 
 // PREVIEWS: a 480px copy for grids. Anything without one falls back to the full image.
 function thumbUrl(post) {
@@ -539,7 +683,7 @@ function byColor(posts) {
 }
 
 // SEARCH BY MEANING: one small vector per photo, kept in data/vectors.json.
-var VECS = [], vecsReady = false, _vecTimer = null, _vecCache = {}, _queryCache = {};
+var VECS = [], _vecTimer = null, _vecCache = {}, _queryCache = {};
 function vecText(p) {
   return [p.description, p.caption, (p.visual_tags || []).join(', '), p.purpose, p.notes, (p.image_text || '').slice(0, 200)].filter(Boolean).join('. ');
 }
@@ -571,7 +715,7 @@ async function embedTexts(texts) {
 function scheduleVectors() { clearTimeout(_vecTimer); _vecTimer = setTimeout(updateVectors, 2500); }
 var _vecBusy = false;
 async function updateVectors() {
-  if (!vecsReady || !postsReady || !GH_BASE['posts.json'] || !getGhToken() || !getGeminiKey()) return;
+  if (!loaded('vectors.json') || !loaded('posts.json') || !getGhToken() || !getGeminiKey()) return;
   if (_vecBusy) return scheduleVectors();
   var live = {};
   SEED_POSTS.forEach(function(p) { live[p.id] = true; });
@@ -654,9 +798,9 @@ function ghMerge3(baseMap, local, remote, keyFn, both) {
     if (Object.prototype.hasOwnProperty.call(localMap, k)) {
       var l = localMap[k];
       var localUnchanged = (k in baseMap) && JSON.stringify(l) === baseMap[k];
-      out.push(localUnchanged ? r : both && (k in baseMap) ? both(JSON.parse(baseMap[k]), l, r) : l);
-    } else if (!(k in baseMap)) {
-      out.push(r); // added on another device
+      out.push(localUnchanged ? r : both ? k in baseMap ? both(JSON.parse(baseMap[k]), l, r) : both({}, r, l) : l); // new on both sides: together
+    } else if (!(k in baseMap) || (!both && JSON.stringify(r) !== baseMap[k])) {
+      out.push(r); // added on another device, or replaced there: a photo deleted, brought back here and deleted there again
     } // else: deleted on this device -> drop
   });
   local.forEach(function(l) {
@@ -717,8 +861,9 @@ var BOARDS = [];
 function getBoards() { return BOARDS; }
 
 // ── RECENTLY DELETED ─────────────────────────────────────────────────────────
-var TRASH = [], trashReady = false, TRASH_TTL_MS = 7 * 24 * 3600 * 1000;
+var TRASH = [], TRASH_TTL_MS = 7 * 24 * 3600 * 1000;
 function isExpired(t) { return Date.now() - (t.deletedAt || 0) > TRASH_TTL_MS; }
+function inTrash(id) { return TRASH.find(function(t) { return t.post && !t.gone && t.post.id === id; }); }
 // The one true delete path: out of the collection and every board, into the trash, saved together.
 // The image file stays until the trash lets go of it, so the picture still shows there and coming back is simple.
 function trashPost(postId) {
@@ -728,52 +873,66 @@ function trashPost(postId) {
   SEED_POSTS = SEED_POSTS.filter(function(p) { return p.id !== postId; });
   getBoards().forEach(function(b) { b.postIds = (b.postIds || []).filter(function(pid) { return pid !== postId; }); });
   deleteCrop(postId);
-  TRASH.push({ post: post, boardIds: boardIds, deletedAt: Date.now() });
+  TRASH = TRASH.filter(function(t) { return !t.post || t.post.id !== postId; }).concat({ post: post, boardIds: boardIds, deletedAt: Date.now() });
   return save('posts.json', 'boards.json', 'trash.json');
 }
 function restoreFromTrash(postId) {
-  var entry = TRASH.find(function(t) { return t.post && t.post.id === postId; });
+  var entry = inTrash(postId);
   if (!entry) return Promise.resolve({ ok: false, reason: 'Not in trash.' });
   TRASH = TRASH.filter(function(t) { return t !== entry; });
   if (!SEED_POSTS.some(function(p) { return p.id === postId; })) SEED_POSTS.push(entry.post);
   getBoards().forEach(function(b) { if ((entry.boardIds || []).indexOf(b.id) >= 0 && (b.postIds = b.postIds || []).indexOf(postId) < 0) b.postIds.push(postId); });
   return save('posts.json', 'boards.json', 'trash.json');
 }
-// For good: the entry first, then the files, so a photo is never listed without its picture.
+// For good: the entry first, then the files, so a photo is never listed without its picture. If it was the newest photo of all, its
+// number stays behind as an entry that is not shown. Pictures are kept by number, so the next photo must not get the same one.
+function topId(posts) { return posts.reduce(function(m, p) { return Math.max(m, p && parseInt(p.id, 10) || 0); }, 1999); } // the old archive used numbers below 2000
+function postOf(t) { return t.post; }
 function emptyTrash(gone) {
-  var was = TRASH;
-  TRASH = TRASH.filter(function(t) { return gone.indexOf(t) < 0; });
-  return save('trash.json').then(function(r) {
-    if (!r.ok) { TRASH = was; remember('trash.json'); return r; }
-    return deleteFiles(gone.map(function(t) { return t.post; })).then(function() { return r; });
+  var rest = TRASH.filter(function(t) { return gone.indexOf(t) < 0; }), top = topId(SEED_POSTS.concat(rest.map(postOf))), last = topId(gone.map(postOf));
+  TRASH = last > top ? rest.concat({ post: { id: String(last) }, gone: true, deletedAt: Date.now() }) : rest;
+  gone.forEach(function(t) { GONE = GONE.concat(filesOf(t.post)); }); keepGone();
+  return save('trash.json');
+}
+function deleteForeverFromTrash(postId) { var t = inTrash(postId); return t ? emptyTrash([t]) : Promise.resolve({ ok: false, reason: 'Not in trash.' }); }
+// At every start: what has been in the trash for seven days goes, and a number that a newer photo has passed.
+function purgeExpiredTrash() {
+  var top = topId(SEED_POSTS), old = TRASH.filter(function(t) { return t.gone ? topId([t.post]) < top : isExpired(t); });
+  if (old.length) return emptyTrash(old);
+  return GONE.length ? clearFiles() : Promise.resolve();
+}
+async function ghApi(path, body, method) {
+  return timed(60000, async function(signal) {
+    var r = await fetch(REPO_API + '/' + path, { method: method || (body ? 'POST' : 'GET'), headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), cache: 'no-store', body: body ? JSON.stringify(body) : undefined, signal: signal });
+    if (!r.ok) throw refused(r);
+    return r.json();
   });
 }
-function deleteForeverFromTrash(postId) {
-  var t = TRASH.filter(function(t) { return t.post && t.post.id === postId; });
-  return t.length ? emptyTrash(t) : Promise.resolve({ ok: false, reason: 'Not in trash.' });
-}
-// At every start: what has been in the trash for seven days goes.
-function purgeExpiredTrash() { var old = TRASH.filter(isExpired); return old.length ? emptyTrash(old) : Promise.resolve(); }
-async function ghApi(path, body, method) {
-  var r = await fetch(REPO_API + '/' + path, { method: method || (body ? 'POST' : 'GET'), headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), cache: 'no-store', body: body ? JSON.stringify(body) : undefined });
-  if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
-  return r.json();
-}
-// Removes the files of photos that are gone for good, all in one save.
-function deleteFiles(posts) {
-  var want = {}, live = {};
-  SEED_POSTS.forEach(function(p) { live[p.id] = true; });
-  posts.forEach(function(p) { if (p && !live[p.id]) [p.image, p.thumb, p.original].forEach(function(u) { var m = u && u.match(/\/((?:images|thumbs|originals)\/[^\/?#]+)/); if (m) want[m[1]] = true; }); });
+// The files of photos that are gone for good leave the storage, all in one save. What is still to go is remembered until it is
+// done. A file goes only when GitHub's own lists, looked at just now, have no photo that uses it.
+var GONE = [];
+try { GONE = JSON.parse(localStorage.getItem('m2_gone') || '[]'); } catch(e) {}
+function keepGone() { try { if (GONE.length) localStorage.setItem('m2_gone', JSON.stringify(GONE)); else localStorage.removeItem('m2_gone'); } catch(e) { console.warn('no room to remember which files go', e); } }
+function filesOf(p) { return p ? [p.image, p.thumb, p.original].map(function(u) { var m = u && u.match(/\/((?:images|thumbs|originals)\/[^\/?#]+)/); return m && m[1]; }).filter(Boolean) : []; }
+function clearFiles() {
   return ghSerialize(async function() {
+    var used = {}, want = {}, todo = GONE.slice();
+    await askFor(['posts.json', 'trash.json']);
+    if (!todo.length || !GH_BASE['posts.json'].sha || UNSAVED['posts.json'] || UNSAVED['trash.json']) return;
+    SEED_POSTS.concat(TRASH.map(postOf)).forEach(function(p) { filesOf(p).forEach(function(f) { used[f] = true; }); });
+    todo.forEach(function(f) { if (!used[f]) want[f] = true; });
     for (var tries = 0; tries < 4; tries++) {
       var at = (await ghApi('git/ref/heads/main')).object.sha, tree = (await ghApi('git/commits/' + at)).tree.sha, dirs = (await ghApi('git/trees/' + tree)).tree, gone = [];
       for (var d of dirs) if (/^(images|thumbs|originals)$/.test(d.path)) (await ghApi('git/trees/' + d.sha)).tree.forEach(function(f) { if (want[d.path + '/' + f.path]) gone.push({ path: d.path + '/' + f.path, mode: '100644', type: 'blob', sha: null }); });
-      if (!gone.length) return;
-      var t = await ghApi('git/trees', { base_tree: tree, tree: gone }), c = await ghApi('git/commits', { message: 'Remove the files of ' + posts.length + (posts.length === 1 ? ' photo' : ' photos') + ' deleted for good', tree: t.sha, parents: [at] });
-      try { await ghApi('git/refs/heads/main', { sha: c.sha }, 'PATCH'); return; } catch(e) { if (e.status !== 422 && e.status !== 409) throw e; await lbDelay(ghBackoff(tries)); } // something else was saved in between
+      if (gone.length) {
+        var t = await ghApi('git/trees', { base_tree: tree, tree: gone }), c = await ghApi('git/commits', { message: 'Remove ' + gone.length + (gone.length === 1 ? ' file' : ' files') + ' of photos deleted for good', tree: t.sha, parents: [at] });
+        try { await ghApi('git/refs/heads/main', { sha: c.sha }, 'PATCH'); } catch(e) { if (e.status !== 422 && e.status !== 409) throw e; await lbDelay(ghBackoff(tries)); continue; } // something else was saved in between
+      }
+      GONE = GONE.filter(function(f) { return todo.indexOf(f) < 0; }); keepGone(); return;
     }
-  }).catch(function(e) { console.warn('photo files not removed', e); }); // a leftover file is invisible in Moody
+  }).catch(function(e) { console.warn('photo files not removed yet', e); }); // a leftover file is invisible in Moody
 }
+
 function siteName(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e) { return 'the page'; } }
 function isWeb(u) { return /^https?:\/\//i.test(u); }
 function webWaiting() { try { return JSON.parse(localStorage.getItem('m2_web_wait') || '{}'); } catch(e) { return {}; } }
@@ -868,7 +1027,6 @@ function suggestPhotosForBoard(board, n) {
 // CONNECT: sixteen photos, he taps the ones that belong together. Each round is kept in data/links.json.
 var LINKS = [], _linkMap = null, _linkRound = null, _linkTimer = null, _linkSeen = {};
 function syncLinks() { clearTimeout(_linkTimer); _linkTimer = null; return save('links.json').then(function(r) { if (!r.ok) notSynced(r.reason); return r; }); }
-document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden' && _linkTimer) syncLinks(); });
 // How strongly two photos were tied by hand: up when picked together, slightly down when one was picked and the other passed over.
 function linkMap() {
   if (_linkMap) return _linkMap;
@@ -998,7 +1156,7 @@ function logInteraction(id, type) {
   log[id] = log[id] || {};
   log[id][type] = Date.now();
   log[id].score = (log[id].score || 0) + (type === 'open' ? 1 : type === 'board' ? 3 : type === 'upload' ? 5 : type === 'keep' ? 2 : 0);
-  localStorage.setItem('m2_log', JSON.stringify(log));
+  try { localStorage.setItem('m2_log', JSON.stringify(log)); } catch(e) {}
 }
 // LIKES. One heart, which also steers what Moody suggests.
 function likedAt(p) { return Math.max(p.liked || 0, p.fav || 0); } // photos starred in 2.7 count as liked
@@ -1008,7 +1166,6 @@ function saveMarks() {
   clearTimeout(_marksTimer); _marksTimer = null;
   syncPostsToGitHub().then(function(r) { if (!r.ok) notSynced(r.reason); });
 }
-document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') saveMarks(); });
 // Two thirds of the photos can be one kind, so plain chance looks like no shuffle at all. This draws from each
 // board and group in turn by chance, big ones more often but not in proportion.
 function kindOf() {
@@ -1055,7 +1212,11 @@ function noteSeen(id) {
   if (SEEN[id] === d) return;
   SEEN[id] = d; clearTimeout(_seenTimer); _seenTimer = setTimeout(keepSeen, 1500);
 }
-function keepSeen() { clearTimeout(_seenTimer); _seenTimer = null; try { localStorage.setItem('m2_seen', JSON.stringify(SEEN)); } catch(e) {} syncUseSoon(); }
+function keepSeen() {
+  clearTimeout(_seenTimer); _seenTimer = null;
+  try { var there = JSON.parse(localStorage.getItem('m2_seen') || '{}'); for (var i in there) if (!(SEEN[i] >= there[i])) SEEN[i] = there[i]; localStorage.setItem('m2_seen', JSON.stringify(SEEN)); } catch(e) {} // another tab may have written too
+  syncUseSoon();
+}
 function lastSeen() { // photo -> the last day any of his browsers showed it
   var l = Object.assign({}, SEEN), me = deviceId();
   USE.forEach(function(d) { if (d.id !== me) Object.keys(d.seen || {}).forEach(function(n) { var t = new Date(n + 'T00:00').getTime(); d.seen[n].forEach(function(i) { if (!(l[i] >= t)) l[i] = t; }); }); });
@@ -1075,18 +1236,13 @@ function myUse() {
 function syncUseSoon() { clearTimeout(_useTimer); _useTimer = setTimeout(syncUse, Math.max(20000, _useSentAt + 6e5 - Date.now())); } // at most every 10 minutes
 function syncUse() {
   clearTimeout(_useTimer); _useTimer = null;
-  if (!STORE_OK || !GH_BASE['use.json'] || !SEED_POSTS.length) return Promise.resolve();
+  if (!loaded('use.json') || !loaded('posts.json')) return Promise.resolve();
   _useSentAt = Date.now();
   var me = myUse();
   USE = USE.filter(function(d) { return d.id !== me.id && _useSentAt - (d.at || 0) < 90 * 864e5; })
     .map(function(d) { return d.at === dayOf(d.at || 0) ? d : Object.assign({}, d, { at: dayOf(d.at || 0), opens: byDay(d.opens) }); }).concat(me); // lines from 2.8 lose their exact times once
   return save('use.json').then(function(r) { if (!r.ok) console.warn('use not synced', r.reason); });
 }
-document.addEventListener('visibilitychange', function() {
-  if (document.visibilityState !== 'hidden') return;
-  if (_seenTimer) keepSeen();
-  if (_useTimer && Date.now() - _useSentAt > 6e4) syncUse();
-});
 function allUse() {
   var u = {}, me = deviceId();
   function add(o) { Object.keys(o || {}).forEach(function(k) { u[k] = (u[k] || []).concat(o[k]); }); }
@@ -1136,10 +1292,7 @@ function joinTwins(b, parent) {
   subGroups(b, parent).forEach(function(g) { var k = g.name.trim().toLowerCase(); if (seen[k]) mergeGroupInto(b, g.id, seen[k]); else seen[k] = g.id; });
 }
 
-// Score every board against a post: tag overlap between the post's tags and
-// the tags of images already in the board (exact tag match 3pts, shared word
-// 1pt — same scheme as the Related strip), normalised so huge boards don't
-// win on volume, plus a bonus for boards added-to recently.
+// Words that say too little on their own to tie two photos together.
 var _SUGGEST_STOP = new Set(['a','an','the','and','or','of','in','on','at','to','with','from','by','for','is','as','into','over','under','up','out','off','dark','light','bright','deep','soft','hard','long','short','small','large','big','little','high','low','flat','round','full','open','close','closed','left','right','side','back','front','top','bottom']);
 function _tagWordsOf(tags) {
   var words = new Set();
@@ -1212,8 +1365,7 @@ function unpass(u) {
   if (x && x.passed) x.passed = x.passed.filter(function(i) { return i !== u.id; });
   return !!x;
 }
-// Photos he keeps in the same group or on the same board belong together, whatever their tags say.
-// Scrape post info from screenshot using Gemini 2.0 Flash
+// TAGGING. One photo goes to Gemini, which answers with its tags, a sentence and the words around it.
 var lastGeminiError = null;
 async function scrapePostInfo(file, b64) {
   var geminiKey = getGeminiKey();
@@ -1293,33 +1445,10 @@ function saveBatch(batch, infos, metas, opt, say) {
 }
 async function _saveBatch(batch, infos, metas, opt, say) {
   var token = getGhToken(), saved = [];
-  // Determine the true next ID from the actual repo state and current posts
-  // list — never trust a purely local counter, since it's meaningless across
-  // devices/sessions and silently collides with real existing IDs (this is
-  // the confirmed root cause behind the 061-078 corruption).
-  var localMax = SEED_POSTS.reduce(function(m, p) { return Math.max(m, parseInt(p.id, 10) || 0); }, 1999); // old archive used ids below 2000
-  var idCursor = localMax + 1;
-  if (token) {
-    try {
-      say('Checking existing IDs…');
-      var listRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/images', {
-        headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
-        cache: 'no-store'
-      });
-      if (listRes.ok) {
-        var files = await listRes.json();
-        var maxId = 0;
-        files.forEach(function(f) {
-          var m = f.name.match(/^(\d+)\.(jpg|jpeg|png)$/i);
-          if (m) maxId = Math.max(maxId, parseInt(m[1], 10));
-        });
-        if (maxId > 0) idCursor = Math.max(idCursor, maxId + 1);
-      }
-    } catch(e) {
-      console.warn('Could not verify next ID against GitHub, falling back to local count', e);
-    }
-  }
-
+  // The next number comes after every photo any device knows of, the deleted ones too. A number is never used twice.
+  say('Checking…');
+  await refreshLists().catch(function(e) { console.warn('refresh failed', e); });
+  var idCursor = topId(SEED_POSTS.concat(TRASH.map(postOf))) + 1;
   var errors = 0;
   var errorDetails = [];
   var newPosts = [];
@@ -1339,7 +1468,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
     var pushed = false;
     var attempts = 0;
     var recordedError = false;
-    while (!pushed && attempts < 5) {
+    while (!pushed && attempts < 30) {
       attempts++;
       var id = String(idCursor).padStart(3, '0');
       try {
@@ -1359,7 +1488,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
         if (ghRes.ok) {
           pushed = true;
           idCursor++;
-        } else if (ghRes.status === 409) {
+        } else if (ghRes.status === 409 || ghRes.status === 422) {
           // Someone else grabbed this exact id in the moment between our
           // check and our write — try the next one, don't overwrite.
           idCursor++;
@@ -1593,7 +1722,7 @@ function unseenLongest(posts, seen) {
     .filter(function(x) { return !x.p.rest && x.t < week; }).sort(function(a, b) { return a.t - b.t || a.k - b.k; }).map(function(x) { return x.p; });
 }
 function allMix(posts) {
-  var of = kindOf(), on = boardsOf(), seen = lastSeen(), left = room(ALL_FIRST.length, on, of), fresh = newest(posts, seen), old = unseenLongest(posts, seen), out = [], before = null, line = {}, isNew = {};
+  var of = kindOf(), on = boardsOf(), seen = lastSeen(), left = room(ALL_FIRST.length, on, of), fresh = newest(posts, seen), old = unseenLongest(posts, seen), out = [], before = null, line = {}, isNew = {}, any = null;
   fresh.slice(0, 24).forEach(function(p) { isNew[p.id] = true; });
   function first(l, ok) { return l.find(function(p) { return left.fits(p) && (!ok || ok(p)); }); }
   function related() {
@@ -1603,6 +1732,7 @@ function allMix(posts) {
   }
   if (posts.length > ALL_FIRST.length) ALL_FIRST.split('').forEach(function(kind) {
     var p = kind === 'N' ? before && related() : kind === 'O' ? first(old, function(q) { return !isNew[q.id] && !(line[of[q.id]] >= 2); }) : first(fresh);
+    p = p || first(any = any || spread(posts, of)); // none of that kind left: by chance, with the same room for each board
     if (!p) return;
     if (kind === 'O') line[of[p.id]] = (line[of[p.id]] || 0) + 1;
     if (kind === 'F') before = p;
