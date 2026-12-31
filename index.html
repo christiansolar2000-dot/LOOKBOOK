@@ -1249,7 +1249,7 @@ function renderMore(direct) {
   }, 600);
 }
 function toggleLately() {
-  localStorage.setItem('m2_lately_off', latelyOn() ? '1' : '0');
+  keep('m2_lately_off', latelyOn() ? '1' : '0');
   if (!latelyOn() && activeLens === 'lately') activeLens = 'all';
   updateLatelyBtn(); renderLensPills(); renderGrid();
 }
@@ -1401,7 +1401,7 @@ async function saveWeb() {
     var body = btoa(unescape(encodeURIComponent(JSON.stringify({ page: webFrom, board: document.getElementById('webBoard').value, picks: urls.map(function(u) { return { u: u, a: String(webPicks[u]).trim() }; }) }))));
     await ghSerialize(function() { return putRepoFile('inbox/web-' + id + '.json', body, 'Save images from a web page'); });
     var wait = webWaiting(); wait[id] = urls.length;
-    try { localStorage.setItem('m2_web_wait', JSON.stringify(wait)); } catch(e) {}
+    keep('m2_web_wait', JSON.stringify(wait));
     closeWeb();
     toast(urls.length + (urls.length === 1 ? ' image is' : ' images are') + ' being saved. Ready in a minute or two. You can close Moody.', 8000);
     clearTimeout(_inboxTimer); _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
@@ -1416,7 +1416,7 @@ function webDone(files) {
     said = got === wait[id] ? got + (got === 1 ? ' web image' : ' web images') + ' saved.' : got + ' of ' + wait[id] + ' web images saved. The rest were already in Moody or would not download.';
     delete wait[id];
   });
-  try { localStorage.setItem('m2_web_wait', JSON.stringify(wait)); } catch(e) {}
+  keep('m2_web_wait', JSON.stringify(wait));
   return said;
 }
 // The Send to Moody button: runs on the page you are looking at and passes along its image addresses.
@@ -1578,7 +1578,7 @@ function foldedGroups() { try { return JSON.parse(localStorage.getItem('m2_folde
 function foldGroups(ids, closed) {
   var f = foldedGroups();
   ids.forEach(function(id) { if (closed) f[id] = 1; else delete f[id]; });
-  try { localStorage.setItem('m2_folded', JSON.stringify(f)); } catch(e) {}
+  keep('m2_folded', JSON.stringify(f));
   renderBoardGallery(openBoardObj());
 }
 function renderBoardGallery(board) {
@@ -1899,7 +1899,7 @@ function renderBoardSuggest(board) {
   });
   var d = mk('details'); d.open = localStorage.getItem('m2_suggest_open') === '1';
   d.appendChild(mk('summary', '', list.length + (list.length === 1 ? ' photo' : ' photos') + ' that might fit here'));
-  d.addEventListener('toggle', function() { try { localStorage.setItem('m2_suggest_open', d.open ? '1' : '0'); } catch(e) {} });
+  d.addEventListener('toggle', function() { keep('m2_suggest_open', d.open ? '1' : '0'); });
   d.appendChild(row); host.appendChild(d); row.scrollLeft = at;
 }
 // Some close to one photo, some a step further, some from anywhere: that is where his eye decides, not the tags.
@@ -3354,8 +3354,7 @@ function openSettings() {
 function saveSettings() {
   var t = document.getElementById('ghTokenInput').value.trim();
   var g = document.getElementById('geminiInput').value.trim();
-  if (t) localStorage.setItem('lb_gh_token', t);
-  if (g) localStorage.setItem('lb_gemini_key', g);
+  if ((t && !keep('lb_gh_token', t)) || (g && !keep('lb_gemini_key', g))) { document.getElementById('settingsStatus').textContent = 'Not saved. This device has no room left.'; return; }
   document.getElementById('ghTokenInput').value = '';
   document.getElementById('geminiInput').value = '';
   updateCredentialStatus();
@@ -3370,7 +3369,7 @@ function saveSettings() {
 }
 var _sortNext = null; // photos just added, waiting to be sorted
 function sortFresh(ids) {
-  closeUpload(); try { localStorage.setItem('m2_sort_filter', 'unsorted'); } catch(e) {}
+  closeUpload(); keep('m2_sort_filter', 'unsorted');
   showSort(); var first = sortQueue.slice(sortIndex).filter(function(p) { return ids.indexOf(p.id) >= 0; }); if (!first.length) return;
   sortQueue = sortQueue.slice(0, sortIndex).concat(first, sortQueue.slice(sortIndex).filter(function(p) { return first.indexOf(p) < 0; })); saveSortState(); showSortCard();
 }
@@ -3907,7 +3906,7 @@ function getSortFilter() {
 }
 function setSortFilter(f) {
   if (f === getSortFilter()) return;
-  if (sortScope) sortScope.filter = f; else localStorage.setItem('m2_sort_filter', f);
+  if (sortScope) sortScope.filter = f; else keep('m2_sort_filter', f);
   localStorage.removeItem(sortKey()); // filter change = fresh queue
   initSort();
 }
@@ -4098,7 +4097,7 @@ function sortUndo() {
   }
   var log = getLog();
   if (u.log) log[u.id] = u.log; else delete log[u.id];
-  try { localStorage.setItem('m2_log', JSON.stringify(log)); } catch(e) {}
+  keep('m2_log', JSON.stringify(log));
   // Put the photo back in front, wherever the queue has moved to since.
   var at = sortQueue.findIndex(function(p) { return p.id === u.id; });
   if (at >= 0) { sortQueue.splice(at, 1); if (at < sortIndex) sortIndex--; }
@@ -4206,7 +4205,7 @@ function drawTheme() {
   document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#1C1B1E' : '#F0EEE9';
   paintLogo();
 }
-function setTheme(l) { try { localStorage.setItem('m2_look', l); } catch(e) {} drawTheme(); }
+function setTheme(l) { keep('m2_look', l); drawTheme(); }
 _device.addEventListener('change', drawTheme);
 // The logo takes the color being searched, kept far enough from the background to read.
 function paintLogo() {
@@ -4222,7 +4221,7 @@ function noteRatio(id, img) {
   var r = Math.round(img.naturalHeight / img.naturalWidth * 1000) / 1000;
   if (RATIO[id] === r) return;
   RATIO[id] = r; clearTimeout(_ratioTimer);
-  _ratioTimer = setTimeout(function() { try { localStorage.setItem('m2_ratio', JSON.stringify(RATIO)); } catch(e) {} }, 1500);
+  _ratioTimer = setTimeout(function() { keep('m2_ratio', JSON.stringify(RATIO)); }, 1500);
 }
 function wallCard(p) {
   var c = makeCard(p, function() { openFrom(c, c._postId); });
@@ -4542,7 +4541,7 @@ try { _upLock = JSON.parse(localStorage.getItem('m2_up_lock') || '{}'); } catch(
 // One lock for the main Sort and one per board, kept on this device until he unlocks it.
 function upScope() { return sortScope ? sortScope.group || sortScope.board : 'main'; }
 function upChoices() { var b = sortScope && scopeBoard(); return sortScope ? (b ? scopeGroups(b) : []) : boardsByName(); }
-function setUpLock(id) { if (id) _upLock[upScope()] = id; else delete _upLock[upScope()]; try { localStorage.setItem('m2_up_lock', JSON.stringify(_upLock)); } catch(e) {} }
+function setUpLock(id) { if (id) _upLock[upScope()] = id; else delete _upLock[upScope()]; keep('m2_up_lock', JSON.stringify(_upLock)); }
 function hasPhoto(x, id) { return ((sortScope ? x.ids : x.postIds) || []).indexOf(id) >= 0; }
 function drawUp() {
   var on = !!upTarget && _upLock[upScope()] === upTarget.id, lock = document.getElementById('sortLock'), post = sortQueue[sortIndex];
@@ -4692,7 +4691,7 @@ function togetherOn(id) { try { return !!JSON.parse(localStorage.getItem('m2_tog
 function setTogether(on) {
   var t = {}; try { t = JSON.parse(localStorage.getItem('m2_together') || '{}'); } catch(e) {}
   if (on) t[currentBoardId] = 1; else delete t[currentBoardId];
-  try { localStorage.setItem('m2_together', JSON.stringify(t)); } catch(e) {}
+  keep('m2_together', JSON.stringify(t));
   renderBoardGallery(openBoardObj());
 }
 function boardHead(board, count) {
@@ -4970,7 +4969,7 @@ async function startDupeScan() {
     await Promise.all(todo.slice(i, i + 6).map(hashOne));
     done = Math.min(i + 6, todo.length);
     status.textContent = 'Hashing ' + done + ' / ' + todo.length + (failed ? ' (' + failed + ' failed)' : '');
-    try { localStorage.setItem('m2_img_hashes', JSON.stringify(cache)); } catch(e) {}
+    keep('m2_img_hashes', JSON.stringify(cache));
   }
   // Pairwise compare
   var ignores = _getDupeIgnores();
@@ -5045,7 +5044,7 @@ function renderDupePairs() {
       var ig = _getDupeIgnores();
       var key = pr.a < pr.b ? pr.a + '|' + pr.b : pr.b + '|' + pr.a;
       ig[key] = 1;
-      try { localStorage.setItem('m2_dupe_ignore', JSON.stringify(ig)); } catch(e) {}
+      keep('m2_dupe_ignore', JSON.stringify(ig));
       _dupePairs = _dupePairs.filter(function(x) { return x !== pr; });
       renderDupePairs();
     };

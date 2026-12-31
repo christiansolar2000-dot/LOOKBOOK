@@ -7,11 +7,12 @@ const body = (fn, a) => `return (${fn}).apply(null, ${JSON.stringify(a)})`;
 async function chrome() {
   let pw; for (const m of ['playwright', 'playwright-core', '/opt/npm-tools/node_modules/playwright']) try { pw = require(m); break; } catch (e) {}
   const exe = ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(f => fs.existsSync(f));
-  const b = await pw.chromium.launch({ executablePath: exe, args: ['--no-sandbox'] }); let c, p; const d = { name: 'Chrome', errors: [] };
+  const b = await pw.chromium.launch({ executablePath: exe, args: ['--no-sandbox'] }); let c, p, all = []; const d = { name: 'Chrome', errors: [] };
+  d.tab = async () => { p = await c.newPage(); all.push(p); p.on('pageerror', e => d.errors.push(String(e))); p.on('dialog', x => x.dismiss()); }; // another tab, and to it
+  d.use = async i => { p = all[i]; await p.bringToFront(); }; d.close = async () => { const i = all.indexOf(p); await p.close(); all.splice(i, 1); p = all[all.length - 1]; };
   d.fresh = async (size) => {
     if (c) await c.close();
-    c = await b.newContext({ viewport: size || { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: !size, hasTouch: !size }); p = await c.newPage();
-    p.on('pageerror', e => d.errors.push(String(e))); p.on('dialog', x => x.dismiss());
+    c = await b.newContext({ viewport: size || { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: !size, hasTouch: !size }); all = []; await d.tab();
   };
   d.go = u => p.goto(u); d.run = (fn, ...a) => p.evaluate(new Function(body(fn, a))); d.shot = f => p.screenshot({ path: f });
   d.drag = async (a, z, ms) => { // a finger, not a mouse
@@ -38,6 +39,8 @@ async function safari() {
     const v = await say('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: bin, args: ['--automation'] } } } }); S = v.sessionId; d.version = v.capabilities.browserVersion;
     await say('POST', `/session/${S}/timeouts`, { script: 60000, pageLoad: 60000 }); await say('POST', `/session/${S}/window/rect`, { width: size ? size.width : 393, height: size ? size.height : 900 });
   };
+  d.tab = async () => { const w = await say('POST', `/session/${S}/window/new`, { type: 'tab' }); await say('POST', `/session/${S}/window`, { handle: w.handle }); }; d.use = async i => { const l = await say('GET', `/session/${S}/window/handles`); await say('POST', `/session/${S}/window`, { handle: l[i] }); };
+  d.close = async () => { await d.sweep(); await say('DELETE', `/session/${S}/window`); const l = await say('GET', `/session/${S}/window/handles`); await say('POST', `/session/${S}/window`, { handle: l[l.length - 1] }); };
   d.go = async u => { await d.sweep(); await say('POST', `/session/${S}/url`, { url: u }); await d.run(() => { window.__err = []; window.addEventListener('error', e => { if (e.message) window.__err.push(e.message); }); window.addEventListener('unhandledrejection', e => window.__err.push(String(e.reason))); }); };
   d.sweep = async () => { try { (await d.run(() => window.__err || [])).forEach(e => d.errors.push(e)); } catch (e) {} };
   d.run = async (fn, ...a) => {

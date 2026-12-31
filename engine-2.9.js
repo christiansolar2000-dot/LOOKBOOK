@@ -3,6 +3,8 @@
 const GH_USER = 'christiansolar2000-dot';
 const GH_REPO = 'moody-data'; // private. The app code stays in the public repo.
 
+// This device may have no room left. What only makes Moody nicer is then skipped.
+function keep(k, v) { try { localStorage.setItem(k, v); return true; } catch(e) { console.warn('no room for ' + k); return false; } }
 function getGhToken() { return localStorage.getItem('lb_gh_token') || ''; }
 
 // Reliably fetch an image as a data: URL with zero CORS/canvas-taint risk.
@@ -275,10 +277,11 @@ function remember(file) {
   keepRecord();
 }
 function keepRecord() {
-  try {
-    if (LEFT.length || Object.keys(UNSAVED).length || Object.keys(SENT).length) localStorage.setItem(MINE, JSON.stringify({ left: LEFT, d: UNSAVED, sent: SENT })); else localStorage.removeItem(MINE);
-    _noRoom = false;
-  } catch(e) { _noRoom = true; console.warn('no room to remember unsaved changes', e); }
+  if (!LEFT.length && !Object.keys(UNSAVED).length && !Object.keys(SENT).length) { localStorage.removeItem(MINE); _noRoom = false; return; }
+  var text = JSON.stringify({ left: LEFT, d: UNSAVED, sent: SENT });
+  if (!(_noRoom = !keep(MINE, text))) return;
+  localStorage.removeItem('m2_img_hashes'); localStorage.removeItem('m2_ratio'); // these can be worked out again
+  _noRoom = !keep(MINE, text);
 }
 // What a closed tab could not save goes into the record of the first tab that looks, oldest first. The lock tells whether its tab
 // is still open. Answers whether some belong to a tab that is.
@@ -300,6 +303,7 @@ function settle(file) { // what closed tabs left for this list is dealt with
   LEFT.forEach(function(r) { delete r.d[file]; delete r.sent[file]; });
   LEFT = LEFT.filter(function(r) { return Object.keys(r.d).length || Object.keys(r.sent).length; }); keepRecord();
 }
+// Changes go on top of a list, item by item.
 function replay(file, list, d) {
   var L = LISTS[file], was = {}, mine = [], n = 0;
   for (var k in d) { n++; if (d[k][0] !== null) was[k] = d[k][0]; if (d[k][1] !== null) mine.push(JSON.parse(d[k][1])); }
@@ -422,13 +426,14 @@ function openLists() { return ghSerialize(pullAll).then(catchUp); }
 var _refresh = null;
 function refreshLists() {
   if (!STORE_OK) return Promise.resolve(0);
-  if (!_refresh) _refresh = takeOver().then(function() { return ghSerialize(async function() { await versions(); return pullAll(); }); }).finally(function() { _refresh = null; });
+  if (!_refresh) _refresh = ghSerialize(async function() { await takeOver(); await versions(); return pullAll(); }).finally(function() { _refresh = null; });
   return _refresh;
 }
 // The first start after 2.8 shows the copies 2.8 kept. What it could not send goes out now, then they make room.
 function oldList(n) { try { var l = JSON.parse(localStorage.getItem('m2_' + n + '_cache')); return Array.isArray(l) ? l : []; } catch(e) { return []; } }
 function oldCopy(file) { var n = file.replace('.json', ''), l = /^(posts|boards|trash)$/.test(n) ? oldList(n) : []; return l.length ? { sha: null, list: l } : null; }
 async function leaveOld() {
+  if (waitsLeft()) return; // next time
   var ties = oldList('links').filter(function(l) { return l.pending && !LINKS.some(function(x) { return x.id === l.id; }); });
   ties.forEach(function(l) { delete l.pending; LINKS.push(l); });
   if (ties.length) { _linkMap = null; save('links.json'); }
@@ -529,12 +534,13 @@ function whyNot(e) { // in words he can use
   return (s ? 'GitHub could not take it just now.' : 'GitHub did not answer.') + ' Moody tries again by itself.';
 }
 // What could not be saved is tried again: soon at first, then less and less often. A key that does not work waits for him.
-function unfinished() { return !STORE_OK || !!LEFT.length || !!Object.keys(UNSAVED).length || !Object.keys(LISTS).every(loaded); }
+function waitsLeft() { return Object.keys(LISTS).some(function(f) { return leftOn(f).length || !loaded(f); }); }
+function unfinished() { return !STORE_OK || waitsLeft() || Object.keys(UNSAVED).length > 0; }
 function tryLater(stop) { clearTimeout(_againTimer); if (!stop) _againTimer = setTimeout(catchUp, Math.min(6e5, 3e4 * Math.pow(2, _again++))); }
 function catchUp() {
   clearTimeout(_againTimer);
   if (!STORE_OK) { connect(); return Promise.resolve(); }
-  return (LEFT.length || !Object.keys(LISTS).every(loaded) ? refreshLists().catch(function(e) { console.warn('refresh failed', e); }) : Promise.resolve()).then(function() {
+  return (waitsLeft() ? refreshLists().catch(function(e) { console.warn('refresh failed', e); }) : Promise.resolve()).then(function() {
     if (Object.keys(UNSAVED).length) return send();
     if (unfinished()) tryLater();
   });
@@ -551,6 +557,7 @@ document.addEventListener('visibilitychange', function() {
   saveMarks(); if (_linkTimer) syncLinks(); if (_seenTimer) keepSeen(); if (_useTimer && Date.now() - _useSentAt > 6e4) syncUse();
   send();
 });
+window.addEventListener('pageshow', function(e) { if (e.persisted) location.reload(); }); // the browser brought back an old page as it was, without its lock
 window.addEventListener('focus', backAgain);
 window.addEventListener('online', backAgain);
 
@@ -752,7 +759,7 @@ function latelyOn() { return localStorage.getItem('m2_lately_off') !== '1'; }
 function getSearches() { try { return JSON.parse(localStorage.getItem('m2_searches') || '[]'); } catch(e) { return []; } }
 function rememberSearch(t) {
   var s = getSearches().filter(function(x) { return x !== t; }).concat(t).slice(-8);
-  try { localStorage.setItem('m2_searches', JSON.stringify(s)); } catch(e) {}
+  keep('m2_searches', JSON.stringify(s));
 }
 // What he opened, placed, liked and searched for in the last two weeks adds up to one picture of his interest, and every photo is
 // held against it, by meaning first and by words second. A wave of one kind counts as one interest, not as hundreds of photos.
@@ -1156,7 +1163,7 @@ function logInteraction(id, type) {
   log[id] = log[id] || {};
   log[id][type] = Date.now();
   log[id].score = (log[id].score || 0) + (type === 'open' ? 1 : type === 'board' ? 3 : type === 'upload' ? 5 : type === 'keep' ? 2 : 0);
-  try { localStorage.setItem('m2_log', JSON.stringify(log)); } catch(e) {}
+  keep('m2_log', JSON.stringify(log));
 }
 // LIKES. One heart, which also steers what Moody suggests.
 function likedAt(p) { return Math.max(p.liked || 0, p.fav || 0); } // photos starred in 2.7 count as liked
@@ -1204,7 +1211,7 @@ function noteBoardOpen(id) {
   u[id] = (u[id] || []).filter(function(t) { return now - t < 60 * 864e5; });
   if (now - (_openedAt[id] || 0) > 6e4) u[id].push(dayOf(now)); // going back and forth is one visit
   _openedAt[id] = now; u[id] = u[id].slice(-60);
-  try { localStorage.setItem('m2_board_use', JSON.stringify(u)); } catch(e) {}
+  keep('m2_board_use', JSON.stringify(u));
   syncUseSoon();
 }
 function noteSeen(id) {
@@ -1224,7 +1231,7 @@ function lastSeen() { // photo -> the last day any of his browsers showed it
 }
 function deviceId() {
   var id = localStorage.getItem('m2_device');
-  if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { localStorage.setItem('m2_device', id); } catch(e) {} }
+  if (!id) { id = deviceId.now = deviceId.now || Date.now().toString(36) + Math.random().toString(36).slice(2, 8); keep('m2_device', id); }
   return id;
 }
 function myUse() {

@@ -6,11 +6,11 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const APP = process.env.APP || path.join(__dirname, '..'), LIB = process.env.LIB || '', PORT = +(process.env.PORT || 8140), WAIT = +(process.env.WAIT || 60);
 const ORIGIN = 'http://localhost:' + PORT, REPO = '/repos/christiansolar2000-dot/moody-data';
 const sha = b => crypto.createHash('sha1').update('blob ' + b.length + '\0').update(b).digest('hex');
-let files = {}, blobs = {}, trees = {}, log = [], commits = [], fail = 0, t0 = Date.now(), slow = 0;
+let files = {}, blobs = {}, trees = {}, log = [], commits = [], fail = 0, lose = 0, deaf = { n: 0, path: '' }, t0 = Date.now(), slow = 0;
 
 function put(p, b) { const s = sha(b); files[p] = s; blobs[s] = b; return s; }
 function load() {
-  files = {}; blobs = {}; commits = []; fail = 0; slow = 0;
+  files = {}; blobs = {}; commits = []; fail = lose = slow = 0; deaf = { n: 0, path: '' };
   if (!LIB) { const made = require('./library.js')(ORIGIN + '/raw/christiansolar2000-dot/moody-data/main/'); for (const p in made) put(p, made[p]); return; }
   for (const d of ['data', 'thumbs', 'images', 'originals', 'inbox']) {
     if (!fs.existsSync(path.join(LIB, d))) continue;
@@ -45,6 +45,8 @@ http.createServer(async (q, r) => {
   if (u.pathname === '/_file') { const p = u.searchParams.get('path'); if (m === 'PUT') { put(p, body); return send(200, 'text/plain', 'ok', 0); } return files[p] ? send(200, 'application/octet-stream', bytes(files[p]), 0) : send(404, 'text/plain', '', 0); }
   if (u.pathname === '/_commits') return send(200, 'application/json', JSON.stringify(commits), 0);
   if (u.pathname === '/_fail') { fail = +u.searchParams.get('n') || 0; return send(200, 'text/plain', 'ok', 0); }
+  if (u.pathname === '/_lose') { lose = +u.searchParams.get('n') || 0; return send(200, 'text/plain', 'ok', 0); } // the save arrives, its answer does not
+  if (u.pathname === '/_deaf') { deaf = { n: +u.searchParams.get('n') || 0, path: u.searchParams.get('path') }; return send(200, 'text/plain', 'ok', 0); } // the next times this file is asked for, no answer
   if (u.pathname === '/_slow') { slow = +u.searchParams.get('ms') || 0; return send(200, 'text/plain', 'ok', 0); }
 
   if (u.pathname.startsWith('/LOOKBOOK/')) {
@@ -60,6 +62,7 @@ http.createServer(async (q, r) => {
     if (!q.headers.authorization) return json(404, { message: 'Not Found' });
     if (/dead/.test(q.headers.authorization)) return json(401, { message: 'Bad credentials' });
     if (!p) return json(200, { private: true, name: 'moody-data' });
+    if (deaf.n && m === 'GET' && (p === 'contents/' + deaf.path || p === 'git/blobs/' + files[deaf.path])) { deaf.n--; return json(500, { message: 'Server Error' }); }
     let g = p.match(/^git\/blobs\/(\w+)$/);
     if (g && blobs[g[1]] && /raw/.test(q.headers.accept || '')) { note(200, blobs[g[1]].length); return send(200, 'application/json; charset=utf-8', blobs[g[1]]); }
     if (g) return blobs[g[1]] ? json(200, { sha: g[1], size: blobs[g[1]].length, encoding: 'base64', content: blobs[g[1]].toString('base64').replace(/(.{60})/g, '$1\n') }) : json(404, { message: 'Not Found' });
@@ -95,6 +98,7 @@ http.createServer(async (q, r) => {
         const c = crypto.randomBytes(20).toString('hex'); commits.push({ sha: c, at: Date.now() - t0, path: f, message: j.message, verb: m });
         if (m === 'DELETE') { delete files[f]; return json(200, { commit: { sha: c } }); }
         const s = put(f, Buffer.from(j.content, 'base64'));
+        if (lose) { lose--; note(0, 0); return q.socket.destroy(); }
         return json(have ? 200 : 201, { content: { name: path.basename(f), path: f, sha: s }, commit: { sha: c } });
       }
     }

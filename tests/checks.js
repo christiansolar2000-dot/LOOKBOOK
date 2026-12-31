@@ -10,7 +10,7 @@ const settled = async (d) => { let n = -1; for (let i = 0; i < 40; i++) { const 
 async function open(d, opt) {
   opt = opt || {};
   if (!opt.keep) { await d.fresh(opt.size); await d.go(HOME + 'icon-180.png'); await d.run(() => { localStorage.setItem('lb_gh_token', 'test-key'); }); }
-  await d.go(HOME + (opt.at || '')); await until(d, () => typeof GH_BASE !== 'undefined' && !!GH_BASE['posts.json'] && !!GH_BASE['boards.json'] && trashReady && !document.getElementById('opening'), null, 25000); await wait(400);
+  await d.go(HOME + (opt.at || '')); await until(d, () => typeof loaded !== 'undefined' && loaded('posts.json') && loaded('boards.json') && loaded('trash.json') && !document.getElementById('opening'), null, 25000); await wait(400);
 }
 Object.assign(module.exports, { C, check, is, until, open, settled, stored, saves, log, elsewhere, ask, wait, HOME });
 require('./list.js');
@@ -21,7 +21,7 @@ if (require.main === module) (async () => {
     if (which !== 'both' && make.name !== which) continue;
     const d = await make(); console.log('\n' + d.name + (d.version ? ' ' + d.version : '')); let n = 0, all = 0;
     for (const [name, fn] of C) {
-      if (only && !name.includes(only)) continue;
+      if ((only && !name.includes(only)) || C.findIndex(c => c[0] === name) + 1 < +(process.env.FROM || 0)) continue;
       all++; await ask('/_reset'); d.errors.length = 0;
       try { await fn(d); if (d.sweep) await d.sweep(); if (d.errors.length) throw new Error('page error: ' + d.errors[0]); n++; console.log('  ok    ' + name); }
       catch (e) { bad++; console.log('  FAIL  ' + name + '\n        ' + e.message.split('\n')[0]); if (process.env.SHOTS) await d.shot(path.join(process.env.SHOTS, make.name + '-' + name.replace(/\W+/g, '-') + '.png')).catch(() => {}); }
