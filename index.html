@@ -1426,7 +1426,6 @@ function webDone(files) {
     delete wait[id];
   });
   try { localStorage.setItem('m2_web_wait', JSON.stringify(wait)); } catch(e) {}
-  if (said) pullBoards();
   return said;
 }
 // The Send to Moody button: runs on the page you are looking at and passes along its image addresses.
@@ -1950,15 +1949,15 @@ function linkState() {
 function saveLink(none) {
   var r = _linkRound, on = Object.keys(r.on);
   if (!r || (!none && on.length < 2)) return;
-  var l = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), shown: r.posts.map(function(p) { return p.id; }), picked: none ? [] : on, pending: true };
+  var l = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), shown: r.posts.map(function(p) { return p.id; }), picked: none ? [] : on };
   l.shown.forEach(function(i) { _linkSeen[i] = true; });
-  LINKS.push(l); _linkLast = l; _linkMap = null; _linkDirty = true; cacheLinks();
+  LINKS.push(l); _linkLast = l; _linkMap = null; _linkDirty = true; remember('links.json');
   clearTimeout(_linkTimer); _linkTimer = setTimeout(syncLinks, 4000); // several rounds are one save
   nextLink();
 }
 function undoLink() {
   var l = _linkLast; if (!l) return;
-  _linkLast = null; LINKS = LINKS.filter(function(x) { return x.id !== l.id; }); _linkMap = null; cacheLinks();
+  _linkLast = null; LINKS = LINKS.filter(function(x) { return x.id !== l.id; }); _linkMap = null; remember('links.json');
   clearTimeout(_linkTimer); _linkTimer = setTimeout(syncLinks, 1500);
   nextLink(l.shown.map(postById).filter(Boolean), l.picked);
 }
@@ -2187,6 +2186,7 @@ function setActivePage(page) {
   endBoardSelect();
   [['explore', 'explorePage', 'block'], ['boards', 'boardsPage', 'block'], ['sort', 'sortPage', 'flex'], ['map', 'mapPage', 'block'], ['deleted', 'deletedPage', 'block']].forEach(function(x) { document.getElementById(x[1]).style.display = x[0] === page ? x[2] : 'none'; });
   document.body.dataset.page = page;
+  savePace(page === 'sort' ? 10000 : 0); // swipes go to GitHub together, everything else at once
   document.getElementById('tabExplore').classList.toggle('active', page === 'explore'); document.getElementById('tabBoards').classList.toggle('active', page === 'boards');
   document.getElementById('tabSort').classList.toggle('active', page === 'sort'); document.getElementById('tabMap').classList.toggle('active', page === 'map'); dockThumb(); syncFind();
   if (page === 'explore' || page === 'boards') renderBoardColor();
@@ -4869,44 +4869,50 @@ function leaveTo(then) { // from a photo to a fresh wall
 // ---- more like this: what it shows, its colors and its meaning together
 var activeLike = null;
 function likeThis(id) { leaveTo(function() { activeLike = id; renderLensPills(); renderGrid(); }); }
+// Opens the private storage and brings every list up to date. Runs at the start, and again when a lost connection is back.
+var _connecting = false, _awake = Promise.resolve();
+function connect() {
+  if (_connecting || STORE_OK) return;
+  _connecting = true;
+  Promise.all([prepareStore(), _awake]).then(function(r) {
+    if (!r[0]) { postsReady = true; renderGrid(); if (SEED_POSTS.length) toast(STORE_MSG, 9000); return; }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function() {}); // asks the phone not to clear Moody
+    return openLists(function(file, changed) {
+      var first = file === 'posts.json' && !postsReady;
+      if (file === 'posts.json') postsReady = true;
+      if (file === 'vectors.json') { vecsReady = true; scheduleVectors(); }
+      if (file === 'trash.json') { trashReady = true; purgeExpiredTrash(); }
+      if (file === 'use.json' && JSON.stringify(USE.find(function(d) { return d.id === deviceId(); })) !== JSON.stringify(myUse())) syncUseSoon();
+      if (changed || first) listChanged(file);
+    }).then(function() {
+      ['posts', 'boards', 'trash', 'canvas', 'notes', 'pairs', 'use', 'links', 'old_review'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); }); // 2.8 kept its copies here, and the space is small
+      checkInbox();
+    });
+  }).catch(function(e) { console.warn('start failed', e); }).then(function() { _connecting = false; });
+}
+// A list has a new version: only what is on screen is drawn again.
+function listChanged(file) {
+  if (file === 'posts.json') { renderGrid(); scheduleVectors(); }
+  if (file === 'boards.json') {
+    if (_orderBlind && liveBoards().length && pageOpen('explorePage') && window.scrollY < 200) { resetSessionOrder(); renderGrid(); }
+    renderHomeTop(); refreshBoardsView();
+  }
+  if (file === 'use.json' && pageOpen('boardsPage') && !currentBoardId) renderBoards();
+  if (file === 'trash.json' && pageOpen('deletedPage')) renderDeleted();
+}
 // START. There is no lock screen: its password sat in this public file, so it protected nothing.
 // The photos are private because GitHub only opens them with the key saved on this device.
 (function() {
   try { localStorage.removeItem('lb_unlocked'); } catch(e) {}
   function boot() {
-    // Instant paint from whatever was cached last session...
-    try {
-      var cached = localStorage.getItem('m2_posts_cache');
-      if (cached) SEED_POSTS = JSON.parse(cached);
-    } catch(e) {}
-    try {
-      var cachedBoards = localStorage.getItem('m2_boards_cache');
-      if (cachedBoards) BOARDS = JSON.parse(cachedBoards);
-    } catch(e) {}
     renderLensPills(); renderGrid();
-    takeWebLink();
-    // ...then fetch the canonical, up-to-date lists from GitHub and re-render
-    // ONLY if something actually changed. Unconditionally re-rendering after
-    // the fetch was what made the home grid visibly flash and re-pop its
-    // images on every open even when the data was identical to the cache.
-    function postsSig() { return SEED_POSTS.length + ':' + SEED_POSTS.map(function(p) { return p.id + '.' + (p.rev || ''); }).join(','); }
-    var sigBefore = postsSig();
-    prepareStore().then(function(ok) {
-      if (!ok) { postsReady = true; renderGrid(); if (SEED_POSTS.length) toast(STORE_MSG, 9000); return; }
-      var postsDone = loadAllPosts();
-      postsDone.then(function() {
-        if (postsSig() !== sigBefore || !SEED_POSTS.length) renderGrid();
-        checkInbox();
-      });
-      loadAllBoards().then(function() {
-        if (_orderBlind && liveBoards().length && pageOpen('explorePage') && window.scrollY < 200) { resetSessionOrder(); renderGrid(); }
-        renderHomeTop();
-        if (document.getElementById('boardsPage').style.display !== 'none') renderBoards();
-      });
-      loadTrashFromGitHub().then(function() { purgeExpiredTrash(); });
-      loadLinks(); loadVectors();
-      loadUse().then(function() { if (document.getElementById('boardsPage').style.display !== 'none' && !currentBoardId) renderBoards(); });
+    // First what this device kept, then GitHub is asked what changed since.
+    _awake = Promise.race([wakeLists(), lbDelay(3000)]).then(function() {
+      if (!SEED_POSTS.length) try { SEED_POSTS = JSON.parse(localStorage.getItem('m2_posts_cache') || '[]'); BOARDS = JSON.parse(localStorage.getItem('m2_boards_cache') || '[]'); } catch(e) {} // from 2.8, for its first start only
+      if (SEED_POSTS.length) { resetSessionOrder(); renderGrid(); renderHomeTop(); }
     });
+    takeWebLink();
+    connect();
   }
   boot();
 })();

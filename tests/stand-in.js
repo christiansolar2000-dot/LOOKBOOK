@@ -6,7 +6,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const APP = process.env.APP || path.join(__dirname, '..'), LIB = process.env.LIB || '', PORT = +(process.env.PORT || 8140), WAIT = +(process.env.WAIT || 60);
 const ORIGIN = 'http://localhost:' + PORT, REPO = '/repos/christiansolar2000-dot/moody-data';
 const sha = b => crypto.createHash('sha1').update('blob ' + b.length + '\0').update(b).digest('hex');
-let files = {}, blobs = {}, log = [], commits = [], fail = 0, t0 = Date.now(), slow = 0;
+let files = {}, blobs = {}, trees = {}, log = [], commits = [], fail = 0, t0 = Date.now(), slow = 0;
 
 function put(p, b) { const s = sha(b); files[p] = s; blobs[s] = b; return s; }
 function load() {
@@ -36,7 +36,7 @@ http.createServer(async (q, r) => {
   const body = Buffer.concat(parts);
   const send = (code, type, out, wait) => setTimeout(() => { r.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Expose-Headers': '*' }); r.end(out); }, wait === undefined ? WAIT + slow : wait);
   const json = (code, o, wait) => { const s = JSON.stringify(o); note(code, s.length); send(code, 'application/json', s, wait); };
-  const note = (code, down) => log.push({ at, m, path: u.pathname.replace(/^\/gh/, '').replace(REPO, '') || '/', code, up: body.length, down });
+  const note = (code, down) => log.push({ at, m, path: (u.pathname.replace(/^\/gh/, '').replace(REPO, '') || '/').replace(/blobs\/(\w+)$/, (a, x) => 'blobs/' + (Object.keys(files).find(f => files[f] === x) || x)), code, up: body.length, down });
   if (m === 'OPTIONS') return send(204, 'text/plain', '', 0);
 
   // For the checks: what was asked, what is stored now, a change from another device, a failing save.
@@ -61,8 +61,18 @@ http.createServer(async (q, r) => {
     if (/dead/.test(q.headers.authorization)) return json(401, { message: 'Bad credentials' });
     if (!p) return json(200, { private: true, name: 'moody-data' });
     let g = p.match(/^git\/blobs\/(\w+)$/);
+    if (g && blobs[g[1]] && /raw/.test(q.headers.accept || '')) { note(200, blobs[g[1]].length); return send(200, 'application/json; charset=utf-8', blobs[g[1]]); }
     if (g) return blobs[g[1]] ? json(200, { sha: g[1], size: blobs[g[1]].length, encoding: 'base64', content: blobs[g[1]].toString('base64').replace(/(.{60})/g, '$1\n') }) : json(404, { message: 'Not Found' });
     if (p === 'commits') return json(200, commits.filter(c => c.path === u.searchParams.get('path')).reverse().map(c => ({ sha: c.sha, commit: { message: c.message } })));
+    // Git's own way to change many files in one save: a tree, a commit, then the branch moves.
+    const head = 'h' + commits.length; let k;
+    if (p === 'git/ref/heads/main') return json(200, { object: { sha: head } });
+    if ((k = p.match(/^git\/commits\/(\w+)$/))) return json(200, { sha: k[1], tree: { sha: 'root' + k[1] } });
+    if ((k = p.match(/^git\/trees\/root\w+$/))) return json(200, { tree: ['data', 'images', 'originals', 'thumbs'].map(n => ({ path: n, type: 'tree', sha: 'dir' + n })) });
+    if ((k = p.match(/^git\/trees\/dir(\w+)$/))) return json(200, { tree: Object.keys(files).filter(f => path.dirname(f) === k[1]).map(f => ({ path: path.basename(f), type: 'blob', sha: 'x' })) });
+    if (p === 'git/trees' && m === 'POST') { const j = JSON.parse(body); if (j.tree.some(e => !files[e.path])) return json(422, { message: 'GitRPC::BadObjectState' }); const s = 'made' + commits.length + Date.now(); trees[s] = j.tree; return json(201, { sha: s }); }
+    if (p === 'git/commits' && m === 'POST') { const j = JSON.parse(body), s = 'c' + commits.length + Date.now(); trees[s] = { tree: trees[j.tree], parent: j.parents[0], message: j.message }; return json(201, { sha: s }); }
+    if (p === 'git/refs/heads/main' && m === 'PATCH') { const c = trees[JSON.parse(body).sha]; if (!c || c.parent !== head) return json(422, { message: 'Update is not a fast forward' }); c.tree.forEach(e => { if (e.sha === null) delete files[e.path]; }); commits.push({ sha: 'c', at: Date.now() - t0, path: c.tree.length + ' files', message: c.message, verb: 'TREE' }); return json(200, {}); }
     if (p === 'dispatches') { note(204, 0); return send(204, 'text/plain', ''); }
     g = p.match(/^contents\/(.+?)\/?$/);
     if (g) {

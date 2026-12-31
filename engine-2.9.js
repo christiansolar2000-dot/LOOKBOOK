@@ -55,8 +55,6 @@ function getGeminiKey() { return localStorage.getItem('lb_gemini_key') || ''; }
 
 let SEED_POSTS = [];
 var LOCAL_IMG = {}; // id -> object URL for photos added this session, shown until GitHub's CDN has them
-// Free the old collection's caches on this device. The originals live on the archive branch.
-try { localStorage.removeItem('lb_posts_cache'); localStorage.removeItem('lb_img_hashes'); } catch(e) {}
 
 // The file's own name when it says something (Dark Lochnagar), or '' (IMG_1234). Same rules as tools/import_inbox.py.
 function realName(name) {
@@ -171,47 +169,6 @@ async function shareKeyWithWorker() {
     new Promise(function(r) { setTimeout(r, 3000); })
   ]);
 }
-async function forgetDevice() {
-  try { await caches.delete('moody-key'); await caches.delete('moody-img'); } catch(e) {}
-  ['posts', 'boards', 'trash', 'canvas', 'notes', 'pairs', 'use', 'old_review'].forEach(function(k) { localStorage.removeItem('m2_' + k + '_cache'); });
-  location.reload();
-}
-async function prepareStore() {
-  if (!getGhToken()) {
-    STORE_MSG = 'Add your storage key in Settings to open your photos.';
-    return false;
-  }
-  // The image worker is a speed-up, never a gate: some iPhone browsers leave it waiting forever.
-  await Promise.race([
-    shareKeyWithWorker().catch(function(e) { console.warn('image worker', e); }),
-    new Promise(function(r) { setTimeout(r, 4000); })
-  ]);
-  try {
-    var ctl = new AbortController(), timer = setTimeout(function() { ctl.abort(); }, 15000), r;
-    try { r = await fetch(REPO_API, { headers: ghHeaders(), cache: 'no-store', signal: ctl.signal }); } finally { clearTimeout(timer); }
-    if (r.status === 401) { STORE_MSG = 'GitHub no longer accepts this key. Add a new one in Settings.'; return false; }
-    if (r.status === 404 || r.status === 403) { STORE_MSG = 'This key cannot open ' + GH_REPO + '. Give it access on GitHub, or add a new key in Settings.'; return false; }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    if ((await r.json()).private !== true) { STORE_MSG = GH_REPO + ' is public, so saving is off. Make it private on GitHub, then reload.'; return false; }
-    // First run: create the empty data files. Existing files are never touched.
-    var l = await fetch(ghUrl('data'), { headers: ghHeaders(), cache: 'no-store' }), have = {};
-    if (l.ok) (await l.json()).forEach(function(f) { have[f.name] = true; });
-    else if (l.status !== 404) throw new Error('HTTP ' + l.status);
-    var want = { 'posts.json': '[]', 'boards.json': '[]', 'trash.json': '[]', 'use.json': '[]', 'vectors.json': '[]' };
-    for (var name in want) {
-      if (have[name]) continue;
-      var p = await fetch(ghUrl('data/' + name), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Create ' + name, content: btoa(want[name]) }) });
-      if (p.status === 403 || p.status === 404) { STORE_MSG = 'This key can read ' + GH_REPO + ' but not save to it. Its Contents permission must be Read and write.'; return false; }
-      if (!p.ok && p.status !== 409 && p.status !== 422) throw new Error('HTTP ' + p.status);
-    }
-    STORE_OK = true; STORE_MSG = '';
-    return true;
-  } catch(e) {
-    STORE_MSG = 'Could not reach GitHub. Showing what is saved on this device. Reload to try again.';
-    console.warn('store check failed', e);
-    return false;
-  }
-}
 
 // Without a working image worker, private photos fail to load on their own. Fetch them here instead.
 var _direct = {};
@@ -248,33 +205,217 @@ document.addEventListener('error', function(e) {
   });
 }, true);
 
+async function forgetDevice() {
+  try { await caches.delete('moody-key'); await caches.delete('moody-img'); await caches.delete(KEPT); } catch(e) {}
+  ['unsaved', 'posts_cache', 'boards_cache', 'trash_cache', 'canvas_cache', 'notes_cache', 'pairs_cache', 'use_cache', 'links_cache', 'old_review_cache'].forEach(function(k) { localStorage.removeItem('m2_' + k); });
+  location.reload();
+}
+// Nothing loads or saves until this device's key opens the storage AND GitHub says it is private.
+async function prepareStore() {
+  if (!getGhToken()) { STORE_MSG = 'Add your storage key in Settings to open your photos.'; return false; }
+  // The image worker is a speed-up, never a gate: some iPhone browsers leave it waiting forever.
+  await Promise.race([shareKeyWithWorker().catch(function(e) { console.warn('image worker', e); }), lbDelay(4000)]);
+  try {
+    var ctl = new AbortController(), timer = setTimeout(function() { ctl.abort(); }, 15000), r, l;
+    try { r = fetch(REPO_API, { headers: ghHeaders(), cache: 'no-store', signal: ctl.signal }); l = versions(ctl.signal).catch(function(e) { return e; }); r = await r; l = await l; } finally { clearTimeout(timer); }
+    if (r.status === 401) { STORE_MSG = 'GitHub no longer accepts this key. Add a new one in Settings.'; return false; }
+    if (r.status === 404 || r.status === 403) { STORE_MSG = 'This key cannot open ' + GH_REPO + '. Give it access on GitHub, or add a new key in Settings.'; return false; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if ((await r.json()).private !== true) { STORE_MSG = GH_REPO + ' is public, so saving is off. Make it private on GitHub, then reload.'; return false; }
+    if (l) throw l;
+    // First run: create the empty lists. Existing files are never touched.
+    for (var name of ['posts.json', 'boards.json', 'trash.json', 'use.json', 'vectors.json']) {
+      if (SHAS[name]) continue;
+      var p = await fetch(ghUrl('data/' + name), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Create ' + name, content: btoa('[]') }) });
+      if (p.status === 403 || p.status === 404) { STORE_MSG = 'This key can read ' + GH_REPO + ' but not save to it. Its Contents permission must be Read and write.'; return false; }
+      if (p.ok) SHAS[name] = (await p.json()).content.sha; else if (p.status !== 409 && p.status !== 422) throw new Error('HTTP ' + p.status);
+    }
+    STORE_OK = true; STORE_MSG = '';
+    return true;
+  } catch(e) {
+    STORE_MSG = 'Could not reach GitHub. Showing what is saved on this device.';
+    console.warn('store check failed', e);
+    return false;
+  }
+}
+function lbDelay(ms) { return new Promise(function(res) { setTimeout(res, ms); }); }
+function ghBackoff(attempt) { return 400 * (attempt + 1) + Math.random() * 400; }
+
+// ── THE LISTS ────────────────────────────────────────────────────────────────
+// Photos, boards, the trash, ties, use and meaning are lists in data/ of the private repo. For each one this device keeps
+//   GH_BASE   the version it last saw on GitHub, item by item
+//   a copy    of that version, so a list is only downloaded again after it changed
+//   UNSAVED   what was changed here and is not on GitHub yet. Closing Moody does not lose it.
+// A save names the version it is based on. If another device saved in between, GitHub refuses it, and the two are merged
+// item by item: changes and deletes made here win, what the other device added or changed stays.
+// A list this device never saw is never saved, so a blank device cannot wipe the collection.
+var LISTS = {
+  'posts.json': { get: function() { return SEED_POSTS; }, set: function(v) { SEED_POSTS = v; }, key: _postKey, both: mergePost },
+  'boards.json': { get: function() { return BOARDS; }, set: function(v) { BOARDS = v; }, key: _boardKey, both: mergeBoard },
+  'trash.json': { get: function() { return TRASH; }, set: function(v) { TRASH = v; }, key: _trashKey },
+  'links.json': { get: function() { return LINKS; }, set: function(v) { LINKS = v; _linkMap = null; }, key: _postKey },
+  'use.json': { get: function() { return USE; }, set: function(v) { USE = v; }, key: _postKey },
+  'vectors.json': { get: function() { return VECS; }, set: function(v) { VECS = v; indexVecs(); }, key: _postKey }
+};
+var KEPT = 'moody-lists', GH_BASE = {}, SHAS = {}, UNSAVED = {}, _past = {}, _lookedAt = 0;
+try { UNSAVED = JSON.parse(localStorage.getItem('m2_unsaved') || '{}'); } catch(e) {}
+var _behind = Object.keys(UNSAVED).length > 0; // something is known to be missing on GitHub
+
+// What this device has that GitHub does not: item -> [as it was, as it is now]. null means it was not there, or is gone.
+function changesIn(file) {
+  var was = GH_BASE[file].map, now = ghMapOf(LISTS[file].get(), LISTS[file].key), d = {}, k;
+  for (k in now) if (now[k] !== was[k]) d[k] = [k in was ? was[k] : null, now[k]];
+  for (k in was) if (!(k in now)) d[k] = [was[k], null];
+  return d;
+}
+function remember(file) {
+  if (!GH_BASE[file]) return;
+  var d = changesIn(file);
+  if (Object.keys(d).length) UNSAVED[file] = d; else if (UNSAVED[file]) delete UNSAVED[file]; else return;
+  try { localStorage.setItem('m2_unsaved', JSON.stringify(UNSAVED)); } catch(e) { console.warn('no room to remember unsaved changes', e); }
+}
+async function keepCopy(file, sha, text) {
+  try { await (await caches.open(KEPT)).put('/' + file, new Response(text, { headers: { 'X-Version': sha } })); } catch(e) { console.warn('copy not kept', file, e); }
+}
+async function keptCopy(file) {
+  try { var r = await (await caches.open(KEPT)).match('/' + file); return r ? { sha: r.headers.get('X-Version'), list: await r.json() } : null; } catch(e) { return null; }
+}
+function setBase(file, sha, list) {
+  if (GH_BASE[file] && GH_BASE[file].sha) _past[GH_BASE[file].sha] = true; // an answer that arrives late is not news
+  delete _past[sha];
+  GH_BASE[file] = { sha: sha || null, map: ghMapOf(list, LISTS[file].key) };
+}
+// A version from GitHub comes in, and what is not saved yet goes back on top of it.
+function take(file, sha, list) {
+  var L = LISTS[file], d = GH_BASE[file] ? changesIn(file) : UNSAVED[file] || {}, was = {}, mine = [];
+  Object.keys(d).forEach(function(k) { if (d[k][0] !== null) was[k] = d[k][0]; if (d[k][1] !== null) mine.push(JSON.parse(d[k][1])); });
+  L.set(Object.keys(d).length ? ghMerge3(was, mine, list, L.key, L.both) : list);
+  setBase(file, sha, list); remember(file);
+}
+// One look at the folder tells which lists changed.
+async function versions(signal) {
+  var r = await fetch(ghUrl('data'), { headers: ghHeaders(), cache: 'no-store', signal: signal }), s = {};
+  if (r.status !== 404) { if (!r.ok) throw new Error('HTTP ' + r.status); (await r.json()).forEach(function(f) { s[f.name] = f.sha; }); }
+  SHAS = s; _lookedAt = Date.now();
+}
+async function download(file, sha) {
+  var r = await fetch(REPO_API + '/git/blobs/' + sha, { headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store' });
+  if (!r.ok) throw new Error(file + ' could not be read (HTTP ' + r.status + ')');
+  var text = await r.text(), list = JSON.parse(text);
+  if (!Array.isArray(list)) throw new Error(file + ' on GitHub is not a list.');
+  keepCopy(file, sha, text);
+  return list;
+}
+// Brings in a list if GitHub has a version this device has not seen yet. Answers whether it did.
+async function pull(file, refused) {
+  var sha = SHAS[file], b = GH_BASE[file];
+  if (!sha) { if (!b) take(file, null, []); return false; }
+  if (b && (b.sha === sha || (_past[sha] && !refused))) return false;
+  take(file, sha, await download(file, sha));
+  return true;
+}
+// First what this device kept, before anything is asked of GitHub.
+function wakeLists() {
+  return Promise.all(Object.keys(LISTS).map(async function(f) { var c = await keptCopy(f); if (c && Array.isArray(c.list) && !GH_BASE[f]) take(f, c.sha, c.list); }));
+}
+// Then only what changed. came(file, changed) runs as each list is there.
+function openLists(came) {
+  return ghSerialize(function() {
+    return Promise.all(Object.keys(LISTS).map(function(f) { return pull(f).catch(function(e) { console.warn(f + ' not loaded', e); return false; }).then(function(changed) { came(f, changed); }); }));
+  }).then(catchUp);
+}
+// Changes from another tab or device show up when he comes back to this one.
+function refreshLists() {
+  if (!STORE_OK) return Promise.resolve(0);
+  return ghSerialize(async function() {
+    var had = {}; SEED_POSTS.forEach(function(p) { had[p.id] = true; });
+    await versions();
+    await Promise.all(Object.keys(LISTS).map(function(f) { return pull(f).then(function(changed) { if (changed) listChanged(f); }); }));
+    return SEED_POSTS.filter(function(p) { return !had[p.id]; }).length;
+  });
+}
+
+// ── SAVING ───────────────────────────────────────────────────────────────────
+// Every write goes through one line, so no two ever race each other to the storage.
+// A change is remembered on this device at once and sent right away. While he sorts, changes wait for each other and go
+// together, at most once every PACE milliseconds. Photos go first, then boards, then the trash.
+var _ghWriteChain = Promise.resolve(), PACE = 0, _due = {}, _waiting = [], _dueTimer = null, _sentAt = 0, _againTimer = null;
+function ghSerialize(fn) {
+  var run = _ghWriteChain.then(function() { return fn(); });
+  _ghWriteChain = run.then(function(){}, function(){}); // never let the chain break
+  return run;
+}
+function save() {
+  var files = Array.from(arguments), p;
+  files.forEach(function(f) { remember(f); _due[f] = true; });
+  p = new Promise(function(done) { _waiting.push({ files: files, done: done }); });
+  if (!PACE) send(); else if (!_dueTimer) _dueTimer = setTimeout(send, Math.max(1000, _sentAt + PACE - Date.now()));
+  return p;
+}
+function savePace(ms) { PACE = ms; if (!ms) send(); }
+function send() {
+  clearTimeout(_dueTimer); _dueTimer = null;
+  var files = Object.keys(LISTS).filter(function(f) { return _due[f]; }), who = _waiting;
+  _due = {}; _waiting = [];
+  if (!files.length) return Promise.resolve();
+  return ghSerialize(async function() {
+    var out = {}, stop = null, chain = ['posts.json', 'boards.json', 'trash.json'];
+    _sentAt = Date.now();
+    for (var f of files) { var linked = chain.indexOf(f) >= 0; out[f] = linked && stop ? stop : await write(f); if (linked && !out[f].ok) stop = out[f]; }
+    who.forEach(function(w) { var bad = w.files.find(function(f) { return !out[f].ok; }); w.done(bad ? { ok: false, reason: out[bad].reason } : { ok: true, merged: w.files.some(function(f) { return out[f].merged; }) }); });
+    clearTimeout(_againTimer); if (files.some(function(f) { return !out[f].ok; })) { _behind = true; _againTimer = setTimeout(catchUp, 30000); }
+  });
+}
+async function write(file) {
+  var merged = false;
+  if (!getGhToken()) return { ok: false, reason: 'Connect Moody in Settings, then try again.' };
+  if (!STORE_OK) return { ok: false, reason: STORE_MSG || 'Still connecting to GitHub.' };
+  if (!GH_BASE[file]) return { ok: false, reason: file + ' has not loaded from GitHub on this device yet, so saving is blocked to protect your collection. Reload Moody and try again.' };
+  try {
+    for (var tries = 0; ; tries++) {
+      var b = GH_BASE[file], list = LISTS[file].get() || [], text = JSON.stringify(list), had = Object.keys(b.map).filter(function(k) { return file !== 'trash.json' || !isExpired(JSON.parse(b.map[k])); }).length;
+      if (!Object.keys(changesIn(file)).length) return { ok: true, merged: merged }; // GitHub has it all
+      if (had >= 10 && list.length < had * 0.5) return { ok: false, reason: 'Blocked: this save would shrink ' + file + ' from ' + had + ' to ' + list.length + ' items. Nothing was changed on GitHub.' };
+      var body = { message: 'Update ' + file, content: btoa(unescape(encodeURIComponent(text))) };
+      if (b.sha) body.sha = b.sha;
+      var r = await fetch(ghUrl('data/' + file), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) });
+      if (r.ok) {
+        var sha = (await r.json()).content.sha;
+        setBase(file, sha, JSON.parse(text)); keepCopy(file, sha, text); remember(file); // edits made while this was on its way still count as unsaved
+        return { ok: true, merged: merged };
+      }
+      if ((r.status !== 409 && r.status !== 422) || tries > 3) throw new Error('GitHub rejected the save (HTTP ' + r.status + '): ' + ((await r.json().catch(function() { return {}; })).message || 'unknown error'));
+      if (tries) await lbDelay(ghBackoff(tries));
+      await versions(); if (await pull(file, true)) merged = true; // another device saved first
+    }
+  } catch(e) {
+    console.error(file + ' sync failed', e);
+    return { ok: false, reason: e.message };
+  }
+}
+// What could not be saved earlier, here or before Moody was closed, is tried again.
+function catchUp() {
+  if (!_behind) return Promise.resolve();
+  if (!STORE_OK) { connect(); return Promise.resolve(); }
+  var l = Object.keys(UNSAVED).filter(function(f) { if (LISTS[f]) remember(f); return LISTS[f] && GH_BASE[f] && UNSAVED[f]; });
+  if (!l.length) { _behind = false; return Promise.resolve(); }
+  return save.apply(null, l).then(function(r) { if (r.ok) { _behind = false; toast('Your last changes are saved now.', 4000, 'ok'); } });
+}
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') send(); });
+window.addEventListener('online', backAgain);
+
+function syncPostsToGitHub() { scheduleVectors(); return save('posts.json'); }
+function syncBoardsToGitHub() { return save('boards.json'); }
+function syncTrashToGitHub() { return save('trash.json'); }
+function saveBoards(b) {
+  BOARDS = b;
+  return save('boards.json').then(function(r) { if (r.ok && r.merged) listChanged('boards.json'); return r; });
+}
+
 // SHARE INBOX: the iPhone Shortcut drops images in inbox/ and a job in the moody-data repo
 // tags and files them (tools/import_inbox.py there), so Moody never has to stay open.
 // Here we only say what is on its way and pick up new photos while the app is on screen.
 var _inboxBusy = false, _inboxAt = 0, _inboxTimer = null, _inboxSince = 0;
-// Merges photos saved elsewhere into this session. Unsaved edits made here stay.
-function pullPosts() {
-  return ghSerialize(async function() {
-    var r = await fetch(ghUrl('data/posts.json'), { headers: ghHeaders(), cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    var meta = await r.json(), base = GH_BASE['posts.json'];
-    if (!base || meta.sha === base.sha) return 0;
-    var txt = meta.content && meta.content.trim() ? meta.content : null;
-    if (!txt) {
-      var b = await fetch(REPO_API + '/git/blobs/' + meta.sha, { headers: ghHeaders(), cache: 'no-store' });
-      if (!b.ok) throw new Error('blob HTTP ' + b.status);
-      txt = (await b.json()).content;
-    }
-    var remote = JSON.parse(ghDecode(txt)), had = {};
-    if (!Array.isArray(remote)) throw new Error('posts.json is not a list');
-    SEED_POSTS.forEach(function(p) { had[p.id] = true; });
-    SEED_POSTS = ghMerge3(base.map, SEED_POSTS, remote, _postKey, mergePost);
-    ghSetBase('posts.json', meta.sha, remote, _postKey);
-    try { localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS)); } catch(e) {}
-    renderGrid(); scheduleVectors();
-    return SEED_POSTS.filter(function(p) { return !had[p.id]; }).length;
-  });
-}
 async function checkInbox() {
   clearTimeout(_inboxTimer);
   if (!STORE_OK || _inboxBusy || !GH_BASE['posts.json']) return;
@@ -283,7 +424,7 @@ async function checkInbox() {
     var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
     var files = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file'; }).map(function(f) { return f.name; }) : [];
     var n = files.reduce(function(t, f) { var z = f.match(/^batch-.*-(\d+)\.zip$/i); return t + (z ? +z[1] : /\.(jpe?g|png|webp|zip)$/i.test(f) ? 1 : 0); }, 0);
-    var added = await pullPosts(), web = l.ok || l.status === 404 ? webDone(files) : '', coming = Object.keys(webWaiting()).length;
+    var added = Date.now() - _lookedAt > 5000 ? await refreshLists() : 0, web = l.ok || l.status === 404 ? webDone(files) : '', coming = Object.keys(webWaiting()).length;
     if (web) toast(web + (added ? ' Find them in Sort or on their board.' : ''), 8000);
     else if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
     else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
@@ -294,9 +435,14 @@ async function checkInbox() {
   } catch(e) { console.warn('inbox check failed', e); }
   finally { _inboxBusy = false; }
 }
-document.addEventListener('visibilitychange', function() {
-  if (document.visibilityState === 'visible' && Date.now() - _inboxAt > 20000) checkInbox();
-});
+function backAgain() {
+  if (document.visibilityState !== 'visible') return;
+  if (!STORE_OK) { if (postsReady && getGhToken()) connect(); return; }
+  if (Date.now() - _inboxAt > 20000) checkInbox(); else if (Date.now() - _lookedAt > 3000) refreshLists().catch(function(e) { console.warn('refresh failed', e); });
+  catchUp();
+}
+document.addEventListener('visibilitychange', backAgain);
+window.addEventListener('focus', backAgain);
 
 // PREVIEWS: a 480px copy for grids. Anything without one falls back to the full image.
 function thumbUrl(post) {
@@ -424,21 +570,6 @@ async function embedTexts(texts) {
   if (!r.ok || !d.embeddings || d.embeddings.length !== texts.length) throw new Error('embedding failed (HTTP ' + r.status + ')' + (d.error ? ': ' + d.error.message : ''));
   return d.embeddings.map(function(e) { return e.values; });
 }
-async function loadVectors() {
-  try {
-    var r = await fetch(ghUrl('data/vectors.json'), { headers: ghHeaders(), cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    var meta = await r.json(), txt = meta.content && meta.content.trim() ? meta.content : null;
-    if (!txt) {
-      var b = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + meta.sha, { headers: ghHeaders(), cache: 'no-store' });
-      if (!b.ok) throw new Error('blob HTTP ' + b.status);
-      txt = (await b.json()).content;
-    }
-    VECS = JSON.parse(ghDecode(txt)); indexVecs();
-    ghSetBase('vectors.json', meta.sha, VECS, _postKey);
-    vecsReady = true; scheduleVectors();
-  } catch(e) { console.warn('meaning index not loaded', e); }
-}
 function scheduleVectors() { clearTimeout(_vecTimer); _vecTimer = setTimeout(updateVectors, 2500); }
 var _vecBusy = false;
 async function updateVectors() {
@@ -457,7 +588,7 @@ async function updateVectors() {
     todo.forEach(function(p, i) { fresh[p.id] = { id: p.id, h: strHash(texts[i]), v: packVec(vs[i]) }; });
     VECS = VECS.filter(function(e) { return live[e.id] && !fresh[e.id]; }).concat(Object.keys(fresh).map(function(k) { return fresh[k]; }));
     indexVecs();
-    var r = await ghSerialize(function() { return ghSafeWriteArray('vectors.json', function() { return VECS; }, function(v) { VECS = v; indexVecs(); }, _postKey); });
+    var r = await save('vectors.json');
     if (!r.ok) console.warn('meaning index not saved', r.reason);
     else if (todo.length === 50) scheduleVectors();
   } catch(e) { console.warn('meaning index update failed', e); }
@@ -510,111 +641,12 @@ function latelyScores(pool) {
   }).sort(function(a, b) { return b.s - a.s; });
 }
 let postsReady = false;
-
-// posts.json is now the single source of truth for ALL post metadata (1-478+),
-// replacing the old split where 1-120 lived hardcoded in this file and everything
-// else lived only in this device's localStorage (which meant it was invisible on
-// any other device, and silently lost if storage was ever cleared).
-async function loadAllPosts() {
-  // Instant paint from last-known-good local cache while the network fetch runs
-  try {
-    var cached = localStorage.getItem('m2_posts_cache');
-    if (cached) SEED_POSTS = JSON.parse(cached);
-  } catch(e) { /* ignore corrupt cache */ }
-
-  // Use the GitHub Contents API rather than raw.githubusercontent.com — the
-  // raw CDN has a real backend propagation delay for freshly-written files
-  // (confirmed: still stale 60+ seconds after a successful write in testing),
-  // which would make cross-device sync feel broken/unreliable. The Contents
-  // API is immediately consistent. Token is optional (60 req/hr unauthenticated
-  // is plenty for personal use) but used when available for a higher limit.
-  try {
-    var token = getGhToken();
-    var headers = { 'Accept': 'application/vnd.github.v3+json' };
-    if (token) headers['Authorization'] = 'token ' + token;
-    // posts.json has grown past the size where the Contents API will inline it
-    // (large files come back with content:"" ), so fetch in two steps: get the
-    // blob SHA via the Contents API, then pull the full body from the Git blob
-    // API, which always returns complete base64 regardless of file size. Both
-    // endpoints are immediately consistent (unlike the raw CDN).
-    var metaRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/posts.json', { headers: headers, cache: 'no-store' });
-    if (!metaRes.ok) throw new Error('contents HTTP ' + metaRes.status);
-    var meta = await metaRes.json();
-    var jsonStr;
-    if (meta.content && meta.content.trim()) {
-      // Small enough that Contents inlined it — use directly.
-      jsonStr = decodeURIComponent(escape(atob(meta.content.replace(/\n/g, ''))));
-    } else {
-      // Empty inline content — fetch the blob by SHA.
-      var blobRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + meta.sha, { headers: headers, cache: 'no-store' });
-      if (!blobRes.ok) throw new Error('blob HTTP ' + blobRes.status);
-      var blob = await blobRes.json();
-      jsonStr = decodeURIComponent(escape(atob(blob.content.replace(/\n/g, ''))));
-    }
-    var data = JSON.parse(jsonStr);
-    if (Array.isArray(data)) ghSetBase('posts.json', meta.sha, data, _postKey);
-    if (Array.isArray(data)) {
-      SEED_POSTS = data;
-      // Cache write is best-effort: posts.json can exceed the ~5MB localStorage
-      // quota, and a QuotaExceededError here must NOT discard the freshly fetched
-      // data (that was the old "changes revert" bug — a full cache would throw and
-      // leave the app on stale data). Fall back to trimming, then skip silently.
-      try {
-        localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS));
-      } catch(quotaErr) {
-        try {
-          localStorage.removeItem('m2_posts_cache');
-          localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS));
-        } catch(quotaErr2) {
-          // Still too big — run this session on fresh in-memory data, no cache.
-          console.warn('posts cache skipped (localStorage quota); using live data in memory', quotaErr2);
-        }
-      }
-    }
-  } catch(e) {
-    console.warn('Could not fetch posts.json from GitHub — using local cache (may be stale)', e);
-  }
-  postsReady = true;
-}
 function isHeld(p) { return !!(p.archived && p.archived.length); }
 function getAllPosts() {
   return archiveOpen || !SEED_POSTS.some(isHeld) ? SEED_POSTS : SEED_POSTS.filter(function(p) { return !isHeld(p); });
 }
-
-// Push the full current post list back to GitHub. This is what makes edits
-// (new uploads, re-tags, notes, deletes) permanent and synced across every
-// device — exactly the same guarantee posts 1-120 always had, now extended
-// to everything. Always verifies the write actually succeeded; never fails
-// silently.
-function lbDelay(ms) { return new Promise(function(res) { setTimeout(res, ms); }); }
-
-// ── GLOBAL WRITE QUEUE ──────────────────────────────────────────────────────
-// Every GitHub write (posts, boards, canvas, trash, image deletes) goes through
-// this single chain so no two writers ever race each other advancing the branch.
-// Concurrent writers were the source of the "is at X but expected Y" HTTP 409s:
-// e.g. sortDelete used to fire posts+boards+image writes simultaneously, and the
-// idle censor audit can write posts.json at any moment. Retries inside each
-// writer call the _raw function directly, so a retry never re-enters the queue.
-var _ghWriteChain = Promise.resolve();
-function ghSerialize(fn) {
-  var run = _ghWriteChain.then(function() { return fn(); });
-  _ghWriteChain = run.then(function(){}, function(){}); // never let the chain break
-  return run;
-}
-function ghBackoff(attempt) { return 400 * (attempt + 1) + Math.random() * 400; }
-
-// ── SAFE WRITES (safety patch 2026-11) ──────────────────────────────────────
-// Every JSON file remembers the version this device last loaded (GH_BASE).
-// Before saving, if GitHub has a newer version (another device saved), the
-// two are merged item by item instead of this device overwriting it:
-// local edits and deletes win, the other device's additions and edits are kept.
-// If this device never loaded the file (failed fetch), saving is refused, so a
-// blank or stale device can never wipe the collection.
-var GH_BASE = {}; // file -> { sha, map: {key: json} }
 function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
-function ghDecode(b64) { return decodeURIComponent(escape(atob(String(b64 || '').replace(/\n/g, '')))); }
 function ghMapOf(arr, keyFn) { var m = {}; (arr || []).forEach(function(it) { m[String(keyFn(it))] = JSON.stringify(it); }); return m; }
-function ghSetBase(file, sha, arr, keyFn) { GH_BASE[file] = { sha: sha || null, map: ghMapOf(arr, keyFn) }; }
 function ghMerge3(baseMap, local, remote, keyFn, both) {
   var localMap = {}; local.forEach(function(it) { localMap[String(keyFn(it))] = it; });
   var remoteKeys = {}; var out = [];
@@ -666,9 +698,9 @@ function mergeBoard(base, local, remote) {
     out.groups = (remote.groups || []).filter(function(g) { return by(local.groups, g.id) || !by(base.groups, g.id); }).map(function(g) {
       var l = by(local.groups, g.id), b = by(base.groups, g.id) || {};
       if (!l) return g;
-      var m = { id: g.id, name: l.name !== b.name ? l.name : g.name, pinned: !!l.pinned !== !!b.pinned ? !!l.pinned : !!g.pinned, parent: (l.parent || null) !== (b.parent || null) ? l.parent || null : g.parent || null, ids: ids(b.ids, l.ids, g.ids) };
-      ['pins', 'passed'].forEach(function(k) { if (b[k] || l[k] || g[k]) m[k] = ids(b[k], l[k], g[k]); });
-      var cv = (l.cover || '') !== (b.cover || '') ? l.cover : g.cover; if (cv) m.cover = cv;
+      var m = Object.assign({}, g);
+      Object.keys(Object.assign({}, b, l)).forEach(function(k) { if (JSON.stringify(l[k]) !== JSON.stringify(b[k])) { if (k in l) m[k] = l[k]; else delete m[k]; } });
+      ['ids', 'pins', 'passed'].forEach(function(k) { if (k === 'ids' || b[k] || l[k] || g[k]) m[k] = ids(b[k], l[k], g[k]); });
       return m;
     });
     (local.groups || []).forEach(function(g) { if (!by(base.groups, g.id) && !by(out.groups, g.id)) out.groups.push(g); });
@@ -676,302 +708,73 @@ function mergeBoard(base, local, remote) {
   if (local.lastAddedAt || remote.lastAddedAt) out.lastAddedAt = Math.max(local.lastAddedAt || 0, remote.lastAddedAt || 0);
   return out;
 }
-async function ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt, both) {
-  _attempt = _attempt || 0;
-  var token = getGhToken();
-  if (!token) return { ok: false, reason: 'Connect Moody in Settings, then try again.' };
-  var base = GH_BASE[file];
-  if (!base) return { ok: false, reason: file + ' never loaded from GitHub on this device, so saving is blocked to protect your collection. Reload the app and try again.' };
-  var api = 'https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/' + file;
-  var hdr = { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' };
-  try {
-    var getRes = await fetch(api, { headers: hdr, cache: 'no-store' });
-    var sha = null, remote = null;
-    if (getRes.ok) {
-      var meta = await getRes.json(); sha = meta.sha;
-      if (sha !== base.sha) {
-        var txt;
-        if (meta.content && meta.content.trim()) txt = ghDecode(meta.content);
-        else {
-          var bRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + sha, { headers: hdr, cache: 'no-store' });
-          if (!bRes.ok) throw new Error('Could not read current ' + file + ' (blob HTTP ' + bRes.status + ')');
-          txt = ghDecode((await bRes.json()).content);
-        }
-        remote = JSON.parse(txt);
-        if (!Array.isArray(remote)) throw new Error(file + ' on GitHub is not a list; not overwriting.');
-      }
-    } else if (getRes.status !== 404) {
-      throw new Error('Could not read current ' + file + ' (HTTP ' + getRes.status + ')');
-    }
-    var local = getLocal() || [];
-    var next = remote ? ghMerge3(base.map, local, remote, keyFn, both) : local;
-    // Shrink guard: never let one save drop more than half of a sizeable file.
-    var before = remote ? remote.length : Object.keys(base.map).length;
-    if (before >= 10 && next.length < before * 0.5) {
-      return { ok: false, reason: 'Blocked: this save would shrink ' + file + ' from ' + before + ' to ' + next.length + ' items. Nothing was changed on GitHub.' };
-    }
-    if (remote) setLocal(next);
-    var sent = JSON.stringify(next); // edits made while this save is in flight must still count as unsaved
-    var payload = { message: 'Update ' + file, content: btoa(unescape(encodeURIComponent(sent))) };
-    if (sha) payload.sha = sha;
-    var putRes = await fetch(api, { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    if (!putRes.ok) {
-      if (putRes.status === 409 && _attempt < 3) {
-        await lbDelay(ghBackoff(_attempt));
-        return ghSafeWriteArray(file, getLocal, setLocal, keyFn, _attempt + 1, both);
-      }
-      var errBody = await putRes.json().catch(function(){ return {}; });
-      throw new Error('GitHub rejected the save (HTTP ' + putRes.status + '): ' + (errBody.message || 'unknown error'));
-    }
-    var putJson = await putRes.json().catch(function(){ return {}; });
-    ghSetBase(file, putJson.content && putJson.content.sha, JSON.parse(sent), keyFn);
-    return { ok: true, merged: !!remote };
-  } catch(e) {
-    console.error(file + ' sync failed', e);
-    return { ok: false, reason: e.message };
-  }
-}
 function _postKey(p) { return p.id; }
 function _boardKey(b) { return b.id; }
 function _trashKey(t) { return t.post ? t.post.id : t.deletedAt; }
-
-function syncPostsToGitHub() { return ghSerialize(function() { return _syncPostsRaw(0); }); }
-async function _syncPostsRaw(_attempt) {
-  scheduleVectors();
-  try { localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS)); }
-  catch(e) { try { localStorage.removeItem('m2_posts_cache'); } catch(e2){} }
-  return ghSafeWriteArray('posts.json', function() { return SEED_POSTS; }, function(v) { SEED_POSTS = v; try { localStorage.setItem('m2_posts_cache', JSON.stringify(v)); } catch(e){} }, _postKey, 0, mergePost);
-}
 function getCrops() { try { return JSON.parse(localStorage.getItem('m2_crops') || '{}'); } catch(e) { return {}; } }
 function getCrop(id) { return getCrops()[id] || null; }
 
 var BOARDS = [];
 var boardsReady = false;
-
-// Boards were the last piece still using pure localStorage — this brings
-// them in line with posts.json's architecture. Because boards have been
-// diverging across devices for a while (real board data exists on more than
-// one device already), the very first sync needs a conscious choice rather
-// than silently picking a winner — see the confirm() below.
-async function loadAllBoards() {
-  try {
-    var cached = localStorage.getItem('m2_boards_cache');
-    if (cached) BOARDS = JSON.parse(cached);
-  } catch(e) { /* ignore corrupt cache */ }
-
-  var token = getGhToken();
-  var headers = { 'Accept': 'application/vnd.github.v3+json' };
-  if (token) headers['Authorization'] = 'token ' + token;
-  try {
-    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/boards.json', { headers: headers, cache: 'no-store' });
-    var remoteData = null;
-    if (res.ok) {
-      var meta = await res.json();
-      var jsonStr;
-      if (meta.content && meta.content.trim()) {
-        jsonStr = decodeURIComponent(escape(atob(meta.content.replace(/\n/g, ''))));
-      } else {
-        // Empty inline content (file grew past the Contents API inline limit) —
-        // fetch full body via the blob API by SHA.
-        var bRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + meta.sha, { headers: headers, cache: 'no-store' });
-        var bBlob = await bRes.json();
-        jsonStr = decodeURIComponent(escape(atob(bBlob.content.replace(/\n/g, ''))));
-      }
-      remoteData = JSON.parse(jsonStr);
-      if (Array.isArray(remoteData)) ghSetBase('boards.json', meta.sha, remoteData, _boardKey);
-    } else if (res.status === 404) {
-      ghSetBase('boards.json', null, [], _boardKey);
-    }
-    if (res.status === 404) remoteData = [];
-    if (Array.isArray(remoteData)) {
-      BOARDS = remoteData;
-      localStorage.setItem('m2_boards_cache', JSON.stringify(BOARDS));
-    }
-  } catch(e) {
-    console.warn('Could not fetch boards.json from GitHub — using local cache (may be stale)', e);
-  }
-  boardsReady = true;
-}
-
-function syncBoardsToGitHub() { return ghSerialize(function() { return _syncBoardsRaw(0); }); }
-async function _syncBoardsRaw(_attempt) {
-  try { localStorage.setItem('m2_boards_cache', JSON.stringify(BOARDS)); } catch(e) {}
-  return ghSafeWriteArray('boards.json', function() { return BOARDS; }, function(v) { BOARDS = v; try { localStorage.setItem('m2_boards_cache', JSON.stringify(v)); } catch(e){} }, _boardKey, 0, mergeBoard);
-}
-
-// Boards changed in another tab or device show up when you come back to this one.
-var _boardsPulledAt = 0;
-function pullBoards() {
-  if (!STORE_OK || !GH_BASE['boards.json'] || Date.now() - _boardsPulledAt < 3000) return Promise.resolve();
-  _boardsPulledAt = Date.now();
-  return ghSerialize(async function() {
-    var r = await fetch(ghUrl('data/boards.json'), { headers: ghHeaders(), cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    var meta = await r.json(), base = GH_BASE['boards.json'];
-    if (meta.sha === base.sha) return;
-    var txt = meta.content && meta.content.trim() ? meta.content : null;
-    if (!txt) {
-      var b = await fetch(REPO_API + '/git/blobs/' + meta.sha, { headers: ghHeaders(), cache: 'no-store' });
-      if (!b.ok) throw new Error('blob HTTP ' + b.status);
-      txt = (await b.json()).content;
-    }
-    var remote = JSON.parse(ghDecode(txt));
-    if (!Array.isArray(remote)) throw new Error('boards.json is not a list');
-    BOARDS = ghMerge3(base.map, BOARDS, remote, _boardKey, mergeBoard);
-    ghSetBase('boards.json', meta.sha, remote, _boardKey);
-    try { localStorage.setItem('m2_boards_cache', JSON.stringify(BOARDS)); } catch(e) {}
-    refreshBoardsView();
-  }).catch(function(e) { console.warn('board refresh failed', e); });
-}
-document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') pullBoards(); });
-window.addEventListener('focus', pullBoards);
 function getBoards() { return BOARDS; }
-function saveBoards(b) {
-  BOARDS = b;
-  return syncBoardsToGitHub().then(function(r) {
-    if (!r.ok) console.warn('Board change not permanently synced:', r.reason);
-    else if (r.merged) refreshBoardsView();
-    return r;
-  });
-}
 
-// ─── RECENTLY DELETED (TRASH) ────────────────────────────────────────────────
-// Deleting a photo no longer destroys it. Instead the full post object (plus
-// which boards it was in) moves into trash.json for 7 days, restorable from
-// the Deleted tab. The image file stays at images/{id}.jpg the whole time —
-// so trash thumbnails still render and restore is a pure JSON operation. The
-// file itself is only deleted when the trash entry expires or is purged.
-var TRASH = [];
-var trashReady = false;
-var TRASH_TTL_MS = 7 * 24 * 3600 * 1000;
-
-async function loadTrashFromGitHub() {
-  try {
-    var cached = localStorage.getItem('m2_trash_cache');
-    if (cached) TRASH = JSON.parse(cached);
-  } catch(e) {}
-  try {
-    var token = getGhToken();
-    var headers = { 'Accept': 'application/vnd.github.v3+json' };
-    if (token) headers['Authorization'] = 'token ' + token;
-    var res = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/trash.json', { headers: headers, cache: 'no-store' });
-    if (res.status === 404) { TRASH = []; ghSetBase('trash.json', null, [], _trashKey); trashReady = true; return; }
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    var meta = await res.json();
-    var jsonStr;
-    if (meta.content && meta.content.trim()) {
-      jsonStr = decodeURIComponent(escape(atob(meta.content.replace(/\n/g, ''))));
-    } else {
-      var blobRes = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + meta.sha, { headers: headers, cache: 'no-store' });
-      var blob = await blobRes.json();
-      jsonStr = decodeURIComponent(escape(atob(blob.content.replace(/\n/g, ''))));
-    }
-    var data = JSON.parse(jsonStr);
-    if (Array.isArray(data)) { TRASH = data; ghSetBase('trash.json', meta.sha, data, _trashKey); }
-    try { localStorage.setItem('m2_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
-  } catch(e) {
-    console.warn('Could not fetch trash.json — using local cache', e);
-  }
-  trashReady = true;
-}
-
-function syncTrashToGitHub() { return ghSerialize(function() { return _syncTrashRaw(0); }); }
-async function _syncTrashRaw(_attempt) {
-  try { localStorage.setItem('m2_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
-  return ghSafeWriteArray('trash.json', function() { return TRASH; }, function(v) { TRASH = v; try { localStorage.setItem('m2_trash_cache', JSON.stringify(v)); } catch(e){} }, _trashKey);
-}
-
-// The one true delete path. Removes the post from the collection and all
-// boards, records it in trash, and syncs everything in strict serial order.
+// ── RECENTLY DELETED ─────────────────────────────────────────────────────────
+var TRASH = [], trashReady = false, TRASH_TTL_MS = 7 * 24 * 3600 * 1000;
+function isExpired(t) { return Date.now() - (t.deletedAt || 0) > TRASH_TTL_MS; }
+// The one true delete path: out of the collection and every board, into the trash, saved together.
+// The image file stays until the trash lets go of it, so the picture still shows there and coming back is simple.
 function trashPost(postId) {
   var post = SEED_POSTS.find(function(p) { return p.id === postId; });
   if (!post) return Promise.resolve({ ok: false, reason: 'Post not found.' });
   var boardIds = getBoards().filter(function(b) { return (b.postIds || []).indexOf(postId) >= 0; }).map(function(b) { return b.id; });
   SEED_POSTS = SEED_POSTS.filter(function(p) { return p.id !== postId; });
-  var boards = getBoards();
-  boards.forEach(function(b) { b.postIds = (b.postIds || []).filter(function(pid) { return pid !== postId; }); });
-  BOARDS = boards;
+  getBoards().forEach(function(b) { b.postIds = (b.postIds || []).filter(function(pid) { return pid !== postId; }); });
   deleteCrop(postId);
   TRASH.push({ post: post, boardIds: boardIds, deletedAt: Date.now() });
-  try { localStorage.setItem('m2_trash_cache', JSON.stringify(TRASH)); } catch(e) {}
-  // Serialized writes: posts.json (source of truth) → boards.json → trash.json.
-  // The image file is intentionally NOT touched — it lives on until the trash
-  // entry expires, keeping the Deleted tab thumbnail alive and restore trivial.
-  return syncPostsToGitHub().then(function(r) {
-    if (!r.ok) throw new Error('posts.json did not save: ' + r.reason);
-    return syncBoardsToGitHub();
-  }).then(function(r) {
-    if (!r.ok) throw new Error('boards.json did not save: ' + r.reason);
-    return syncTrashToGitHub();
-  }).then(function(r) {
-    if (!r.ok) throw new Error('trash.json did not save: ' + r.reason);
-    return { ok: true };
-  }).catch(function(e) {
-    return { ok: false, reason: e.message };
-  });
+  return save('posts.json', 'boards.json', 'trash.json');
 }
-
 function restoreFromTrash(postId) {
-  var idx = TRASH.findIndex(function(t) { return t.post && t.post.id === postId; });
-  if (idx < 0) return Promise.resolve({ ok: false, reason: 'Not in trash.' });
-  var entry = TRASH[idx];
-  TRASH.splice(idx, 1);
+  var entry = TRASH.find(function(t) { return t.post && t.post.id === postId; });
+  if (!entry) return Promise.resolve({ ok: false, reason: 'Not in trash.' });
+  TRASH = TRASH.filter(function(t) { return t !== entry; });
   if (!SEED_POSTS.some(function(p) { return p.id === postId; })) SEED_POSTS.push(entry.post);
-  var boards = getBoards();
-  (entry.boardIds || []).forEach(function(bid) {
-    var b = boards.find(function(x) { return x.id === bid; });
-    if (b) { b.postIds = b.postIds || []; if (b.postIds.indexOf(postId) < 0) b.postIds.push(postId); }
-  });
-  BOARDS = boards;
-  return syncPostsToGitHub().then(function(r) {
-    if (!r.ok) throw new Error('posts.json did not save: ' + r.reason);
-    return syncBoardsToGitHub();
-  }).then(function(r) {
-    if (!r.ok) throw new Error('boards.json did not save: ' + r.reason);
-    return syncTrashToGitHub();
-  }).then(function(r) {
-    if (!r.ok) throw new Error('trash.json did not save: ' + r.reason);
-    return { ok: true };
-  }).catch(function(e) {
-    return { ok: false, reason: e.message };
+  getBoards().forEach(function(b) { if ((entry.boardIds || []).indexOf(b.id) >= 0 && (b.postIds = b.postIds || []).indexOf(postId) < 0) b.postIds.push(postId); });
+  return save('posts.json', 'boards.json', 'trash.json');
+}
+// For good: the entry first, then the files, so a photo is never listed without its picture.
+function emptyTrash(gone) {
+  var was = TRASH;
+  TRASH = TRASH.filter(function(t) { return gone.indexOf(t) < 0; });
+  return save('trash.json').then(function(r) {
+    if (!r.ok) { TRASH = was; remember('trash.json'); return r; }
+    return deleteFiles(gone.map(function(t) { return t.post; })).then(function() { return r; });
   });
 }
-
-// Permanently remove one trash entry: entry first, then its image file.
 function deleteForeverFromTrash(postId) {
-  var idx = TRASH.findIndex(function(t) { return t.post && t.post.id === postId; });
-  if (idx < 0) return Promise.resolve({ ok: false, reason: 'Not in trash.' });
-  var entry = TRASH[idx];
-  TRASH.splice(idx, 1);
-  return syncTrashToGitHub().then(function(r) {
-    if (!r.ok) throw new Error('trash.json did not save: ' + r.reason);
-    return deleteImageFileFromGitHub(entry.post);
-  }).then(function() {
-    return { ok: true };
-  }).catch(function(e) {
-    return { ok: false, reason: e.message };
-  });
+  var t = TRASH.filter(function(t) { return t.post && t.post.id === postId; });
+  return t.length ? emptyTrash(t) : Promise.resolve({ ok: false, reason: 'Not in trash.' });
 }
-
-// Run once at boot: expire anything older than 7 days. Image files for expired
-// entries are deleted (best-effort), then trash.json is written once.
-function purgeExpiredTrash() {
-  var now = Date.now();
-  var expired = TRASH.filter(function(t) { return now - (t.deletedAt || 0) > TRASH_TTL_MS; });
-  if (!expired.length) return Promise.resolve();
-  var previous = TRASH;
-  TRASH = TRASH.filter(function(t) { return now - (t.deletedAt || 0) <= TRASH_TTL_MS; });
-  // Record the purge first; delete image files only once trash.json saved.
-  return syncTrashToGitHub().then(function(r) {
-    if (!r || !r.ok) { TRASH = previous; return; }
-    var chain = Promise.resolve();
-    expired.forEach(function(t) {
-      chain = chain.then(function() { return deleteImageFileFromGitHub(t.post); });
-    });
-    return chain;
-  }).then(function() {
-    if (document.getElementById('deletedPage').style.display !== 'none') renderDeleted();
-  });
+// At every start: what has been in the trash for seven days goes.
+function purgeExpiredTrash() { var old = TRASH.filter(isExpired); return old.length ? emptyTrash(old) : Promise.resolve(); }
+async function ghApi(path, body, method) {
+  var r = await fetch(REPO_API + '/' + path, { method: method || (body ? 'POST' : 'GET'), headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), cache: 'no-store', body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+// Removes the files of photos that are gone for good, all in one save.
+function deleteFiles(posts) {
+  var want = {}, live = {};
+  SEED_POSTS.forEach(function(p) { live[p.id] = true; });
+  posts.forEach(function(p) { if (p && !live[p.id]) [p.image, p.thumb, p.original].forEach(function(u) { var m = u && u.match(/\/((?:images|thumbs|originals)\/[^\/?#]+)/); if (m) want[m[1]] = true; }); });
+  return ghSerialize(async function() {
+    for (var tries = 0; tries < 4; tries++) {
+      var at = (await ghApi('git/ref/heads/main')).object.sha, tree = (await ghApi('git/commits/' + at)).tree.sha, dirs = (await ghApi('git/trees/' + tree)).tree, gone = [];
+      for (var d of dirs) if (/^(images|thumbs|originals)$/.test(d.path)) (await ghApi('git/trees/' + d.sha)).tree.forEach(function(f) { if (want[d.path + '/' + f.path]) gone.push({ path: d.path + '/' + f.path, mode: '100644', type: 'blob', sha: null }); });
+      if (!gone.length) return;
+      var t = await ghApi('git/trees', { base_tree: tree, tree: gone }), c = await ghApi('git/commits', { message: 'Remove the files of ' + posts.length + (posts.length === 1 ? ' photo' : ' photos') + ' deleted for good', tree: t.sha, parents: [at] });
+      try { await ghApi('git/refs/heads/main', { sha: c.sha }, 'PATCH'); return; } catch(e) { if (e.status !== 422 && e.status !== 409) throw e; await lbDelay(ghBackoff(tries)); } // something else was saved in between
+    }
+  }).catch(function(e) { console.warn('photo files not removed', e); }); // a leftover file is invisible in Moody
 }
 function siteName(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e) { return 'the page'; } }
 function isWeb(u) { return /^https?:\/\//i.test(u); }
@@ -1066,31 +869,7 @@ function suggestPhotosForBoard(board, n) {
 }
 // CONNECT: sixteen photos, he taps the ones that belong together. Each round is kept in data/links.json.
 var LINKS = [], _linkMap = null, _linkRound = null, _linkTimer = null, _linkSeen = {};
-function cacheLinks() { try { localStorage.setItem('m2_links_cache', JSON.stringify(LINKS)); } catch(e) {} }
-async function loadLinks() {
-  try { LINKS = JSON.parse(localStorage.getItem('m2_links_cache') || '[]'); } catch(e) { LINKS = []; }
-  _linkMap = null;
-  try {
-    var r = await fetch(ghUrl('data/links.json'), { headers: ghHeaders(), cache: 'no-store' }), remote = [], sha = null;
-    if (r.ok) { var meta = await r.json(); remote = JSON.parse(ghDecode(meta.content) || '[]'); sha = meta.sha; }
-    else if (r.status !== 404) throw new Error('HTTP ' + r.status); // 404: he has not connected anything yet
-    var pending = LINKS.filter(function(n) { return n.pending && !remote.some(function(x) { return x.id === n.id; }); });
-    ghSetBase('links.json', sha, remote, _postKey);
-    LINKS = remote.concat(pending); _linkMap = null; cacheLinks();
-    if (pending.length) syncLinks();
-  } catch(e) { console.warn('connections not loaded, using this device', e); }
-}
-function syncLinks() {
-  clearTimeout(_linkTimer); _linkTimer = null;
-  return ghSerialize(async function() {
-    var sent = LINKS.filter(function(n) { return n.pending; });
-    sent.forEach(function(n) { delete n.pending; });
-    var r = await ghSafeWriteArray('links.json', function() { return LINKS; }, function(v) { LINKS = v; _linkMap = null; }, _postKey);
-    if (!r.ok) { sent.forEach(function(n) { n.pending = true; }); notSynced(r.reason); }
-    cacheLinks();
-    return r;
-  });
-}
+function syncLinks() { clearTimeout(_linkTimer); _linkTimer = null; return save('links.json').then(function(r) { if (!r.ok) notSynced(r.reason); return r; }); }
 document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden' && _linkTimer) syncLinks(); });
 // How strongly two photos were tied by hand: up when picked together, slightly down when one was picked and the other passed over.
 function linkMap() {
@@ -1263,51 +1042,63 @@ function spread(posts, of) {
 }
 
 function bustUrl(post) { if (LOCAL_IMG[post.id]) return LOCAL_IMG[post.id]; return post.image ? post.image + '?v=' + (post.rev || post.id) : ''; }
-
-// BOARDS
-// Opens are counted on this device and fade over two weeks. Adding a photo counts too, and is shared between devices.
-function boardUse() { try { return JSON.parse(localStorage.getItem('m2_board_use') || '{}'); } catch(e) { return {}; } }
+// USE: which boards he opened and which photos he has seen, by day and never by the minute. It steers what comes first.
+// Every browser keeps its own line in data/use.json, so two of them never overwrite each other and all of them count.
+var USE = [], SEEN = {}, _openedAt = {}, _seenTimer = null, _useTimer = null, _useSentAt = 0;
+try { SEEN = JSON.parse(localStorage.getItem('m2_seen') || '{}'); } catch(e) {}
+function dayOf(t) { return new Date(t).setHours(0, 0, 0, 0); }
+function dayName(t) { return new Date(t).toLocaleDateString('en-CA'); } // 2026-12-31
+function byDay(o) { var r = {}; Object.keys(o || {}).forEach(function(k) { r[k] = o[k].map(dayOf); }); return r; }
+function boardUse() { try { return byDay(JSON.parse(localStorage.getItem('m2_board_use') || '{}')); } catch(e) { return {}; } }
 function noteBoardOpen(id) {
   var u = boardUse(), now = Date.now();
   u[id] = (u[id] || []).filter(function(t) { return now - t < 60 * 864e5; });
-  if (!u[id].length || now - u[id][u[id].length - 1] > 6e4) u[id].push(now); // going back and forth is one visit
-  u[id] = u[id].slice(-60);
+  if (now - (_openedAt[id] || 0) > 6e4) u[id].push(dayOf(now)); // going back and forth is one visit
+  _openedAt[id] = now; u[id] = u[id].slice(-60);
   try { localStorage.setItem('m2_board_use', JSON.stringify(u)); } catch(e) {}
   syncUseSoon();
 }
-// Each device keeps its own list of opens in data/use.json, so two devices never overwrite each other.
-var USE = [], _useTimer = null, _useSentAt = 0;
+function noteSeen(id) {
+  var d = dayOf(Date.now());
+  if (SEEN[id] === d) return;
+  SEEN[id] = d; clearTimeout(_seenTimer); _seenTimer = setTimeout(keepSeen, 1500);
+}
+function keepSeen() { clearTimeout(_seenTimer); _seenTimer = null; try { localStorage.setItem('m2_seen', JSON.stringify(SEEN)); } catch(e) {} syncUseSoon(); }
+function lastSeen() { // photo -> the last day any of his browsers showed it
+  var l = Object.assign({}, SEEN), me = deviceId();
+  USE.forEach(function(d) { if (d.id !== me) Object.keys(d.seen || {}).forEach(function(n) { var t = new Date(n + 'T00:00').getTime(); d.seen[n].forEach(function(i) { if (!(l[i] >= t)) l[i] = t; }); }); });
+  return l;
+}
 function deviceId() {
   var id = localStorage.getItem('m2_device');
   if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { localStorage.setItem('m2_device', id); } catch(e) {} }
   return id;
 }
-async function loadUse() {
-  try { USE = JSON.parse(localStorage.getItem('m2_use_cache') || '[]'); } catch(e) { USE = []; }
-  try {
-    var r = await fetch(ghUrl('data/use.json'), { headers: ghHeaders(), cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    var meta = await r.json(), remote = JSON.parse(ghDecode(meta.content) || '[]');
-    ghSetBase('use.json', meta.sha, remote, _postKey); USE = remote;
-    try { localStorage.setItem('m2_use_cache', JSON.stringify(USE)); } catch(e) {}
-    var mine = USE.find(function(d) { return d.id === deviceId(); });
-    if (JSON.stringify(mine ? mine.opens : {}) !== JSON.stringify(boardUse())) syncUseSoon();
-  } catch(e) { console.warn('board use not loaded, using this device', e); }
+function myUse() {
+  var seen = {}, live = {};
+  SEED_POSTS.forEach(function(p) { live[p.id] = true; });
+  Object.keys(SEEN).forEach(function(i) { if (live[i]) { var d = dayName(SEEN[i]); (seen[d] = seen[d] || []).push(i); } });
+  return { id: deviceId(), at: dayOf(Date.now()), opens: boardUse(), seen: seen };
 }
 function syncUseSoon() { clearTimeout(_useTimer); _useTimer = setTimeout(syncUse, Math.max(20000, _useSentAt + 6e5 - Date.now())); } // at most every 10 minutes
 function syncUse() {
   clearTimeout(_useTimer); _useTimer = null;
-  if (!STORE_OK || !GH_BASE['use.json']) return Promise.resolve();
+  if (!STORE_OK || !GH_BASE['use.json'] || !SEED_POSTS.length) return Promise.resolve();
   _useSentAt = Date.now();
-  var me = { id: deviceId(), at: _useSentAt, opens: boardUse() };
-  USE = USE.filter(function(d) { return d.id !== me.id && _useSentAt - (d.at || 0) < 90 * 864e5; }).concat(me);
-  return ghSerialize(function() { return ghSafeWriteArray('use.json', function() { return USE; }, function(v) { USE = v; }, _postKey); }).then(function(r) { if (!r.ok) console.warn('board use not synced', r.reason); });
+  var me = myUse();
+  USE = USE.filter(function(d) { return d.id !== me.id && _useSentAt - (d.at || 0) < 90 * 864e5; })
+    .map(function(d) { return d.at === dayOf(d.at || 0) ? d : Object.assign({}, d, { at: dayOf(d.at || 0), opens: byDay(d.opens) }); }).concat(me); // lines from 2.8 lose their exact times once
+  return save('use.json').then(function(r) { if (!r.ok) console.warn('use not synced', r.reason); });
 }
-document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden' && _useTimer && Date.now() - _useSentAt > 6e4) syncUse(); });
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState !== 'hidden') return;
+  if (_seenTimer) keepSeen();
+  if (_useTimer && Date.now() - _useSentAt > 6e4) syncUse();
+});
 function allUse() {
-  var u = {}, me = deviceId(), mine = boardUse();
+  var u = {}, me = deviceId();
   function add(o) { Object.keys(o || {}).forEach(function(k) { u[k] = (u[k] || []).concat(o[k]); }); }
-  add(mine); USE.forEach(function(d) { if (d.id !== me) add(d.opens); });
+  add(boardUse()); USE.forEach(function(d) { if (d.id !== me) add(d.opens); });
   Object.keys(u).forEach(function(k) { u[k].sort(function(a, b) { return a - b; }); });
   return u;
 }
@@ -1706,50 +1497,6 @@ async function findCopies(files, metas, keep) {
     if (twin) out.push({ i: i, file: files[i], p: twin });
   }
   return out;
-}
-
-// Delete the actual hosted image file for a post from the repo, so deleting a
-// photo no longer leaves an orphaned file behind (the 553-vs-514 gap). Failure
-// here is non-fatal — an orphan file is invisible in the app and was the old
-// status quo anyway — so it's logged, never alerted. Retries once on 409.
-function deleteImageFileFromGitHub(post) {
-  return ghSerialize(async function() {
-    await _deleteImageFileRaw(post, 0);
-    if (post && post.thumb) await _deleteImageFileRaw({ id: post.id, image: post.thumb }, 0);
-    if (post && post.original) await _deleteImageFileRaw({ id: post.id, image: post.original }, 0);
-  });
-}
-function _deleteImageFileRaw(post, _attempt) {
-  _attempt = _attempt || 0;
-  var token = getGhToken();
-  if (!token || !post || !post.image) return Promise.resolve();
-  var m = post.image.match(/\/((?:images|thumbs|originals)\/[^\/?#]+)/);
-  if (!m) return Promise.resolve();
-  var path = m[1];
-  return fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/' + path, {
-    headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' },
-    cache: 'no-store'
-  }).then(function(r) {
-    if (r.status === 404) return null; // already gone — nothing to do
-    if (!r.ok) throw new Error('read failed (HTTP ' + r.status + ')');
-    return r.json();
-  }).then(function(meta) {
-    if (!meta) return null;
-    return fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/' + path, {
-      method: 'DELETE',
-      headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: 'Delete image for post ' + post.id, sha: meta.sha })
-    });
-  }).then(function(delRes) {
-    if (delRes && !delRes.ok) {
-      if (delRes.status === 409 && _attempt < 3) {
-        return lbDelay(ghBackoff(_attempt)).then(function() { return _deleteImageFileRaw(post, _attempt + 1); });
-      }
-      throw new Error('delete failed (HTTP ' + delRes.status + ')');
-    }
-  }).catch(function(e) {
-    console.warn('Could not delete image file for post', post && post.id, e);
-  });
 }
 
 function deleteCrop(id) {

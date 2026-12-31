@@ -14,7 +14,7 @@ check('Sort: swipe up files, left skips, down deletes, undo brings back', async 
   is(await d.run(f => getBoards().find(b => b.id === f.to).postIds.includes(f.id), first), 'swipe up did not file the photo');
   const second = await d.run(() => sortQueue[sortIndex].id); await d.drag(mid, [Math.max(6, mid[0] - 300), mid[1]]); await until(d, i => sortQueue[sortIndex] && sortQueue[sortIndex].id !== i, second); await wait(350);
   const third = await d.run(() => sortQueue[sortIndex].id); await d.drag(mid, [mid[0], mid[1] + 300]); await until(d, i => !SEED_POSTS.some(p => p.id === i), third); await wait(400);
-  await d.run(() => sortUndo()); await until(d, i => SEED_POSTS.some(p => p.id === i), third); await wait(300);
+  await d.run(() => sortUndo()); await until(d, i => SEED_POSTS.some(p => p.id === i), third); await wait(300); await d.run(() => leaveSort());
   await settled(d); const boards = await stored('boards.json'), posts = await stored('posts.json');
   is(boards.find(b => b.id === first.to).postIds.includes(first.id), 'the filed photo was not saved'); is(posts.some(p => p.id === third), 'the restored photo is missing from the stored list');
 });
@@ -37,5 +37,52 @@ check('two devices keep each other\u2019s changes', async d => {
 });
 check('photos shared from the phone show up', async d => {
   await open(d); await elsewhere('posts.json', l => { l.push(Object.assign({}, l[0], { id: '2999', added_at: new Date().toISOString() })); });
-  await d.run(() => checkInbox()); await until(d, () => SEED_POSTS.some(p => p.id === '2999'));
+  await d.run(() => { _lookedAt = 0; checkInbox(); }); await until(d, () => SEED_POSTS.some(p => p.id === '2999'));
+});
+check('a second start downloads only what changed', async d => {
+  await open(d); await settled(d); await wait(500); await log(true); await open(d, { keep: true }); await wait(1200);
+  const down = (await log()).filter(x => x.m === 'GET' && /git\/blobs|contents\/data\//.test(x.path) && !/use\.json/.test(x.path)); is(!down.length, 'downloaded again: ' + down.map(x => x.path).join(' '));
+  await elsewhere('boards.json', b => { b[3].name = 'Paintings, new name'; }); await log(true); await open(d, { keep: true }); await until(d, () => getBoards().some(b => b.name === 'Paintings, new name'));
+  is((await log()).filter(x => /git\/blobs/.test(x.path) && !/use\.json/.test(x.path)).length === 1, 'more than the one changed list was downloaded');
+});
+check('a heart downloads nothing', async d => {
+  await open(d); await settled(d); await log(true); await d.run(() => toggleMark(SEED_POSTS[7].id, 'liked')); await wait(2600);
+  const l = (await log()).filter(x => /gh|contents|git/.test(x.path)); is(l.length === 1 && l[0].m === 'PUT', 'calls: ' + l.map(x => x.m + ' ' + x.path).join(', '));
+});
+check('fast swipes are saved together, and leaving Sort saves at once', async d => {
+  await open(d); await settled(d); const n = (await saves()).length; await d.run(() => { showSort(); setSortFilter('all'); }); await wait(500);
+  for (let i = 0; i < 8; i++) { await d.run(() => sortQuick()); await wait(320); }
+  const during = (await saves()).length - n; await d.run(() => leaveSort()); await wait(500); await settled(d); const all = (await saves()).slice(n).filter(x => x.path === 'data/boards.json').length;
+  is(during <= 1 && all >= 1 && all <= 2, 'saves while swiping ' + during + ', in all ' + all);
+  const here = await d.run(() => getBoards()), there = await stored('boards.json');
+  is(here.length === there.length && here.every((b, i) => JSON.stringify(b.postIds) === JSON.stringify(there[i].postIds)), 'what is stored is not what is on screen');
+});
+check('a change that could not be saved survives closing Moody', async d => {
+  await open(d); await settled(d); await ask('/_fail?n=99');
+  await d.run(() => { const b = getBoards().find(x => x.id === '13'); b.postIds.push('2003'); saveBoards(getBoards()); toggleMark('2010', 'liked'); trashPost('2020'); }); await wait(2600);
+  await elsewhere('boards.json', b => { b.find(x => x.id === '13').postIds.push('2004'); }); await ask('/_fail?n=0'); await open(d, { keep: true }); await settled(d);
+  const b = (await stored('boards.json')).find(x => x.id === '13').postIds, p = await stored('posts.json');
+  is(b.includes('2003') && b.includes('2004'), 'board lost a photo'); is(p.find(x => x.id === '2010').liked, 'heart lost'); is(!p.some(x => x.id === '2020') && (await stored('trash.json')).some(t => t.post.id === '2020'), 'delete lost');
+  is(await d.run(() => !localStorage.getItem('m2_unsaved') || localStorage.getItem('m2_unsaved') === '{}'), 'still thinks something is unsaved');
+});
+check('the trash empties itself after seven days, in one save', async d => {
+  await open(d); await settled(d); await wait(800); const t = await stored('trash.json'); is(t.length === 3, t.length + ' left in the trash');
+  const c = await saves(); is(c.filter(x => x.verb === 'TREE').length === 1 && !c.some(x => x.verb === 'DELETE'), 'saves: ' + c.map(x => x.verb + ' ' + x.path).join(', '));
+  is((await ask('/_file?path=images/' + t[0].post.id + '.jpg')).status === 200, 'a photo still in the trash lost its picture');
+});
+check('a wiped list is never saved over a full one', async d => {
+  await open(d); await settled(d); const r = await d.run(() => { SEED_POSTS = SEED_POSTS.slice(0, 20); return save('posts.json'); }); is(!r.ok && /Blocked/.test(r.reason), 'it was saved'); is((await stored('posts.json')).length > 100, 'the stored list shrank');
+});
+check('use is kept by day, never by the minute', async d => {
+  await elsewhere('use.json', u => { u.push({ id: 'old', at: Date.now() - 36e5, opens: { 11: [Date.now() - 36e5, Date.now() - 72e5] } }); });
+  await open(d); await d.run(() => { openBoardFrom(null, '12', 'boards'); noteSeen('2001'); keepSeen(); return syncUse(); }); await settled(d);
+  const u = await stored('use.json'), midnight = t => new Date(t).getHours() + new Date(t).getMinutes() === 0;
+  is(u.length === 2 && u.every(x => midnight(x.at) && Object.values(x.opens).every(l => l.every(midnight))), 'exact times: ' + JSON.stringify(u).slice(0, 300)); is(Object.values(u.find(x => x.id !== 'old').seen).flat().includes('2001'), 'seen photo missing');
+});
+check('a merge keeps what this version does not know', async d => {
+  await open(d); await elsewhere('boards.json', b => { b[0].groups[1].later = 'kept'; b[0].tone = 'red'; }); await d.run(() => { const b = getBoards()[0]; b.groups[1].name = 'Dots, renamed'; return saveBoards(getBoards()); }); await settled(d);
+  const b = (await stored('boards.json'))[0]; is(b.groups[1].later === 'kept' && b.tone === 'red' && b.groups[1].name === 'Dots, renamed', JSON.stringify(b.groups[1]).slice(0, 200));
+});
+check('a dead key says so and loses nothing', async d => {
+  await open(d); await settled(d); await d.run(() => localStorage.setItem('lb_gh_token', 'dead')); await d.go(HOME); await until(d, () => /no longer accepts/.test(document.getElementById('toast').textContent)); is(await d.run(() => SEED_POSTS.length) > 100, 'photos are gone from the screen');
 });
