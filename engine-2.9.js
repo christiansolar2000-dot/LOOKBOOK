@@ -178,7 +178,7 @@ async function forgetDevice() {
 }
 async function prepareStore() {
   if (!getGhToken()) {
-    STORE_MSG = new URLSearchParams(location.search).has('board') ? 'This board is private.' : 'Add your storage key in Settings to open your photos.';
+    STORE_MSG = 'Add your storage key in Settings to open your photos.';
     return false;
   }
   // The image worker is a speed-up, never a gate: some iPhone browsers leave it waiting forever.
@@ -197,7 +197,7 @@ async function prepareStore() {
     var l = await fetch(ghUrl('data'), { headers: ghHeaders(), cache: 'no-store' }), have = {};
     if (l.ok) (await l.json()).forEach(function(f) { have[f.name] = true; });
     else if (l.status !== 404) throw new Error('HTTP ' + l.status);
-    var want = { 'posts.json': '[]', 'boards.json': '[]', 'trash.json': '[]', 'notes.json': '[]', 'pairs.json': '[]', 'use.json': '[]', 'vectors.json': '[]', 'canvas.json': '{}' };
+    var want = { 'posts.json': '[]', 'boards.json': '[]', 'trash.json': '[]', 'use.json': '[]', 'vectors.json': '[]' };
     for (var name in want) {
       if (have[name]) continue;
       var p = await fetch(ghUrl('data/' + name), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Create ' + name, content: btoa(want[name]) }) });
@@ -271,27 +271,26 @@ function pullPosts() {
     SEED_POSTS = ghMerge3(base.map, SEED_POSTS, remote, _postKey, mergePost);
     ghSetBase('posts.json', meta.sha, remote, _postKey);
     try { localStorage.setItem('m2_posts_cache', JSON.stringify(SEED_POSTS)); } catch(e) {}
-    buildPills(); renderGrid(); scheduleVectors();
+    renderGrid(); scheduleVectors();
     return SEED_POSTS.filter(function(p) { return !had[p.id]; }).length;
   });
 }
 async function checkInbox() {
   clearTimeout(_inboxTimer);
-  if (!STORE_OK || _inboxBusy || VIEW_ONLY || !GH_BASE['posts.json']) return;
+  if (!STORE_OK || _inboxBusy || !GH_BASE['posts.json']) return;
   _inboxBusy = true; _inboxAt = Date.now();
   try {
     var l = await fetch(ghUrl('inbox'), { headers: ghHeaders(), cache: 'no-store' });
     var files = l.ok ? (await l.json()).filter(function(f) { return f.type === 'file'; }).map(function(f) { return f.name; }) : [];
     var n = files.reduce(function(t, f) { var z = f.match(/^batch-.*-(\d+)\.zip$/i); return t + (z ? +z[1] : /\.(jpe?g|png|webp|zip)$/i.test(f) ? 1 : 0); }, 0);
-    var added = await pullPosts(), web = l.ok || l.status === 404 ? webDone(files) : '', old = oldWaiting() + Object.keys(webWaiting()).length;
-    dropUndone();
+    var added = await pullPosts(), web = l.ok || l.status === 404 ? webDone(files) : '', coming = Object.keys(webWaiting()).length;
     if (web) toast(web + (added ? ' Find them in Sort or on their board.' : ''), 8000);
     else if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
     else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
     var untagged = SEED_POSTS.filter(function(p) { return p.needs_tags; }).length;
-    _inboxSince = n || old || untagged ? _inboxSince || Date.now() : 0;
+    _inboxSince = n || coming || untagged ? _inboxSince || Date.now() : 0;
     // Look again while some are waiting, for up to 15 minutes.
-    if ((n || old || untagged) && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
+    if ((n || coming || untagged) && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
   } catch(e) { console.warn('inbox check failed', e); }
   finally { _inboxBusy = false; }
 }
@@ -443,7 +442,7 @@ async function loadVectors() {
 function scheduleVectors() { clearTimeout(_vecTimer); _vecTimer = setTimeout(updateVectors, 2500); }
 var _vecBusy = false;
 async function updateVectors() {
-  if (!vecsReady || !postsReady || !GH_BASE['posts.json'] || VIEW_ONLY || !getGhToken() || !getGeminiKey()) return;
+  if (!vecsReady || !postsReady || !GH_BASE['posts.json'] || !getGhToken() || !getGeminiKey()) return;
   if (_vecBusy) return scheduleVectors();
   var live = {};
   SEED_POSTS.forEach(function(p) { live[p.id] = true; });
@@ -476,9 +475,6 @@ function linkedMatches(term, skip) {
     return ts.some(function(t) { return link[t]; }) && ts.every(function(t) { return link[t] || match(p, t); });
   }).reverse();
 }
-
-// LATELY: suggestions from recent activity on this device. A lens you open, never a reorder of All.
-var LATELY_MIN = 8;
 function latelyOn() { return localStorage.getItem('m2_lately_off') !== '1'; }
 function getSearches() { try { return JSON.parse(localStorage.getItem('m2_searches') || '[]'); } catch(e) { return []; } }
 function rememberSearch(t) {
@@ -512,35 +508,6 @@ function latelyScores(pool) {
     if (mix && v && v.length === mix.length) s += 2 * dot(mix, v);
     return { p: p, s: opened[p.id] ? s * 0.4 : s };
   }).sort(function(a, b) { return b.s - a.s; });
-}
-
-// TEST NOTES: one line per annoyance, saved with the page it was written on.
-var NOTES = [];
-function cacheNotes() { try { localStorage.setItem('m2_notes_cache', JSON.stringify(NOTES)); } catch(e) {} }
-async function loadNotes() {
-  try { NOTES = JSON.parse(localStorage.getItem('m2_notes_cache') || '[]'); } catch(e) { NOTES = []; }
-  var token = getGhToken(), h = { 'Accept': 'application/vnd.github.v3+json' };
-  if (token) h['Authorization'] = 'token ' + token;
-  try {
-    var r = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/contents/data/notes.json', { headers: h, cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    var meta = await r.json(), remote = JSON.parse(ghDecode(meta.content) || '[]');
-    var pending = NOTES.filter(function(n) { return n.pending && !remote.some(function(x) { return x.id === n.id; }); });
-    ghSetBase('notes.json', meta.sha, remote, function(n) { return n.id; });
-    NOTES = remote.concat(pending);
-    cacheNotes();
-    if (pending.length) syncNotes();
-  } catch(e) { console.warn('notes not loaded, using this device', e); }
-}
-function syncNotes() {
-  return ghSerialize(async function() {
-    var sent = NOTES.filter(function(n) { return n.pending; });
-    sent.forEach(function(n) { delete n.pending; });
-    var r = await ghSafeWriteArray('notes.json', function() { return NOTES; }, function(v) { NOTES = v; }, function(n) { return n.id; });
-    if (!r.ok) sent.forEach(function(n) { n.pending = true; });
-    cacheNotes(); renderNotes();
-    return r;
-  });
 }
 let postsReady = false;
 
@@ -835,7 +802,7 @@ async function _syncBoardsRaw(_attempt) {
 // Boards changed in another tab or device show up when you come back to this one.
 var _boardsPulledAt = 0;
 function pullBoards() {
-  if (!STORE_OK || VIEW_ONLY || !GH_BASE['boards.json'] || Date.now() - _boardsPulledAt < 3000) return Promise.resolve();
+  if (!STORE_OK || !GH_BASE['boards.json'] || Date.now() - _boardsPulledAt < 3000) return Promise.resolve();
   _boardsPulledAt = Date.now();
   return ghSerialize(async function() {
     var r = await fetch(ghUrl('data/boards.json'), { headers: ghHeaders(), cache: 'no-store' });
@@ -1006,98 +973,6 @@ function purgeExpiredTrash() {
     if (document.getElementById('deletedPage').style.display !== 'none') renderDeleted();
   });
 }
-
-// ─── CANVAS STATE ────────────────────────────────────────────────────────────
-var CANVAS_DATA = {}; // { boardId: { items: [...] } }
-
-// Same protection as photos and boards: if another device saved since this one
-// loaded, the two versions are merged item by item before writing.
-var CANVAS_BASE = null; // { sha, boards: { boardId: { itemId: json } } }
-function setCanvasBase(sha, data) {
-  var b = {};
-  Object.keys(data).forEach(function(k) { b[k] = ghMapOf((data[k] || {}).items || [], _postKey); });
-  CANVAS_BASE = { sha: sha, boards: b };
-}
-async function fetchCanvas(headers) {
-  var res = await fetch(ghUrl('data/canvas.json'), { headers: headers, cache: 'no-store' });
-  if (res.status === 404) return { sha: null, data: {} };
-  if (!res.ok) throw new Error('Cannot read canvas.json (HTTP ' + res.status + ')');
-  var meta = await res.json(), txt = meta.content;
-  if (!txt || !txt.trim()) {
-    var b = await fetch('https://api.github.com/repos/' + GH_USER + '/' + GH_REPO + '/git/blobs/' + meta.sha, { headers: headers, cache: 'no-store' });
-    if (!b.ok) throw new Error('Cannot read canvas.json (blob HTTP ' + b.status + ')');
-    txt = (await b.json()).content;
-  }
-  return { sha: meta.sha, data: JSON.parse(ghDecode(txt)) || {} };
-}
-async function loadCanvasFromGitHub() {
-  try {
-    var r = await fetchCanvas(ghHeaders());
-    CANVAS_DATA = r.data; setCanvasBase(r.sha, r.data);
-    try { localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA)); } catch(e) {}
-  } catch(e) {
-    try { CANVAS_DATA = JSON.parse(localStorage.getItem('m2_canvas_cache') || '{}'); } catch(e2) {}
-    console.warn('canvas.json load failed, using cache', e);
-  }
-}
-function mergeCanvas(remote) {
-  var out = {};
-  Object.keys(Object.assign({}, remote, CANVAS_DATA)).forEach(function(k) {
-    var local = (CANVAS_DATA[k] || {}).items || [], far = (remote[k] || {}).items || [];
-    out[k] = Object.assign({}, remote[k], CANVAS_DATA[k], { items: ghMerge3(CANVAS_BASE.boards[k] || {}, local, far, _postKey) });
-  });
-  return out;
-}
-// Picks up canvas changes from another device when this tab is opened again.
-var _canvasPulledAt = 0;
-function pullCanvas() {
-  if (!STORE_OK || VIEW_ONLY || !CANVAS_BASE || Date.now() - _canvasPulledAt < 3000) return Promise.resolve();
-  _canvasPulledAt = Date.now();
-  return ghSerialize(async function() {
-    var r = await fetchCanvas(ghHeaders());
-    if (r.sha === CANVAS_BASE.sha) return;
-    CANVAS_DATA = mergeCanvas(r.data);
-    setCanvasBase(r.sha, r.data);
-    cvRebase();
-    try { localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA)); } catch(e) {}
-    refreshCanvasView();
-  }).catch(function(e) { console.warn('canvas refresh failed', e); });
-}
-document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') pullCanvas(); });
-
-function syncCanvasToGitHub() { return ghSerialize(function() { return _syncCanvasRaw(0); }); }
-async function _syncCanvasRaw(_attempt) {
-  _attempt = _attempt || 0;
-  if (VIEW_ONLY) return { ok: false, reason: 'View-only mode' };
-  try { localStorage.setItem('m2_canvas_cache', JSON.stringify(CANVAS_DATA)); } catch(e) {}
-  var token = getGhToken();
-  if (!token) return { ok: false, reason: 'No GitHub token' };
-  if (!CANVAS_BASE) return { ok: false, reason: 'The canvas never loaded from GitHub on this device, so saving is blocked to protect it. Reload and try again.' };
-  try {
-    var cur = await fetchCanvas(ghHeaders());
-    if (cur.sha !== CANVAS_BASE.sha) {
-      CANVAS_DATA = mergeCanvas(cur.data);
-      setCanvasBase(cur.sha, cur.data);
-      cvRebase();
-      refreshCanvasView();
-    }
-    var sent = JSON.stringify(CANVAS_DATA);
-    var payload = { message: 'Update canvas.json', content: btoa(unescape(encodeURIComponent(sent))) };
-    if (cur.sha) payload.sha = cur.sha;
-    var putRes = await fetch(ghUrl('data/canvas.json'), { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    if (!putRes.ok) {
-      if (putRes.status === 409 && _attempt < 3) { await lbDelay(ghBackoff(_attempt)); return _syncCanvasRaw(_attempt + 1); }
-      var err = await putRes.json().catch(function(){ return {}; });
-      throw new Error('GitHub rejected canvas.json (HTTP ' + putRes.status + '): ' + (err.message || 'unknown'));
-    }
-    var done = await putRes.json();
-    setCanvasBase(done.content && done.content.sha, JSON.parse(sent));
-    return { ok: true };
-  } catch(e) {
-    console.error('canvas.json sync failed', e);
-    return { ok: false, reason: e.message };
-  }
-}
 function siteName(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e) { return 'the page'; } }
 function isWeb(u) { return /^https?:\/\//i.test(u); }
 function webWaiting() { try { return JSON.parse(localStorage.getItem('m2_web_wait') || '{}'); } catch(e) { return {}; } }
@@ -1189,11 +1064,6 @@ function suggestPhotosForBoard(board, n) {
   return all.filter(function(p) { return !inB[p.id] && !no[p.id]; }).map(function(p) { return { p: p, s: score(p, false) }; })
     .filter(function(x) { return x.s >= bar; }).sort(function(a, b) { return b.s - a.s; }).slice(0, n || 12).map(function(x) { return x.p; });
 }
-
-// ─── PAIR ─────────────────────────────────────────────────────────────────────
-// Two saved photos and one question. Answers live in data/pairs.json and show on both photos.
-var PAIRS = [], pairNow = null;
-function cachePairs() { try { localStorage.setItem('m2_pairs_cache', JSON.stringify(PAIRS)); } catch(e) {} }
 // CONNECT: sixteen photos, he taps the ones that belong together. Each round is kept in data/links.json.
 var LINKS = [], _linkMap = null, _linkRound = null, _linkTimer = null, _linkSeen = {};
 function cacheLinks() { try { localStorage.setItem('m2_links_cache', JSON.stringify(LINKS)); } catch(e) {} }
@@ -1343,34 +1213,10 @@ function mapLayout(pl) {
   }).filter(Boolean).sort(function(x, y) { return y.n - x.n; });
   return { tiles: tiles, fit: W, near: near, S: S, n: n, at: A, labels: labels, ix: ix };
 }
-async function loadPairs() {
-  try { PAIRS = JSON.parse(localStorage.getItem('m2_pairs_cache') || '[]'); } catch(e) { PAIRS = []; }
-  try {
-    var r = await fetch(ghUrl('data/pairs.json'), { headers: ghHeaders(), cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    var meta = await r.json(), remote = JSON.parse(ghDecode(meta.content) || '[]');
-    var pending = PAIRS.filter(function(n) { return n.pending && !remote.some(function(x) { return x.id === n.id; }); });
-    ghSetBase('pairs.json', meta.sha, remote, _postKey);
-    PAIRS = remote.concat(pending);
-    cachePairs();
-    if (pending.length) syncPairs();
-    if (document.getElementById('pairPage').style.display !== 'none') renderPairList();
-  } catch(e) { console.warn('pairs not loaded, using this device', e); }
-}
-function syncPairs() {
-  return ghSerialize(async function() {
-    var sent = PAIRS.filter(function(n) { return n.pending; });
-    sent.forEach(function(n) { delete n.pending; });
-    var r = await ghSafeWriteArray('pairs.json', function() { return PAIRS; }, function(v) { PAIRS = v; }, _postKey);
-    if (!r.ok) sent.forEach(function(n) { n.pending = true; });
-    cachePairs();
-    return r;
-  });
-}
 function postById(id) { return getAllPosts().find(function(p) { return p.id === id; }); }
 
 function match(p, term) {
-  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.file_name || '', p.name || '', p.kind || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).concat(p.old_boards || []).concat(pairsOf(p.id).map(function(x) { return x.text; })).join(' ').toLowerCase();
+  var hay = [p.username === 'unknown' ? '' : p.username, p.caption || '', p.notes || '', p.description || '', p.file_name || '', p.name || '', p.kind || '', p.image_text || '', p.purpose || '', p.source || ''].concat(p.colors || []).concat(p.hashtags || []).concat(p.visual_tags || []).concat(p.old_boards || []).join(' ').toLowerCase();
   return term.split(/\s+/).every(function(t) { return hay.indexOf(t) >= 0; });
 }
 
@@ -1451,7 +1297,7 @@ async function loadUse() {
 function syncUseSoon() { clearTimeout(_useTimer); _useTimer = setTimeout(syncUse, Math.max(20000, _useSentAt + 6e5 - Date.now())); } // at most every 10 minutes
 function syncUse() {
   clearTimeout(_useTimer); _useTimer = null;
-  if (VIEW_ONLY || !STORE_OK || !GH_BASE['use.json']) return Promise.resolve();
+  if (!STORE_OK || !GH_BASE['use.json']) return Promise.resolve();
   _useSentAt = Date.now();
   var me = { id: deviceId(), at: _useSentAt, opens: boardUse() };
   USE = USE.filter(function(d) { return d.id !== me.id && _useSentAt - (d.at || 0) < 90 * 864e5; }).concat(me);
@@ -1645,7 +1491,7 @@ Return ONLY a raw JSON object:
       ['username', 'caption', 'date'].forEach(function(k) { if (parsed[k] === 'null' || typeof parsed[k] !== 'string') parsed[k] = null; });
       if (parsed.username) parsed.username = parsed.username.replace(/^@/, '');
       parsed.visual_tags = normTags(parsed.visual_tags);
-      if (PURPOSES.indexOf(parsed.purpose) < 0) parsed.purpose = '';
+      if (['Inspiration', 'Life', 'My Work', 'Reference'].indexOf(parsed.purpose) < 0) parsed.purpose = '';
       return parsed;
     }
     lastGeminiError = 'Gemini returned no parseable JSON (response may have been blocked or empty)';
@@ -1776,7 +1622,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
       id: id, username: username, caption: info.caption || '', hashtags: info.hashtags || [],
       post_date: info.date || '', post_key: username + '_' + id,
       visual_tags: normTags((opt.tags || []).concat(info.visual_tags || [])),
-      purpose: opt.purpose || info.purpose || '', purpose_confirmed: !!opt.purpose,
+      purpose: info.purpose || '', purpose_confirmed: false,
       description: info.description || '', image_text: info.image_text || '', linked: normTags(info.linked), colors: extra.colors, pal: extra.pal, ratio: extra.ratio, thumb: thumb,
       added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
       set_members: [], notes: opt.note || '', fingerprint: fm.hash || '',
@@ -1786,7 +1632,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
 
   SEED_POSTS = SEED_POSTS.concat(newPosts);
   resetSessionOrder();
-  buildPills(); renderGrid();
+  renderGrid();
   var sync = { ok: true };
   if (newPosts.length) { say('Saving details…'); sync = await syncPostsToGitHub(); }
   return { saved: saved, errors: errors, details: errorDetails, ok: sync.ok, reason: sync.reason };
@@ -1944,105 +1790,10 @@ async function putRepoFile(path, b64, message, keepExisting) {
     await lbDelay(ghBackoff(i));
   }
 }
-
-// ── OLD PHOTOS (2026-12-17): swipe the collection archived on 2026-12-16 ─────
-// Right adds a photo back, left leaves it out. Answers live in data/old_review.json.
-// A job in the moody-data repo (tools/import_old.py there) copies the yes photos with their
-// old tags, notes and board names, so Moody never has to stay open.
-// Once every photo has an answer, the tab is gone.
-var OLD_TOTAL = 711;
-var OLD_SRC = 'https://raw.githubusercontent.com/christiansolar2000-dot/lookbook/4c5fbaecfbfe54d6e65467e295635ab721d5dd94/';
-var OLD_REVIEW = [];      // { id, keep: true | false | null (undone), at }
-
-function oldAnswer(id) { return OLD_REVIEW.find(function(d) { return d.id === id; }); }
-function oldLeft() {
-  if (!oldReady) return 0;
-  return Math.max(0, OLD_TOTAL - OLD_REVIEW.filter(function(d) { return d.keep !== null; }).length);
-}
-function oldImg(p) { return OLD_SRC + 'images/' + p.image.split('?')[0].split('/').pop(); }
-function cacheOldReview() { try { localStorage.setItem('m2_old_review_cache', JSON.stringify(OLD_REVIEW)); } catch(e) {} }
-
-async function loadOldReview() {
-  if (VIEW_ONLY || !STORE_OK) return;
-  try {
-    var r = await fetch(ghUrl('data/old_review.json'), { headers: ghHeaders(), cache: 'no-store' }), remote = [], sha = null;
-    if (r.ok) { var meta = await r.json(); sha = meta.sha; remote = JSON.parse(ghDecode(meta.content) || '[]'); }
-    else if (r.status !== 404) throw new Error('HTTP ' + r.status);
-    ghSetBase('old_review.json', sha, remote, _postKey);
-    // Answers given here but not saved before Moody closed: the newest answer wins.
-    var cached = [], by = {}, unsaved = false;
-    try { cached = JSON.parse(localStorage.getItem('m2_old_review_cache') || '[]'); } catch(e) {}
-    remote.forEach(function(d) { by[d.id] = d; });
-    cached.forEach(function(d) {
-      var o = by[d.id];
-      if (!o || d.at > o.at) { by[d.id] = d; unsaved = true; }
-    });
-    OLD_REVIEW = Object.keys(by).map(function(k) { return by[k]; });
-    oldReady = true; cacheOldReview();
-    if (unsaved) { _oldEdits++; saveOldReview(); }
-    if (document.getElementById('sortPage').style.display !== 'none') updateSortFilterPills();
-  } catch(e) { console.warn('old photo answers not loaded', e); }
-}
-function oldPosts() {
-  if (OLD_POSTS) return Promise.resolve(OLD_POSTS);
-  if (!_oldLoad) _oldLoad = Promise.all(['posts.json', 'boards.json'].map(function(f) {
-    return fetch(OLD_SRC + f).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-  })).then(function(a) {
-    var names = {};
-    a[1].forEach(function(b) { (b.postIds || []).forEach(function(id) { (names[id] = names[id] || []).push(b.name); }); });
-    a[0].forEach(function(p) { p.id = String(p.id); p.old_boards = names[p.id] || []; });
-    OLD_POSTS = a[0];
-    return OLD_POSTS;
-  }).catch(function(e) { _oldLoad = null; throw e; });
-  return _oldLoad;
-}
-function saveOldReviewSoon() { if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 5000); }
-function saveOldReview() {
-  clearTimeout(_oldSaveTimer); _oldSaveTimer = null;
-  var upTo = 0;
-  return ghSerialize(function() {
-    upTo = _oldEdits;
-    // A copy, so a swipe made while this is being sent is not counted as sent.
-    return ghSafeWriteArray('old_review.json', function() { return JSON.parse(JSON.stringify(OLD_REVIEW)); }, function(v) { OLD_REVIEW = v; cacheOldReview(); }, _postKey);
-  }).then(function(r) {
-    _oldProblem = !r.ok;
-    if (r.ok) { _oldSaved = Math.max(_oldSaved, upTo); if (oldWaiting()) checkInboxLater(); }
-    else if (!_oldSaveTimer) _oldSaveTimer = setTimeout(saveOldReview, 20000);
-    oldStatus();
-    return r;
-  });
-}
-// Closing Moody right after a swipe: send the last picks in one request that outlives the page.
-// If it does not get through, they are still on this phone and go out on the next open.
-document.addEventListener('visibilitychange', function() {
-  var base = GH_BASE['old_review.json'];
-  if (document.visibilityState !== 'hidden' || !base || _oldEdits === _oldSaved) return;
-  var body = { message: 'Update old_review.json', content: btoa(JSON.stringify(OLD_REVIEW)) };
-  if (base.sha) body.sha = base.sha;
-  try { fetch(ghUrl('data/old_review.json'), { method: 'PUT', keepalive: true, headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) }).catch(function() {}); } catch(e) {}
-});
-// Picks from this visit that have not arrived in the collection yet.
-function oldWaiting() {
-  var have = {};
-  SEED_POSTS.forEach(function(p) { if (p.old_id) have[p.old_id] = true; });
-  return Object.keys(_oldFresh).filter(function(id) { return !have[id]; }).length;
-}
-function checkInboxLater() { clearTimeout(_inboxTimer); _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000); }
-// An undo that came after the photo was copied: the copy goes to Recently Deleted.
-function dropUndone() {
-  SEED_POSTS.filter(function(p) { return p.old_id && _oldUndone[p.old_id]; }).forEach(function(p) {
-    delete _oldUndone[p.old_id];
-    trashPost(p.id).then(function(r) { if (!r.ok) console.warn('copy not removed', p.id, r.reason); });
-  });
-}
 function boardPosts(b) { var ids = {}; (b.postIds || []).forEach(function(i) { ids[i] = true; }); return getAllPosts().filter(function(p) { return ids[p.id]; }); }
 function unsortedCount() {
   var on = {}; getBoards().forEach(function(b) { (b.postIds || []).forEach(function(i) { on[i] = true; }); });
-  return getAllPosts().filter(function(p) { return !on[p.id] && !p.purpose_confirmed; }).length;
-}
-function usedRank() {
-  var u = allUse(), now = Date.now();
-  return getBoards().map(function(b) { return { id: b.id, s: (u[b.id] || []).reduce(function(t, x) { return t + Math.exp(-(now - x) / (14 * 864e5)); }, 0) + 2 * Math.exp(-(now - (b.lastAddedAt || 0)) / (5 * 864e5)) }; }).sort(function(a, b) { return b.s - a.s; }).map(function(x) { return x.id; });
+  return getAllPosts().filter(function(p) { return !on[p.id]; }).length;
 }
 // On a board, every group on it. In a group, only the groups inside it, however deep.
 function insideOf(b, gid) { return (b.groups || []).filter(function(g) { return g.id !== gid && groupPath(b, g.id).some(function(x) { return x.id === gid; }); }); }
