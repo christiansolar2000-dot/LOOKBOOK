@@ -405,8 +405,6 @@ document.addEventListener('visibilitychange', function() { if (document.visibili
 window.addEventListener('online', backAgain);
 
 function syncPostsToGitHub() { scheduleVectors(); return save('posts.json'); }
-function syncBoardsToGitHub() { return save('boards.json'); }
-function syncTrashToGitHub() { return save('trash.json'); }
 function saveBoards(b) {
   BOARDS = b;
   return save('boards.json').then(function(r) { if (r.ok && r.merged) listChanged('boards.json'); return r; });
@@ -428,7 +426,7 @@ async function checkInbox() {
     if (web) toast(web + (added ? ' Find them in Sort or on their board.' : ''), 8000);
     else if (added) toast(added + ' new ' + (added === 1 ? 'photo' : 'photos') + ' added. Find ' + (added === 1 ? 'it' : 'them') + ' in Sort.', 7000);
     else if (n && !_inboxSince) toast(n + ' shared ' + (n === 1 ? 'photo is' : 'photos are') + ' being added. You can close Moody.', 7000);
-    var untagged = SEED_POSTS.filter(function(p) { return p.needs_tags; }).length;
+    var untagged = SEED_POSTS.filter(function(p) { return p.needs_tags && Date.now() - savedAt(p) < 36e5; }).length;
     _inboxSince = n || coming || untagged ? _inboxSince || Date.now() : 0;
     // Look again while some are waiting, for up to 15 minutes.
     if ((n || coming || untagged) && Date.now() - _inboxSince < 9e5) _inboxTimer = setTimeout(function() { if (document.visibilityState === 'visible') checkInbox(); }, 30000);
@@ -612,31 +610,32 @@ function rememberSearch(t) {
   var s = getSearches().filter(function(x) { return x !== t; }).concat(t).slice(-8);
   try { localStorage.setItem('m2_searches', JSON.stringify(s)); } catch(e) {}
 }
+// What he opened, placed, liked and searched for in the last two weeks adds up to one picture of his interest, and every photo is
+// held against it, by meaning first and by words second. A wave of one kind counts as one interest, not as hundreds of photos.
 function latelyScores(pool) {
-  var now = Date.now(), DAY = 864e5, log = getLog(), tagW = {}, colW = {}, seeds = {}, mix = null, opened = {};
-  getAllPosts().forEach(function(p) {
-    var e = log[p.id] || {}, act = Math.max(e.board || 0, e.keep || 0, e.open || 0), w = 0;
+  var now = Date.now(), DAY = 864e5, log = getLog(), all = getAllPosts(), tags = tagVectors(all), of = kindOf(), seeds = {}, many = {}, opened = {}, mix = null, wants = {}, i, k;
+  function add(id, w) {
+    var v = vecOf(id), t = tags[id];
+    for (k in t) wants[k] = (wants[k] || 0) + t[k] * w;
+    if (v) { mix = mix || v.map(function() { return 0; }); for (i = 0; i < v.length; i++) mix[i] += v[i] * w; }
+  }
+  all.forEach(function(p) {
+    var e = log[p.id] || {}, act = Math.max(e.board || 0, e.keep || 0, e.open || 0), w = 0, liked = likedAt(p);
     if (e.open && now - e.open < DAY) opened[p.id] = true;
     if (act && now - act < 14 * DAY) w = (e.board ? 3 : e.keep ? 2 : 1) * (1 - (now - act) / (14 * DAY));
-    var age = now - Date.parse(p.added_at || 0);
-    if (age < 7 * DAY) w += 1 - age / (7 * DAY);
-    var liked = likedAt(p);
     if (liked) w += 0.3 + 2 * Math.max(0, 1 - (now - liked) / (30 * DAY)); // what he likes keeps counting a little
-    if (w <= 0) return;
-    seeds[p.id] = w;
-    (p.visual_tags || []).forEach(function(t) { tagW[t] = (tagW[t] || 0) + w; });
-    (p.colors || []).forEach(function(c) { colW[c] = (colW[c] || 0) + w; });
-    var v = vecOf(p.id);
-    if (v) { mix = mix || v.map(function() { return 0; }); v.forEach(function(x, i) { mix[i] += x * w; }); }
+    if (w > 0) { seeds[p.id] = w; k = of[p.id] || 'none'; many[k] = (many[k] || 0) + 1; }
   });
-  var total = Object.keys(seeds).reduce(function(t, k) { return t + seeds[k]; }, 0) || 1;
-  getSearches().forEach(function(s) { words(s).forEach(function(w) { tagW[w] = (tagW[w] || 0) + total * 0.2; }); });
-  if (mix) mix = unitVec(mix);
+  Object.keys(seeds).forEach(function(id) { var n = many[of[id] || 'none']; add(id, seeds[id] *= (1 + Math.log(n)) / n); });
+  var sum = Object.keys(wants).reduce(function(t, x) { return Math.max(t, wants[x]); }, 0) || 1;
+  getSearches().forEach(function(s) { words(s).forEach(function(x) { wants[x] = (wants[x] || 0) + sum * 0.5; }); });
+  if (!mix && !Object.keys(wants).length) return spread(pool, of).map(function(p) { return { p: p, s: 0 }; }); // nothing to go on yet
+  var len = Math.sqrt(Object.keys(wants).reduce(function(t, x) { return t + wants[x] * wants[x]; }, 0)) || 1;
   return pool.map(function(p) {
-    var own = seeds[p.id] || 0, s = 0, v = vecOf(p.id); // a photo does not count as evidence for itself
-    (p.visual_tags || []).forEach(function(t) { s += ((tagW[t] || 0) - own) / total; });
-    (p.colors || []).forEach(function(c) { s += 0.3 * ((colW[c] || 0) - own) / total; });
-    if (mix && v && v.length === mix.length) s += 2 * dot(mix, v);
+    var own = seeds[p.id] || 0, v = vecOf(p.id), t = tags[p.id] || {}, s = 0, m = 0, n = 0, x; // a photo does not count as evidence for itself
+    for (k in t) if (wants[k]) s += t[k] * (wants[k] - own * t[k]) / len;
+    if (mix && v && v.length === mix.length) { for (i = 0; i < v.length; i++) { x = mix[i] - own * v[i]; m += x * v[i]; n += x * x; } m = m / (Math.sqrt(n) || 1); }
+    s = (v ? m : NEAR_ANY) + WORDS * s;
     return { p: p, s: opened[p.id] ? s * 0.4 : s };
   }).sort(function(a, b) { return b.s - a.s; });
 }
@@ -715,7 +714,6 @@ function getCrops() { try { return JSON.parse(localStorage.getItem('m2_crops') |
 function getCrop(id) { return getCrops()[id] || null; }
 
 var BOARDS = [];
-var boardsReady = false;
 function getBoards() { return BOARDS; }
 
 // ── RECENTLY DELETED ─────────────────────────────────────────────────────────
@@ -984,13 +982,7 @@ function mapLayout(pl) {
     if (gain > 0 || (warm > 0.05 && chance() < Math.exp(gain / warm))) { ex = X[i]; ey = Y[i]; X[i] = X[j]; Y[i] = Y[j]; X[j] = ex; Y[j] = ey; }
   }
   var tiles = P.map(function(p, q) { var ra = Math.max(0.5, Math.min(2, ratioOf(p))), w = TILE / Math.sqrt(ra); return { p: p, x: X[q], y: Y[q], w: w, h: w * ra, c: '#' + (((p.pal || [])[0] || ['bbb7b0'])[0]) }; });
-  var labels = A.map(function(x, q) { // a name sits over the photos it holds most
-    var l = tiles.filter(function(_, z) { return W[z][0].a === q; }); if (!l.length) return null;
-    var cx = l.reduce(function(s, z) { return s + z.x; }, 0) / l.length, cy = l.reduce(function(s, z) { return s + z.y; }, 0) / l.length;
-    var far = l.map(function(z) { return Math.hypot(z.x - cx, z.y - cy); }).sort(function(u, v) { return u - v; });
-    return { a: q, x: cx, y: cy, r: far[Math.floor(far.length * 0.85)] + TILE * 0.7, n: l.length };
-  }).filter(Boolean).sort(function(x, y) { return y.n - x.n; });
-  return { tiles: tiles, fit: W, near: near, S: S, n: n, at: A, labels: labels, ix: ix };
+  return { tiles: tiles, fit: W, near: near, S: S, n: n, at: A, ix: ix };
 }
 function postById(id) { return getAllPosts().find(function(p) { return p.id === id; }); }
 
@@ -1221,17 +1213,6 @@ function unpass(u) {
   return !!x;
 }
 // Photos he keeps in the same group or on the same board belong together, whatever their tags say.
-function togetherness(id) {
-  var s = {}, tied = linkMap()[id] || {};
-  liveBoards().forEach(function(b) {
-    if ((b.postIds || []).indexOf(id) < 0) return;
-    b.postIds.forEach(function(i) { s[i] = Math.max(s[i] || 0, 0.3 / (1 + b.postIds.length / 80)); });
-    (b.groups || []).forEach(function(g) { if (g.ids.indexOf(id) >= 0) g.ids.forEach(function(i) { s[i] = Math.max(s[i] || 0, 0.25 + 0.35 / (1 + g.ids.length / 80)); }); });
-  });
-  Object.keys(tied).forEach(function(i) { s[i] = (s[i] || 0) + 0.45 * tied[i]; });
-  return s;
-}
-
 // Scrape post info from screenshot using Gemini 2.0 Flash
 var lastGeminiError = null;
 async function scrapePostInfo(file, b64) {
@@ -1418,11 +1399,10 @@ async function _saveBatch(batch, infos, metas, opt, say) {
       added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
       set_members: [], notes: opt.note || '', fingerprint: fm.hash || '',
       image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + id + '.' + ext
-    }));
+    }, info.description || (info.visual_tags || []).length ? {} : { needs_tags: true })); // the import job tags those once a day
   }
 
   SEED_POSTS = SEED_POSTS.concat(newPosts);
-  resetSessionOrder();
   renderGrid();
   var sync = { ok: true };
   if (newPosts.length) { say('Saving details…'); sync = await syncPostsToGitHub(); }
@@ -1565,17 +1545,79 @@ function palMatch(a, b) {
   });
   return t / ((a || []).reduce(function(s, x) { return s + Math.min(x[1], 60); }, 0) || 1);
 }
-function likeRank(id, pool) {
-  var me = postById(id), df = {}, all = getAllPosts(), v = vecOf(id);
-  if (!me) return [];
-  var near = togetherness(id);
-  function tags(p) { return Array.from(new Set(normTags((p.visual_tags || []).concat(p.hashtags || [])))); }
-  all.forEach(function(p) { tags(p).forEach(function(t) { df[t] = (df[t] || 0) + 1; }); });
-  var mine = tags(me), full = mine.reduce(function(s, t) { return s + Math.log(1 + all.length / df[t]); }, 0) || 1;
+// RELATED means close in meaning first and sharing words second, where a rare word says more than a common one. Photos he tied
+// together himself come before anything Moody finds. Color plays no part.
+var WORDS = 0.3, TIED = 0.45, NEAR_ANY = 0.6; // NEAR_ANY: how close any two photos are in meaning, for one that has no meaning saved yet
+function relate(id, pool) {
+  var tags = tagVectors(getAllPosts()), mine = tags[id] || {}, v = vecOf(id), tied = linkMap()[id] || {};
   return pool.filter(function(p) { return p.id !== id; }).map(function(p) {
-    var ts = tags(p), w = vecOf(p.id), s = mine.reduce(function(a, t) { return a + (ts.indexOf(t) >= 0 ? Math.log(1 + all.length / df[t]) : 0); }, 0) / full; // a rare tag in common says more
-    return { p: p, s: s + 0.7 * palMatch(me.pal, p.pal) + (v && w && v.length === w.length ? 0.8 * dot(v, w) : 0) + (near[p.id] || 0) };
-  }).sort(function(a, b) { return b.s - a.s; }).slice(0, 90).map(function(x) { return x.p; });
+    var o = tags[p.id] || {}, w = vecOf(p.id), s = 0, k;
+    for (k in mine) if (o[k]) s += mine[k] * o[k];
+    return { p: p, s: (v && w && v.length === w.length ? dot(v, w) : NEAR_ANY) + WORDS * s + TIED * (tied[p.id] || 0) };
+  }).sort(function(a, b) { return b.s - a.s; });
+}
+function likeRank(id, pool) { return postById(id) ? relate(id, pool).slice(0, 90).map(function(x) { return x.p; }) : []; }
+
+// WHAT COMES FIRST. Both tabs start with three kinds of photo, each marked by a letter:
+//   F  just saved: the last wave first, and in it what he has not come back to yet
+//   N  related to the photo before it, but kept on another board
+//   O  unseen the longest. Once seen, a photo goes to the back of that line. p.rest keeps one out of it
+// No board fills more than a third, and no group more than a few places, so one big wave never takes over.
+var ALL_FIRST = 'FNOFFNOFNFOFNOFNOFNO';
+function boardsOf() { // photo -> the boards it is on
+  var on = {};
+  liveBoards().forEach(function(b) { (b.postIds || []).forEach(function(i) { (on[i] = on[i] || []).push(b.id); }); });
+  return on;
+}
+function room(places, on, of) { // answers whether a photo still fits, and takes its place
+  var most = Math.floor(places / 3), few = Math.max(2, Math.ceil(places / 6)), full = {}, used = {};
+  return {
+    used: used,
+    fits: function(p) { return !used[p.id] && !(on[p.id] || []).some(function(b) { return (full[b] || 0) >= most; }) && !(on[p.id] && of[p.id] && on[p.id].indexOf(of[p.id]) < 0 && (full[of[p.id]] || 0) >= few); },
+    take: function(p) { used[p.id] = true; (on[p.id] || []).concat(on[p.id] && on[p.id].indexOf(of[p.id]) < 0 ? of[p.id] : []).forEach(function(k) { full[k] = (full[k] || 0) + 1; }); return p; }
+  };
+}
+function savedAt(p) { return Date.parse(p.added_at || 0) || 0; }
+function newest(posts, seen) {
+  var wave = 0, last = null;
+  return posts.slice().sort(function(a, b) { return savedAt(b) - savedAt(a); }).map(function(p) {
+    var t = savedAt(p);
+    if (last !== null && last - t > 6 * 36e5) wave++;
+    last = t;
+    return { p: p, k: 2 * wave + (seen[p.id] > dayOf(t) ? 1.5 : 0) + Math.random() };
+  }).sort(function(a, b) { return a.k - b.k; }).map(function(x) { return x.p; });
+}
+function unseenLongest(posts, seen) {
+  var week = dayOf(Date.now()) - 6 * 864e5;
+  return posts.map(function(p) { return { p: p, t: Math.max(seen[p.id] || 0, dayOf(savedAt(p))), k: Math.random() }; })
+    .filter(function(x) { return !x.p.rest && x.t < week; }).sort(function(a, b) { return a.t - b.t || a.k - b.k; }).map(function(x) { return x.p; });
+}
+function allMix(posts) {
+  var of = kindOf(), on = boardsOf(), seen = lastSeen(), left = room(ALL_FIRST.length, on, of), fresh = newest(posts, seen), old = unseenLongest(posts, seen), out = [], before = null, line = {}, isNew = {};
+  fresh.slice(0, 24).forEach(function(p) { isNew[p.id] = true; });
+  function first(l, ok) { return l.find(function(p) { return left.fits(p) && (!ok || ok(p)); }); }
+  function related() {
+    var home = on[before.id] || [], l = [];
+    relate(before.id, posts).some(function(x) { if (left.fits(x.p) && !isNew[x.p.id] && on[x.p.id] && !on[x.p.id].some(function(b) { return home.indexOf(b) >= 0; })) l.push(x.p); return l.length === 5; });
+    return l[Math.floor(Math.pow(Math.random(), 2) * l.length)]; // one of the five closest, mostly the closest
+  }
+  if (posts.length > ALL_FIRST.length) ALL_FIRST.split('').forEach(function(kind) {
+    var p = kind === 'N' ? before && related() : kind === 'O' ? first(old, function(q) { return !isNew[q.id] && !(line[of[q.id]] >= 2); }) : first(fresh);
+    if (!p) return;
+    if (kind === 'O') line[of[p.id]] = (line[of[p.id]] || 0) + 1;
+    if (kind === 'F') before = p;
+    out.push(left.take(p));
+  });
+  return out.concat(spread(posts.filter(function(p) { return !left.used[p.id]; }), of));
+}
+// LATELY. 24 photos: 8 from the last wave, and between them 16 that fit what he has been looking at. With a color it shows more.
+var LATELY = 24;
+function latelyPosts(pool, wide) {
+  var fit = latelyScores(pool).map(function(x) { return x.p; });
+  if (wide) return fit.slice(0, Math.max(LATELY, Math.min(240, Math.round(pool.length * 0.4))));
+  var of = kindOf(), left = room(LATELY, boardsOf(), of), fresh = newest(pool, lastSeen()), out = [];
+  for (var i = 0; i < LATELY; i++) { var l = i % 3 ? fit : fresh, p = l.find(left.fits); if (p) out.push(left.take(p)); }
+  return out;
 }
 
 // ── DUPLICATE FINDER ─────────────────────────────────────────────────────────
