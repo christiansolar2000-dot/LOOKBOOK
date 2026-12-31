@@ -318,6 +318,18 @@ check('a deleted board leaves the list at once, and archiving hides board and ph
   await open(d); await settled(d); await d.run(() => { showBoards(); openBoardFrom(null, '13', 'boards'); deleteCurrentBoard(); document.getElementById('confirmOkBtn').click(); }); is(await d.run(() => ![...document.querySelectorAll('#boardsGrid .board-name')].some(x => x.textContent === 'Posters')), 'its card is still there'); await settled(d);
   await ask('/_fail?n=99'); await d.run(() => { openBoardFrom(null, '14', 'boards'); doArchive('14', getBoards().find(b => b.id === '14').postIds.slice()); }); await wait(300); await ask('/_fail?n=0'); await open(d, { keep: true }); await ready(d); await settled(d); is((await board('14')).archived && (await photo('2116')).archived, 'only half of it was kept');
 });
+check('what an earlier visit could not send does not undo newer work from another device', async d => {
+  await open(d); await settled(d); await ask('/_fail?n=99'); await d.run(() => { const p = SEED_POSTS.find(p => p.id === '2010'); p.notes = 'Monday, here'; p.name = 'Only here'; syncPostsToGitHub(); BOARDS = BOARDS.filter(b => b.id !== '14'); return saveBoards(getBoards().filter(b => b.id !== '13')); }); await d.go(HOME + 'icon-180.png'); await ask('/_fail?n=0');
+  await elsewhere('posts.json', l => { l.find(p => p.id === '2010').notes = 'Tuesday, there'; }); await elsewhere('boards.json', l => { const b = l.find(b => b.id === '13'); b.name = 'Posters for the show'; b.postIds.push('2040'); }); await d.go(HOME); await ready(d); await settled(d); const p = await photo('2010');
+  is(p.notes === 'Tuesday, there', 'the note is: ' + p.notes); is(p.name === 'Only here', 'what nobody else changed is lost'); is((await board('13')) && (await board('13')).postIds.includes('2040'), 'a board someone worked on since is gone'); is(!(await board('14')), 'a board nobody touched came back');
+});
+check('Moody goes on when the storage of the phone never answers', async d => {
+  await d.fresh(); await d.go(HOME + 'icon-180.png'); await d.run(() => localStorage.setItem('lb_gh_token', 'test-key')); await d.go(HOME); await ready(d); await d.run(() => { CacheStorage.prototype.open = () => new Promise(() => {}); }); await elsewhere('posts.json', l => { l.find(p => p.id === '2011').notes = 'there'; });
+  await d.run(() => { refreshLists(); SEED_POSTS.find(p => p.id === '2010').notes = 'here'; syncPostsToGitHub(); }); await wait(9000); await settled(d); is((await photo('2010')).notes === 'here' && await d.run(() => SEED_POSTS.find(p => p.id === '2011').notes) === 'there', 'saving hangs');
+});
+check('nothing private is written again after disconnecting', async d => {
+  await open(d); await settled(d); await ask('/_fail?n=99'); await d.run(() => { SEED_POSTS.find(p => p.id === '2010').notes = 'x'; syncPostsToGitHub(); toggleMark('2005', 'liked'); }); await wait(300); await d.run(() => { localStorage.removeItem('lb_gh_token'); forgetDevice(); saveMarks(); remember('posts.json'); return true; }); await wait(2500); is(await d.run(() => !Object.keys(localStorage).some(k => /^m2_unsaved/.test(k))), 'a record is back');
+});
 // ---- the wall
 const wall = () => [...document.querySelectorAll('#grid .card')].slice(0, 40).map(c => c._postId + '@' + Math.round(c.getBoundingClientRect().top)).join();
 const arrive = n => elsewhere('posts.json', l => { for (let i = 0; i < n; i++) l.push(Object.assign({}, l[i], { id: String(2990 + i), added_at: new Date().toISOString() })); });

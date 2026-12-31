@@ -3446,7 +3446,7 @@ async function sendBigSet() {
     var name = 'batch-' + id + '-' + String(++part).padStart(3, '0') + '-' + pack.length + '.zip', b64 = await fileToB64(await zipFiles(files, name));
     for (var t = 0; ; t++) {
       try {
-        var r = await ghSerialize(function() { return fetch(ghUrl('inbox/' + name), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Share ' + pack.length + ' photos', content: b64 }) }); });
+        var r = await ghSerialize(function() { return timed(3e5, function(signal) { return fetch(ghUrl('inbox/' + name), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify({ message: 'Share ' + pack.length + ' photos', content: b64 }), signal: signal }); }); });
         if (r.ok || r.status === 422 && t) break; // 422 after a retry: the first try did arrive
         var err = new Error('GitHub answered ' + r.status); err.stop = r.status === 401 || r.status === 404; throw err;
       } catch(e) { if (e.stop || t >= 4) throw e; await lbDelay(1500 * Math.pow(2, t)); }

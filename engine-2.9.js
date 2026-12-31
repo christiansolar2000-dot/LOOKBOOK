@@ -208,6 +208,7 @@ document.addEventListener('error', function(e) {
 }, true);
 
 async function forgetDevice() {
+  keepRecord = function() {}; // leaving the page would write it again
   try { await caches.delete('moody-key'); await caches.delete('moody-img'); await caches.delete(KEPT); } catch(e) {}
   Object.keys(localStorage).forEach(function(k) { if (k.indexOf(RECORD) === 0 || k === 'm2_gone' || /^m2_\w+_cache$/.test(k)) localStorage.removeItem(k); });
   location.reload();
@@ -304,10 +305,10 @@ function settle(file) { // what closed tabs left for this list is dealt with
   LEFT = LEFT.filter(function(r) { return Object.keys(r.d).length || Object.keys(r.sent).length; }); keepRecord();
 }
 // Changes go on top of a list, item by item.
-function replay(file, list, d) {
+function replay(file, list, d, old) {
   var L = LISTS[file], was = {}, mine = [], n = 0;
   for (var k in d) { n++; if (d[k][0] !== null) was[k] = d[k][0]; if (d[k][1] !== null) mine.push(JSON.parse(d[k][1])); }
-  return n ? ghMerge3(was, mine, list, L.key, L.both) : list;
+  return n ? ghMerge3(was, mine, list, L.key, L.both, old) : list;
 }
 // A photo or board stays the same object when a new version of it comes in, so a screen that holds one never edits a lost copy.
 function sameObjects(file, list) {
@@ -329,7 +330,7 @@ function setBase(file, sha, list, sure) {
 // A version comes in, and what is not on GitHub yet goes back on top of it: first what closed tabs left, then what changed here.
 // With the copy that is only to look at. What closed tabs left is dealt with once it went on top of the version GitHub has now.
 function take(file, sha, list, sure) {
-  var mine = changesIn(file), left = leftOn(file), full = left.reduce(function(l, r) { return replay(file, l, r.d[file]); }, list);
+  var mine = changesIn(file), left = leftOn(file), full = left.reduce(function(l, r) { return replay(file, l, r.d[file], true); }, list);
   setBase(file, sha, sure ? list : full, sure);
   LISTS[file].set(sameObjects(file, replay(file, full, mine)));
   dropMarks(file, sha); remember(file);
@@ -338,8 +339,9 @@ function take(file, sha, list, sure) {
 async function keepCopy(file, sha, text) {
   try { await (await caches.open(KEPT)).put('/' + file, new Response(text, { headers: { 'X-Version': sha } })); } catch(e) { console.warn('copy not kept', file, e); }
 }
-async function keptCopy(file) {
-  try { var r = await (await caches.open(KEPT)).match('/' + file), l = r && await r.json(); return Array.isArray(l) ? { sha: r.headers.get('X-Version'), list: l } : null; } catch(e) { return null; }
+function keptCopy(file) { // some phones leave this waiting forever
+  async function open() { var r = await (await caches.open(KEPT)).match('/' + file), l = r && await r.json(); return Array.isArray(l) ? { sha: r.headers.get('X-Version'), list: l } : null; }
+  return Promise.race([open().catch(function() { return null; }), lbDelay(3000)]).then(function(c) { return c || null; });
 }
 // A request that never gets an answer would hold up every save after it.
 function timed(ms, run) {
@@ -387,10 +389,12 @@ function dropMarks(file, sha) { // of the saves without an answer, only one base
 }
 function arrived(file, s) {
   return timed(15000, async function(signal) {
-    var q = 'commits?path=data/' + file + '&since=' + new Date(s.at - 6e5).toISOString() + '&until=' + new Date(s.at + 6e5).toISOString() + '&per_page=100';
-    var r = await fetch(REPO_API + '/' + q, { headers: ghHeaders(), cache: 'no-store', signal: signal });
-    if (!r.ok) throw refused(r);
-    return (await r.json()).some(function(c) { return c.commit.message.indexOf(s.id) >= 0; });
+    for (var when of ['&since=' + new Date(s.at - 6e5).toISOString() + '&until=' + new Date(s.at + 6e5).toISOString(), '']) { // the second look is for a clock that is wrong
+      var r = await fetch(REPO_API + '/commits?path=data/' + file + when + '&per_page=100', { headers: ghHeaders(), cache: 'no-store', signal: signal });
+      if (!r.ok) throw refused(r);
+      if ((await r.json()).some(function(c) { return c.commit.message.indexOf('(' + s.id + ')') >= 0; })) return true;
+    }
+    return false;
   });
 }
 // Brings in a list if GitHub has a version this device has not seen yet. Answers with what is new in it, or null when nothing changed.
@@ -407,7 +411,7 @@ async function pull(file, again) {
 }
 // First what this device kept, before anything is asked of GitHub.
 function wakeLists() {
-  return takeOver().then(function(open) { if (open) return lbDelay(250).then(takeOver); }).catch(function(e) { console.warn('unsaved changes not read', e); }).then(function() {
+  return Promise.race([takeOver(), lbDelay(1000)]).then(function(open) { if (open) return Promise.race([lbDelay(250).then(takeOver), lbDelay(1000)]); }).catch(function(e) { console.warn('unsaved changes not read', e); }).then(function() {
     return Promise.all(Object.keys(LISTS).map(async function(f) { var c = await keptCopy(f) || oldCopy(f); if (c && !loaded(f)) take(f, c.sha, c.list, false); }));
   });
 }
@@ -426,7 +430,7 @@ function openLists() { return ghSerialize(pullAll).then(catchUp); }
 var _refresh = null;
 function refreshLists() {
   if (!STORE_OK) return Promise.resolve(0);
-  if (!_refresh) _refresh = ghSerialize(async function() { await takeOver(); await versions(); return pullAll(); }).finally(function() { _refresh = null; });
+  if (!_refresh) _refresh = ghSerialize(async function() { await Promise.race([takeOver(), lbDelay(3000)]); await versions(); return pullAll(); }).finally(function() { _refresh = null; });
   return _refresh;
 }
 // The first start after 2.8 shows the copies 2.8 kept. What it could not send goes out now, then they make room.
@@ -666,10 +670,12 @@ async function putThumb(id, blob) {
   if (!blob || !token) return '';
   try {
     var path = 'thumbs/' + id + '.jpg', body = { message: 'Add preview ' + id, content: await fileToB64(blob) };
-    var cur = await fetch(ghUrl(path), { headers: ghHeaders(), cache: 'no-store' });
-    if (cur.ok) body.sha = (await cur.json()).sha;
-    var r = await fetch(ghUrl(path), { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    await timed(60000, async function(signal) {
+      var cur = await fetch(ghUrl(path), { headers: ghHeaders(), cache: 'no-store', signal: signal }), r;
+      if (cur.ok) body.sha = (await cur.json()).sha;
+      r = await fetch(ghUrl(path), { method: 'PUT', headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: signal });
+      if (!r.ok) throw refused(r);
+    });
     return 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/' + path;
   } catch(e) { console.warn('preview not saved for', id, e); return ''; }
 }
@@ -797,7 +803,7 @@ function getAllPosts() {
 }
 function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
 function ghMapOf(arr, keyFn) { var m = {}; (arr || []).forEach(function(it) { m[String(keyFn(it))] = JSON.stringify(it); }); return m; }
-function ghMerge3(baseMap, local, remote, keyFn, both) {
+function ghMerge3(baseMap, local, remote, keyFn, both, old) { // old: the local changes are from an earlier visit, so where both changed the same thing the remote one is newer
   var localMap = {}; local.forEach(function(it) { localMap[String(keyFn(it))] = it; });
   var remoteKeys = {}; var out = [];
   remote.forEach(function(r) {
@@ -805,9 +811,9 @@ function ghMerge3(baseMap, local, remote, keyFn, both) {
     if (Object.prototype.hasOwnProperty.call(localMap, k)) {
       var l = localMap[k];
       var localUnchanged = (k in baseMap) && JSON.stringify(l) === baseMap[k];
-      out.push(localUnchanged ? r : both ? k in baseMap ? both(JSON.parse(baseMap[k]), l, r) : both({}, r, l) : l); // new on both sides: together
-    } else if (!(k in baseMap) || (!both && JSON.stringify(r) !== baseMap[k])) {
-      out.push(r); // added on another device, or replaced there: a photo deleted, brought back here and deleted there again
+      out.push(localUnchanged ? r : both ? k in baseMap && !old ? both(JSON.parse(baseMap[k]), l, r) : both(k in baseMap ? JSON.parse(baseMap[k]) : {}, r, l) : l); // new on both sides: together
+    } else if (!(k in baseMap) || ((!both || (old && r.postIds)) && JSON.stringify(r) !== baseMap[k])) {
+      out.push(r); // added on another device, or replaced there: a photo deleted, brought back here and deleted there again. A board someone worked on since stays
     } // else: deleted on this device -> drop
   });
   local.forEach(function(l) {
@@ -1644,10 +1650,13 @@ async function firstVersion(path) {
 // keepExisting: leave a file that is already there alone.
 async function putRepoFile(path, b64, message, keepExisting) {
   for (var i = 0; ; i++) {
-    var cur = await fetch(ghUrl(path), { headers: ghHeaders(), cache: 'no-store' }), body = { message: message, content: b64 };
-    if (cur.ok) { if (keepExisting) return; body.sha = (await cur.json()).sha; }
-    else if (cur.status !== 404) throw new Error('HTTP ' + cur.status);
-    var r = await fetch(ghUrl(path), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) });
+    var body = { message: message, content: b64 }, r;
+    if (await timed(60000, async function(signal) {
+      var cur = await fetch(ghUrl(path), { headers: ghHeaders(), cache: 'no-store', signal: signal });
+      if (cur.ok) body.sha = (await cur.json()).sha; else if (cur.status !== 404) throw refused(cur);
+      return cur.ok;
+    }) && keepExisting) return;
+    r = await timed(180000, function(signal) { return fetch(ghUrl(path), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body), signal: signal }); });
     if (r.ok) return;
     if ((r.status !== 409 && r.status !== 422) || i >= 3) throw new Error('GitHub rejected the save (HTTP ' + r.status + ')');
     await lbDelay(ghBackoff(i));
