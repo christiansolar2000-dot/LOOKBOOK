@@ -18,6 +18,7 @@ There is no build step. What is on `main` is what GitHub Pages serves.
     node tests/checks.js            Chrome and Safari's engine
     node tests/checks.js chrome     one of them
     node tests/checks.js both heart only the checks with "heart" in their name
+    node tests/random.js            saving alone, 300 random runs with lost connections and closed tabs, in seconds
 
 They need Playwright with Chrome, and WebKitGTK's driver with Xvfb for Safari's engine. Nothing here talks to the real library.
 
