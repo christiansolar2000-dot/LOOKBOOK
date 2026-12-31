@@ -33,14 +33,15 @@ async function safari() {
   const x = spawn('Xvfb', [':78', '-screen', '0', '1300x1100x24'], { stdio: 'ignore' }); await wait(1000);
   const w = spawn('/usr/bin/WebKitWebDriver', ['--port=' + P], { env, stdio: 'ignore' }); await wait(1200);
   let S; const d = { name: 'Safari\u2019s engine', errors: [] };
-  const say = async (m, path, o) => { const r = await fetch(U + path, { method: m, headers: { 'Content-Type': 'application/json' }, body: m === 'POST' ? JSON.stringify(o || {}) : undefined }), j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 300)); return j.value; };
+  const say = async (m, path, o) => { const r = await fetch(U + path, { method: m, headers: { 'Content-Type': 'application/json' }, body: m === 'POST' ? JSON.stringify(o || {}) : undefined, signal: AbortSignal.timeout(90000) }), j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 300)); return j.value; };
   d.fresh = async (size) => {
-    if (S) await say('DELETE', '/session/' + S).catch(() => {});
+    if (S) await say('DELETE', '/session/' + S).catch(() => {}); tabs = [];
     const v = await say('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: bin, args: ['--automation'] } } } }); S = v.sessionId; d.version = v.capabilities.browserVersion;
     await say('POST', `/session/${S}/timeouts`, { script: 60000, pageLoad: 60000 }); await say('POST', `/session/${S}/window/rect`, { width: size ? size.width : 393, height: size ? size.height : 900 });
   };
-  d.tab = async () => { const w = await say('POST', `/session/${S}/window/new`, { type: 'tab' }); await say('POST', `/session/${S}/window`, { handle: w.handle }); }; d.use = async i => { const l = await say('GET', `/session/${S}/window/handles`); await say('POST', `/session/${S}/window`, { handle: l[i] }); };
-  d.close = async () => { await d.sweep(); await say('DELETE', `/session/${S}/window`); const l = await say('GET', `/session/${S}/window/handles`); await say('POST', `/session/${S}/window`, { handle: l[l.length - 1] }); };
+  let tabs = [], here = 0; const to = async i => { here = i; await say('POST', `/session/${S}/window`, { handle: tabs[i] }); }; // tabs in the order they were opened
+  d.tab = async () => { if (!tabs.length) tabs = await say('GET', `/session/${S}/window/handles`); tabs.push((await say('POST', `/session/${S}/window/new`, { type: 'tab' })).handle); await to(tabs.length - 1); }; d.use = i => to(i);
+  d.close = async () => { await d.sweep(); await say('DELETE', `/session/${S}/window`); tabs.splice(here, 1); if (tabs.length) await to(tabs.length - 1); };
   d.go = async u => { await d.sweep(); await say('POST', `/session/${S}/url`, { url: u }); await d.run(() => { window.__err = []; window.addEventListener('error', e => { if (e.message) window.__err.push(e.message); }); window.addEventListener('unhandledrejection', e => window.__err.push(String(e.reason))); }); };
   d.sweep = async () => { try { (await d.run(() => window.__err || [])).forEach(e => d.errors.push(e)); } catch (e) {} };
   d.run = async (fn, ...a) => {

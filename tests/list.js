@@ -250,7 +250,7 @@ const make = d => d.run(async () => { const c = document.createElement('canvas')
 check('two tabs each keep what they could not save', async d => {
   await open(d); await settled(d); await d.tab(); await d.go(HOME); await ready(d); await settled(d); await ask('/_fail?n=99');
   await d.run(() => { const p = SEED_POSTS.find(p => p.id === '2005'); p.liked = Date.now(); return syncPostsToGitHub(); }); await d.use(0); await d.run(() => { getBoards().find(b => b.id === '13').postIds.push('2001'); return saveBoards(getBoards()); });
-  is(await d.run(() => Object.keys(localStorage).filter(k => /^m2_unsaved/.test(k)).length) === 2, 'not a record for each tab'); await d.close(); await d.close(); await d.tab(); await ask('/_fail?n=0'); await d.go(HOME); await ready(d); await settled(d);
+  is(await d.run(() => Object.keys(localStorage).filter(k => /^m2_unsaved/.test(k)).length) === 2, 'not a record for each tab'); await d.tab(); for (const i of [0, 0]) { await d.use(i); await d.close(); } await ask('/_fail?n=0'); await d.go(HOME); await ready(d); await settled(d);
   is((await board('13')).postIds.includes('2001') && (await photo('2005')).liked, 'lost: ' + JSON.stringify([(await board('13')).postIds.includes('2001'), (await photo('2005')).liked]));
 });
 check('a tab that is open keeps its own changes, another one does not send an older version of them', async d => {
