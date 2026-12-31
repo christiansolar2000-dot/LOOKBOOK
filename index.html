@@ -808,6 +808,21 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
 @media (max-width: 640px) { .modal-bg .modal, #sheet .modal, .pick-modal { border-radius: 14px 14px 0 0; padding-top: 24px; } .modal::before { width: 32px; height: 4px; margin-left: -16px; top: 8px; background: var(--faint); } .modal-close { top: 12px; right: 8px; } }
 .board-card .board-pin { position: absolute; top: auto; width: 40px; height: 40px; min-height: 40px; background: none; } .board-pin::after { display: none; }
 .lb-tag { min-height: 40px; } .thumb-row { margin: 0 -14px; padding-left: 14px; padding-right: 14px; } @media (min-width: 900px) { .thumb-row { margin: 0; padding-left: 0; } }
+/* MOODY 2.7 */
+body[data-page="sort"] #toast { margin-bottom: 58px; } /* clear of the heart and star */
+#sortPage { touch-action: pan-y; } /* no zoom while sorting: neither a double tap nor two thumbs */
+.react { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 0.32s var(--give), color 0.15s; }
+.react svg path { fill: none; } .react[aria-pressed="true"] { color: var(--ink); } .react[aria-pressed="true"] svg path { fill: currentColor; } .react:active { transform: scale(0.86); }
+.name-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .name-row h1 { flex: 1; min-width: 0; } .name-row .marks { display: flex; margin: -9px -10px 0 0; }
+.sort-cap { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; max-width: 460px; min-height: 44px; margin-bottom: 10px; } .sort-cap #sortCaption { flex: 1; margin: 0 !important; } #sortPage.done .sort-cap, #sortPage.old .sort-cap .react { display: none; }
+#sortProgress { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
+.up-why { padding: 8px 12px 6px; font: 400 13px/1.4 var(--f); color: var(--muted); }
+.hb::after { content: '\203a'; margin-left: 5px; color: var(--muted); } .hb { gap: 0; }
+#boardGrid .grid.by-color { box-sizing: border-box; align-items: flex-start; } #boardGrid .group-body { animation: none; }
+.group-body .group-more { padding: 0 14px 4px; } #boardGrid .group-body .group-box { margin-left: 14px; }
+#sheetNote { margin: -4px 0 14px; font: 400 14px/1.45 var(--f); color: var(--muted); } #sheetNote:empty { display: none; }
+#sheetList .btn small { display: block; margin-top: 4px; font: 400 13px/1.35 var(--f); opacity: 0.75; white-space: normal; } #sheetList .btn.two { height: auto; padding: 12px 16px !important; }
+.boards-head-acts { display: flex; align-items: center; gap: 16px; } #groupWhere { margin: 0 0 12px; } #groupWhere[hidden] { display: none; }
 </style>
 </head>
 <body data-page="explore">
@@ -832,7 +847,6 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
   <div id="homeRow"><div id="lensPills"></div><div id="homeBoards"></div><div id="lensEnd"></div></div>
   <div id="colorRow" style="display:none"></div>
   <div id="filterPills" style="display:none"></div>
-  <div id="homeBoardHead"></div>
   <div class="grid" id="grid"></div>
   <div id="colorFar"></div>
   <div id="gridMore"></div>
@@ -841,8 +855,8 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
 
 <div id="boardsPage">
   <div class="boards-header" id="boardsHeader">
-    <h1 class="boards-title">Boards</h1>
-    <button class="new-board-btn" onclick="createBoard()">New board</button>
+    <h1 class="boards-title" id="boardsTitle">Boards</h1>
+    <div class="boards-head-acts"><button class="text-btn" id="archiveBtn" type="button" onclick="showArchive(!archiveOpen)"></button><button class="new-board-btn" onclick="createBoard()">New board</button></div>
   </div>
   <div class="lens-row" id="listColor"></div>
   <div class="boards-grid" id="boardsGrid"></div>
@@ -865,6 +879,7 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
           <button id="boardSelectBtn" onclick="startBoardSelect()">Select photos</button>
           <button id="boardPinBtn" onclick="pinBoard(currentBoardId)">Pin to Home</button>
           <button id="boardShareBtn" onclick="shareBoard()">Share</button>
+          <button id="boardArchiveBtn" onclick="archiveCurrentBoard()">Archive board</button>
           <button class="del" onclick="deleteCurrentBoard()">Delete board</button>
         </div>
       </div>
@@ -941,6 +956,7 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
     <div class="modal-title" id="groupTitle"></div><p id="groupWhy" class="setting-note">A group keeps related photos together on this board, like Camo.</p>
     <button class="modal-close" aria-label="Close" onclick="closeGroupSheet()">×</button>
     <div id="groupList"></div>
+    <div class="board-switch" id="groupWhere" role="group" aria-label="Where the new group goes" hidden></div>
     <input class="nb-input" id="groupName" placeholder="Group name, like Tartan" aria-label="Group name" autocomplete="off">
     <button class="modal-save" id="groupSave" onclick="saveGroupSheet()"></button>
     <button class="modal-save alt" id="groupUngroup" onclick="ungroup()" style="margin-top:8px;">Remove this group, keep its photos</button>
@@ -992,7 +1008,7 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
     <button class="btn" id="sortDonePair" style="display:none" onclick="leaveSort()">Done</button>
   </div>
   <div id="sortUser"></div>
-  <p id="sortCaption"></p>
+  <div class="sort-cap"><button class="react" type="button" data-mark="liked" onclick="markSort('liked')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 18.6S3 13.9 3 8.3A4.3 4.3 0 0 1 11 6.200A4.3 4.300 0 0 1 19 8.300C19 13.900 11 18.600 11 18.600Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button><p id="sortCaption"></p><button class="react" type="button" data-mark="fav" onclick="markSort('fav')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 2.800l2.500 5.300 5.700.7-4.200 4 1.100 5.800L11 15.700l-5.100 2.900L7 12.800l-4.200-4 5.700-.7z" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"></path></svg></button></div>
   <div class="lens-row" id="sortPurpose"></div>
   <div id="sortOldStatus" style="display:none;min-height:16px;text-align:center;color:var(--muted);margin-bottom:10px"></div>
   <div class="sort-actions" id="sortActions">
@@ -1021,7 +1037,7 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
       <button class="lb-step" id="lbNext" type="button" onclick="stepPhoto(1)" aria-label="Next photo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 3l6 6-6 6"></path></svg></button>
     </div>
     <section class="lb-label">
-      <h1 id="lbName"></h1>
+      <div class="name-row"><h1 id="lbName"></h1><div class="marks"><button class="react" type="button" data-mark="liked" onclick="toggleMark(currentId, 'liked')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 18.6S3 13.9 3 8.3A4.3 4.3 0 0 1 11 6.200A4.3 4.300 0 0 1 19 8.300C19 13.900 11 18.600 11 18.600Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button><button class="react" type="button" data-mark="fav" onclick="toggleMark(currentId, 'fav')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 2.800l2.500 5.300 5.700.7-4.200 4 1.100 5.800L11 15.700l-5.100 2.900L7 12.800l-4.200-4 5.700-.7z" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"></path></svg></button></div></div>
       <p class="lb-sub" id="lbCaption"></p>
       <dl id="lbFacts"></dl>
       <div class="lb-acts">
@@ -1067,7 +1083,7 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
 </div>
 
 <!-- FULL SCREEN PHOTO -->
-<div class="modal-bg" id="sheet"><div class="modal" role="dialog" aria-labelledby="sheetTitle"><div class="modal-title" id="sheetTitle"></div><button class="modal-close" aria-label="Close" onclick="closeSheet()">×</button><div id="sheetList"></div></div></div>
+<div class="modal-bg" id="sheet"><div class="modal" role="dialog" aria-labelledby="sheetTitle"><div class="modal-title" id="sheetTitle"></div><button class="modal-close" aria-label="Close" onclick="closeSheet()">×</button><p id="sheetNote"></p><div id="sheetList"></div></div></div>
 <div class="modal-bg" id="nameModal"><div class="modal" style="max-width:430px"><div class="modal-title">Name and details</div><button class="modal-close" aria-label="Close" onclick="document.getElementById('nameModal').classList.remove('open')">×</button>
   <div class="field"><label for="nameInput">Name</label><input id="nameInput" type="text" autocomplete="off" placeholder="Leave empty to use the first tag"></div>
   <div class="field"><label for="kindInput">Kind</label><input id="kindInput" type="text" autocomplete="off" placeholder="Show flyer, woodcut, fabric swatch"></div>
@@ -1253,7 +1269,7 @@ html[data-theme="dark"] { --lift: none; --float: 0 4px 24px rgba(0,0,0,0.5); --l
     <div id="dupeScanStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div id="auditCensorStatus" style="font-size:13px;color:var(--muted);margin-top:8px;min-height:16px;font-style:italic;"></div>
     <div class="modal-status" id="settingsStatus"></div>
-    <p class="app-version">Moody 2.6</p>
+    <p class="app-version">Moody 2.7</p>
   </div>
 </div>
 
@@ -1643,7 +1659,7 @@ function photoExtras(file) {
       for (var i = 0; i < px.length; i += 4) { var nm = colorName(px[i], px[i + 1], px[i + 2]); n[nm] = (n[nm] || 0) + 1; }
       var colors = Object.keys(n).filter(function(x) { return n[x] / total >= 0.08; }).sort(function(a, b) { return n[b] - n[a]; }).slice(0, 4);
       URL.revokeObjectURL(url);
-      c.toBlob(function(b) { resolve({ thumb: b, colors: colors, pal: palette(px) }); }, 'image/jpeg', 0.75);
+      c.toBlob(function(b) { resolve({ thumb: b, colors: colors, pal: palette(px), ratio: Math.round(c.height / c.width * 1000) / 1000 }); }, 'image/jpeg', 0.75);
     };
     img.src = url;
   });
@@ -1849,7 +1865,7 @@ async function updateVectors() {
 function words(s) { return String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
 function passesFilters(p) {
   if (activeUser !== 'all' && p.username !== activeUser) return false;
-  return activeLens === 'all' || activeLens === 'lately' || p.purpose === activeLens;
+  return activeLens === 'all' || activeLens === 'lately' || (MARKS[activeLens] ? !!p[MARKS[activeLens]] : p.purpose === activeLens);
 }
 function linkedMatches(term, skip) {
   var ts = words(term);
@@ -1919,6 +1935,8 @@ function latelyScores(pool) {
     if (act && now - act < 14 * DAY) w = (e.board ? 3 : e.keep ? 2 : 1) * (1 - (now - act) / (14 * DAY));
     var age = now - Date.parse(p.added_at || 0);
     if (age < 7 * DAY) w += 1 - age / (7 * DAY);
+    var liked = Math.max(p.liked || 0, p.fav || 0);
+    if (liked) w += 0.3 + 2 * Math.max(0, 1 - (now - liked) / (30 * DAY)); // what he likes keeps counting a little
     if (w <= 0) return;
     seeds[p.id] = w;
     (p.visual_tags || []).forEach(function(t) { tagW[t] = (tagW[t] || 0) + w; });
@@ -1995,14 +2013,14 @@ function renderLensPills() {
     var lk = mk('button', 'lens active'), li = mk('img', 'like-thumb'); lk.type = 'button'; li.alt = ''; useThumb(li, like); lk.appendChild(li); lk.appendChild(document.createTextNode('Like this')); lk.onclick = function() { openLb(like.id); }; el.appendChild(lk);
     var x = mk('button', 'lens', 'Clear'); x.type = 'button'; x.onclick = function() { activeLike = null; renderLensPills(); renderGrid(); }; el.appendChild(x);
   }
-  (like ? [] : ['all'].concat(latelyOn() ? 'lately' : [])).forEach(function(name) {
-    var b = mk('button', 'lens' + (activeLens === name && !homeBoard ? ' active' : ''), { all: 'All', lately: 'Lately' }[name]);
-    b.type = 'button'; b.setAttribute('aria-pressed', activeLens === name && !homeBoard);
-    b.onclick = function() { activeLens = name; homeBoard = ''; renderLensPills(); renderGrid(); };
+  (like ? [] : ['all'].concat(latelyOn() ? 'lately' : [], 'likes', 'favorites')).forEach(function(name) {
+    var b = mk('button', 'lens' + (activeLens === name ? ' active' : ''), { all: 'All', lately: 'Lately', likes: 'Likes', favorites: 'Favorites' }[name]);
+    b.type = 'button'; b.setAttribute('aria-pressed', activeLens === name);
+    b.onclick = function() { activeLens = name; renderLensPills(); renderGrid(); };
     el.appendChild(b);
   });
   if (!like) colorPills(el);
-  if (!activeColor && activeLens === 'all' && !activeSearch && !like && !homeBoard) {
+  if (!activeColor && activeLens === 'all' && !activeSearch && !like) {
     var sh = mk('button', 'lens', 'Shuffle'); sh.type = 'button';
     sh.onclick = function() { resetSessionOrder(); renderGrid(); window.scrollTo(0, 0); };
     end.appendChild(sh);
@@ -2170,8 +2188,12 @@ async function loadAllPosts() {
   postsReady = true;
 }
 
+// Archived photos stay in SEED_POSTS, so nothing is ever lost from the saved list. They only show inside the archive.
+// p.archived lists the archived boards that hold a photo back.
+var archiveOpen = false;
+function isHeld(p) { return !!(p.archived && p.archived.length); }
 function getAllPosts() {
-  return SEED_POSTS;
+  return archiveOpen || !SEED_POSTS.some(isHeld) ? SEED_POSTS : SEED_POSTS.filter(function(p) { return !isHeld(p); });
 }
 
 // Push the full current post list back to GitHub. This is what makes edits
@@ -2253,13 +2275,15 @@ function mergeBoard(base, local, remote) {
     return r;
   }
   out.postIds = ids(base.postIds, local.postIds, remote.postIds);
-  ['pins', 'notFit'].forEach(function(k) { if (base[k] || local[k] || remote[k]) out[k] = ids(base[k], local[k], remote[k]); });
+  ['pins', 'notFit', 'passed'].forEach(function(k) { if (base[k] || local[k] || remote[k]) out[k] = ids(base[k], local[k], remote[k]); });
   if (base.groups || local.groups || remote.groups) {
     var by = function(list, id) { return (list || []).find(function(g) { return g.id === id; }); };
     out.groups = (remote.groups || []).filter(function(g) { return by(local.groups, g.id) || !by(base.groups, g.id); }).map(function(g) {
       var l = by(local.groups, g.id), b = by(base.groups, g.id) || {};
       if (!l) return g;
-      return { id: g.id, name: l.name !== b.name ? l.name : g.name, pinned: !!l.pinned !== !!b.pinned ? !!l.pinned : !!g.pinned, parent: (l.parent || null) !== (b.parent || null) ? l.parent || null : g.parent || null, ids: ids(b.ids, l.ids, g.ids) };
+      var m = { id: g.id, name: l.name !== b.name ? l.name : g.name, pinned: !!l.pinned !== !!b.pinned ? !!l.pinned : !!g.pinned, parent: (l.parent || null) !== (b.parent || null) ? l.parent || null : g.parent || null, ids: ids(b.ids, l.ids, g.ids) };
+      ['pins', 'passed'].forEach(function(k) { if (b[k] || l[k] || g[k]) m[k] = ids(b[k], l[k], g[k]); });
+      return m;
     });
     (local.groups || []).forEach(function(g) { if (!by(base.groups, g.id) && !by(out.groups, g.id)) out.groups.push(g); });
   }
@@ -3241,7 +3265,7 @@ function setBoardMode(mode) {
   document.body.classList.toggle('canvas-open', canvas);
   document.getElementById('boardGallery').style.display = canvas ? 'none' : '';
   document.getElementById('canvasContainer').style.display = canvas ? 'flex' : 'none';
-  document.getElementById('boardSelectBtn').style.display = canvas || VIEW_ONLY ? 'none' : '';
+  document.getElementById('boardSelectBtn').style.display = canvas || VIEW_ONLY || archiveOpen ? 'none' : '';
   document.getElementById('modeGalleryBtn').classList.toggle('active', !canvas);
   document.getElementById('modeCanvasBtn').classList.toggle('active', canvas);
   if (!canvas) { cvFlush(); return; }
@@ -3322,7 +3346,7 @@ function showWeb(images, job) {
     im.alt = ''; im.referrerPolicy = 'no-referrer';
     im.onload = function() { left--; if (Math.min(im.naturalWidth, im.naturalHeight) >= 120) { b.hidden = false; shown++; } else b.remove(); count(); };
     im.onerror = function() { left--; b.remove(); count(); };
-    b.onclick = function() { if (webPicks[x.u]) delete webPicks[x.u]; else webPicks[x.u] = true; b.setAttribute('aria-pressed', !!webPicks[x.u]); updateWeb(); };
+    b.onclick = function() { if (webPicks[x.u]) delete webPicks[x.u]; else webPicks[x.u] = x.a || ' '; b.setAttribute('aria-pressed', !!webPicks[x.u]); updateWeb(); };
     im.src = x.u; b.appendChild(im); grid.appendChild(b);
   });
   count();
@@ -3338,7 +3362,7 @@ async function saveWeb() {
   if (!STORE_OK) { toast(STORE_MSG || 'Still connecting. Try again in a moment.', 6000); return; }
   b.disabled = true; b.textContent = 'Saving…';
   try {
-    var body = btoa(unescape(encodeURIComponent(JSON.stringify({ page: webFrom, board: document.getElementById('webBoard').value, picks: urls.map(function(u) { return { u: u }; }) }))));
+    var body = btoa(unescape(encodeURIComponent(JSON.stringify({ page: webFrom, board: document.getElementById('webBoard').value, picks: urls.map(function(u) { return { u: u, a: String(webPicks[u]).trim() }; }) }))));
     await ghSerialize(function() { return putRepoFile('inbox/web-' + id + '.json', body, 'Save images from a web page'); });
     var wait = webWaiting(); wait[id] = urls.length;
     try { localStorage.setItem('m2_web_wait', JSON.stringify(wait)); } catch(e) {}
@@ -3650,38 +3674,35 @@ function foldGroups(ids, closed) {
   renderBoardGallery(openBoardObj());
 }
 function renderBoardGallery(board) {
-  var host = document.getElementById('boardGrid'), byId = {}, order = [], pins = {}, inAny = {}, folded = foldedGroups();
+  var host = document.getElementById('boardGrid'), byId = {}, order = [], inAny = {}, folded = foldedGroups();
+  BOARD_WALLS = []; BOARD_ORDER = [];
   getAllPosts().forEach(function(p) { if ((board.postIds || []).indexOf(p.id) >= 0) { byId[p.id] = p; order.push(p.id); } });
-  (board.pins || []).forEach(function(id) { pins[id] = true; });
   var near = {}; if (activeColor) order.forEach(function(id) { near[id] = colorOf(byId[id]); });
-  function pinsFirst(l) { return activeColor ? l.slice().sort(function(a, b) { return near[b] - near[a]; }) : (board.pins || []).filter(function(id) { return l.indexOf(id) >= 0; }).concat(l.filter(function(id) { return !pins[id]; })); }
-  function photos(ids, to) {
-    var g = mk('div', 'grid');
-    ids.forEach(function(id) {
+  function pinsFirst(l, own) {
+    if (activeColor) return l.slice().sort(function(a, b) { return near[b] - near[a]; });
+    own = own || []; return own.filter(function(id) { return l.indexOf(id) >= 0; }).concat(l.filter(function(id) { return own.indexOf(id) < 0; }));
+  }
+  function photos(ids, to, gid, own) {
+    ids.forEach(function(id) { if (BOARD_ORDER.indexOf(id) < 0) BOARD_ORDER.push(id); });
+    boardWall(to, ids, function(id) {
       var c = makeCard(byId[id], function() {
         if (!boardSel) { openFrom(c, id); return; }
-        if (boardSel[id]) delete boardSel[id]; else boardSel[id] = true;
+        if (boardSel[id]) delete boardSel[id]; else boardSel[id] = gid || true;
         markPicked(); // the same photo can show in more than one group
       });
-      c.classList.toggle('pinned', !!pins[id]);
+      c._gid = gid || null;
+      c.classList.toggle('pinned', (own || []).indexOf(id) >= 0);
       c.classList.toggle('picked', !!(boardSel && boardSel[id]));
       if (!VIEW_ONLY) holdToSelect(c, id);
-      g.appendChild(c);
+      return c;
     });
-    if (activeColor && ids.length) { // closest first, left to right, instead of running down each column
-      var n = window.innerWidth <= 640 ? 3 : Math.max(2, Math.floor(((host.clientWidth || window.innerWidth) - 40) / 160)), cards = Array.from(g.children), cols = [];
-      for (var i = 0; i < n; i++) cols.push(mk('div'));
-      cards.forEach(function(c, k) { cols[k % n].appendChild(c); });
-      g.className = 'grid by-color'; g.innerHTML = ''; cols.forEach(function(c) { g.appendChild(c); });
-    }
-    to.appendChild(g);
   }
   function section(g, seen) { // returns every photo in the group and the groups inside it
     var box = mk('section', 'group-box'), body = mk('div', 'group-body'), all = {}, kids = seen[g.id] ? [] : subGroups(board, g.id), shut = !!folded[g.id];
     seen[g.id] = true;
     var parts = kids.map(function(k) { var s = section(k, seen); Object.keys(s.all).forEach(function(id) { all[id] = true; }); return s.box; });
     // A photo that is also in a group inside this one shows there, not twice.
-    var own = pinsFirst(g.ids.filter(function(id, i) { return byId[id] && !all[id] && g.ids.indexOf(id) === i; }));
+    var own = pinsFirst(g.ids.filter(function(id, i) { return byId[id] && !all[id] && g.ids.indexOf(id) === i; }), g.pins);
     own.forEach(function(id) { all[id] = true; });
     var n = Object.keys(all).length, head = mk('div', 'group-top'), t = mk('button', 'group-toggle');
     Object.keys(all).forEach(function(id) { inAny[id] = true; });
@@ -3692,24 +3713,25 @@ function renderBoardGallery(board) {
     t.appendChild(mk('span', 'group-count', String(n)));
     if (shut) { var peek = mk('span', 'group-peek'); Object.keys(all).slice(0, 3).forEach(function(id) { var i = mk('img'); i.alt = ''; useThumb(i, byId[id]); peek.appendChild(i); }); t.appendChild(peek); }
     head.appendChild(t);
-    if (!VIEW_ONLY) { if (n) head.appendChild(mkBtn('Sort', function() { sortIn(board.id, g.id); }, 'text-btn', 'Sort ' + g.name)); head.appendChild(mkBtn('Edit', function() { openGroupSheet(g.id); }, 'text-btn', 'Edit ' + g.name)); }
+    if (!VIEW_ONLY && !archiveOpen) { if (n) head.appendChild(mkBtn('Sort', function() { sortIn(board.id, g.id); }, 'text-btn', 'Sort ' + g.name)); head.appendChild(mkBtn('Edit', function() { openGroupSheet(g.id); }, 'text-btn', 'Edit ' + g.name)); }
     box.appendChild(head);
     if (!shut) {
+      if (!VIEW_ONLY && !archiveOpen && !activeColor && !parentOf(board, g)) { var m = mk('div', 'group-more'); m.appendChild(mkBtn('New group inside', function() { openGroupSheet(null, g.id); }, 'text-btn', 'New group inside ' + g.name)); body.appendChild(m); }
       parts.forEach(function(p) { body.appendChild(p); });
-      if (own.length) photos(own, body);
+      if (own.length) photos(own, body, g.id, g.pins);
       if (!n) body.appendChild(mkBtn('Add photos', function() { pickForGroup(g.id); }, 'btn-go'));
       box.appendChild(body);
     }
     box.classList.toggle('shut', shut);
     return { box: box, all: all };
   }
-  host.innerHTML = '';
+  host.style.minHeight = host.offsetHeight + 'px'; host.innerHTML = ''; // the page keeps its height while it is redrawn, so it never jumps
   boardHead(board, order.length);
-  if (togetherOn(board.id) && (board.groups || []).length) { photos(pinsFirst(order), host); renderBoardSuggest(board); return; }
+  if (togetherOn(board.id) && (board.groups || []).length) { photos(pinsFirst(order, board.pins), host, null, board.pins); boardDrawn(board); return; }
   var top = subGroups(board, null), seen = {}, groups = board.groups || [];
-  if (!VIEW_ONLY || top.length) {
+  if (!(VIEW_ONLY || archiveOpen) || top.length) {
     var h = mk('div', 'group-more');
-    if (!VIEW_ONLY) h.appendChild(mkBtn('New group', function() { openGroupSheet(); }, 'text-btn'));
+    if (!VIEW_ONLY && !archiveOpen) h.appendChild(mkBtn('New group', function() { openGroupSheet(); }, 'text-btn'));
     if (groups.length > 1) {
       var allShut = groups.every(function(g) { return folded[g.id]; });
       h.appendChild(mkBtn(allShut ? 'Open all' : 'Close all', function() { foldGroups(groups.map(function(g) { return g.id; }), !allShut); }, 'text-btn'));
@@ -3722,9 +3744,50 @@ function renderBoardGallery(board) {
     top = top.slice().sort(function(a, b) { return much(b) - much(a); });
   }
   top.forEach(function(g) { host.appendChild(section(g, seen).box); });
-  var rest = pinsFirst(order.filter(function(id) { return !inAny[id]; }));
-  if (rest.length) { host.appendChild(mkHead(top.length ? 'Not in a group' : 'Photos', rest.length)); photos(rest, host); }
-  renderBoardSuggest(board);
+  var rest = pinsFirst(order.filter(function(id) { return !inAny[id]; }), board.pins);
+  if (rest.length) { host.appendChild(mkHead(top.length ? 'Not in a group' : 'Photos', rest.length)); photos(rest, host, null, board.pins); }
+  boardDrawn(board);
+}
+// Every photo's place is worked out first from its shape, so the page has its full height from the start and
+// nothing moves while he scrolls. The photos themselves are added a little ahead of the screen.
+var BOARD_WALLS = [], BOARD_ORDER = [], _boardTick = 0;
+function ratioOf(p) { return RATIO[p.id] || p.ratio || 1.25; }
+function boardWall(to, ids, card) {
+  var g = mk('div', 'grid by-color'), cols = [], spots = [], at = 0, posts = {};
+  getAllPosts().forEach(function(p) { posts[p.id] = p; });
+  to.appendChild(g);
+  BOARD_WALLS.push({ el: g, done: function() { return at >= spots.length; }, place: function(wide) {
+    var pad = window.innerWidth >= 900 ? 20 : 12, n = wide <= 640 ? 3 : Math.max(3, Math.min(6, Math.floor(wide / 200))), w = (wide - 2 * pad - 6 * (n - 1)) / n, tall = [];
+    for (var i = 0; i < n; i++) { cols.push(mk('div')); tall.push(0); g.appendChild(cols[i]); }
+    ids.forEach(function(id, k) {
+      var c = activeColor ? k % n : tall.indexOf(Math.min.apply(null, tall)); // by color: closest first, left to right
+      spots.push([id, c, tall[c]]); tall[c] += w * ratioOf(posts[id]) + 6;
+    });
+    g.style.minHeight = Math.ceil(Math.max.apply(null, tall)) + 'px';
+  }, fill: function(until) {
+    for (; at < spots.length && spots[at][2] < until; at++) { var c = card(spots[at][0]); sized(c, posts[spots[at][0]]); cols[spots[at][1]].appendChild(c); }
+    if (at >= spots.length) g.style.minHeight = '';
+  } });
+}
+function fillBoard() {
+  if (!BOARD_WALLS.length || !pageOpen('boardsPage')) return;
+  var tops = BOARD_WALLS.map(function(w) { return w.done() || !w.el.isConnected ? null : w.el.getBoundingClientRect().top; }); // read everything, then write
+  BOARD_WALLS.forEach(function(w, i) { if (tops[i] !== null) w.fill(window.innerHeight + 1400 - tops[i]); });
+}
+function boardDrawn(board) {
+  var wide = BOARD_WALLS.map(function(w) { return w.el.clientWidth || window.innerWidth; });
+  BOARD_WALLS.forEach(function(w, i) { w.place(wide[i]); });
+  fillBoard(); document.getElementById('boardGrid').style.minHeight = ''; renderBoardSuggest(board); }
+window.addEventListener('scroll', function() { if (!_boardTick) _boardTick = requestAnimationFrame(function() { _boardTick = 0; fillBoard(); }); }, { passive: true });
+// The shape is set before the photo arrives. Only a photo whose shape was wrong is corrected.
+function sized(c, p) {
+  var img = c.querySelector('img'), r = ratioOf(p);
+  img.loading = 'eager'; img.style.aspectRatio = String(1 / r);
+  img.addEventListener('load', function() {
+    if (!img.naturalWidth || img.src.indexOf('data:') === 0) return;
+    noteRatio(p.id, img); var now = img.naturalHeight / img.naturalWidth;
+    if (Math.abs(now / r - 1) > 0.01) img.style.aspectRatio = String(1 / now);
+  });
 }
 // Press and hold a photo to start picking, with that photo picked. Moving the finger means a scroll.
 function holdToSelect(card, id) {
@@ -3736,7 +3799,7 @@ function holdToSelect(card, id) {
     at = { x: e.clientX, y: e.clientY };
     timer = setTimeout(function() {
       timer = null; held = true;
-      startBoardSelect(id);
+      startBoardSelect(id, card._gid);
       if (navigator.vibrate) navigator.vibrate(12);
     }, 420);
   });
@@ -3746,9 +3809,9 @@ function holdToSelect(card, id) {
   card.addEventListener('contextmenu', function(e) { if (timer || held) e.preventDefault(); });
 }
 // Starts in place, without redrawing, so nothing moves under the finger.
-function startBoardSelect(first) {
+function startBoardSelect(first, gid) {
   boardSel = {};
-  if (first) boardSel[first] = true;
+  if (first) boardSel[first] = gid || true;
   document.getElementById('boardSelFind').value = '';
   document.getElementById('boardSelBar').style.display = 'block';
   document.body.classList.add('selecting');
@@ -3767,14 +3830,14 @@ function endBoardSelect() {
 }
 function selectedIds() { return Object.keys(boardSel || {}); }
 function updateBoardSel() {
-  var ids = selectedIds(), pins = (openBoardObj() || {}).pins || [];
+  var ids = selectedIds(), bo = openBoardObj() || {};
   document.getElementById('boardSelCount').textContent = ids.length ? ids.length + ' selected' : 'Tap photos';
   document.querySelectorAll('#boardSelActions button').forEach(function(b) { b.disabled = !ids.length; });
   var to = addTarget && groupOf(openBoardObj(), addTarget);
   document.getElementById('boardSelGroup').textContent = to ? 'Add to ' + to.name : 'Group';
   ['boardSelPin', 'boardSelCrop', 'boardSelShare', 'boardSelRemove'].forEach(function(x) { document.getElementById(x).style.display = to ? 'none' : ''; });
   document.getElementById('boardSelCrop').disabled = ids.length !== 1; // one photo at a time
-  document.getElementById('boardSelPin').textContent = ids.length && ids.every(function(id) { return pins.indexOf(id) >= 0; }) ? 'Unpin' : 'Pin';
+  document.getElementById('boardSelPin').textContent = ids.length && ids.every(function(id) { return isPinned(bo, id, boardSel[id]); }) ? 'Unpin' : 'Pin';
 }
 document.getElementById('boardSelFind').addEventListener('input', function(e) {
   var term = e.target.value.toLowerCase().trim(), board = openBoardObj();
@@ -3783,29 +3846,40 @@ document.getElementById('boardSelFind').addEventListener('input', function(e) {
   if (term.length > 1) getAllPosts().forEach(function(p) { if ((board.postIds || []).indexOf(p.id) >= 0 && match(p, term)) boardSel[p.id] = true; }); // closed groups count too
   markPicked();
 });
-function setPins(ids, on) {
+// A pin belongs to where the photo was picked: the board, or one group on it.
+function pinHome(b, gid) { return gid && gid !== true && groupOf(b, gid) || b; }
+function isPinned(b, id, gid) { return (pinHome(b, gid).pins || []).indexOf(id) >= 0; }
+function setPins(picks, on) { // picks: photo id -> group id, or true for the board itself
   return editBoard(function(b) {
-    b.pins = (b.pins || []).filter(function(id) { return ids.indexOf(id) < 0; });
-    if (on) b.pins = ids.concat(b.pins);
+    Object.keys(picks).reverse().forEach(function(id) {
+      var h = pinHome(b, picks[id]); h.pins = (h.pins || []).filter(function(x) { return x !== id; });
+      if (on) h.pins.unshift(id);
+    });
   });
 }
 function pinSelected() {
-  var ids = selectedIds(), on = document.getElementById('boardSelPin').textContent !== 'Unpin';
-  endBoardSelect(); setPins(ids, on);
+  var picks = Object.assign({}, boardSel), on = document.getElementById('boardSelPin').textContent !== 'Unpin';
+  endBoardSelect(); setPins(picks, on);
   toast(on ? 'Pinned to the top.' : 'Unpinned.', 3000);
 }
+function lbGroup() { var c = lbCard(); return c && c._gid || true; } // the group the open photo was tapped in
+function labelLbPin() { var b = openBoardObj(), g = lbGroup(); if (b) document.getElementById('lbPinBtn').textContent = isPinned(b, currentId, g) ? 'Unpin' : 'Pin to top' + (g !== true ? ' of ' + pinHome(b, g).name : ''); }
 function togglePinFromLb() {
-  var b = document.getElementById('lbPinBtn'), on = b.textContent !== 'Unpin';
-  setPins([currentId], on);
-  b.textContent = on ? 'Unpin' : 'Pin to top';
+  var b = openBoardObj(), g = lbGroup(), x = {};
+  if (!b) return;
+  x[currentId] = g; var on = !isPinned(b, currentId, g);
+  setPins(x, on); toast(on ? 'Pinned to the top.' : 'Unpinned.', 2500); setTimeout(labelLbPin, 0);
 }
 function cropSelected() {
   var id = selectedIds()[0];
   if (selectedIds().length !== 1) return;
   endBoardSelect(); recropPhoto(id);
 }
+function pickedIn() { // the one group every picked photo was tapped in
+  var g = selectedIds().map(function(i) { return boardSel[i]; }); return g.length && g[0] !== true && g.every(function(x) { return x === g[0]; }) ? g[0] : null;
+}
 function groupSelected() {
-  if (!addTarget) { openGroupSheet(); return; }
+  if (!addTarget) { openGroupSheet(null, pickedIn()); return; }
   var id = addTarget, ids = selectedIds();
   endBoardSelect();
   setMembers(ids, id, true);
@@ -3832,6 +3906,8 @@ function openGroupSheet(id, inside) {
   document.getElementById('groupTitle').textContent = g ? 'Edit group' : n ? 'Groups for ' + n + (n === 1 ? ' photo' : ' photos') : 'New group' + (up ? ' inside ' + up.name : '');
   var name = document.getElementById('groupName');
   name.value = g ? g.name : n ? document.getElementById('boardSelFind').value.trim().replace(/^./, function(c) { return c.toUpperCase(); }) : '';
+  var wh = document.getElementById('groupWhere'); wh.hidden = !(n && up && !g); wh.innerHTML = '';
+  if (!wh.hidden) [['New group inside ' + up.name, up.id], ['On the board', null]].forEach(function(o) { var b = mk('button', '', o[0]); b.type = 'button'; b.setAttribute('aria-pressed', newGroupIn === o[1]); b.onclick = function() { newGroupIn = o[1]; Array.from(wh.children).forEach(function(x) { x.setAttribute('aria-pressed', x === b); }); }; wh.appendChild(b); });
   name.placeholder = !g && n && (board.groups || []).length ? 'Or name a new group' : 'Group name, like Tartan';
   document.getElementById('groupSave').textContent = g ? 'Save name' : n ? 'Done' : 'Create group';
   document.getElementById('groupUngroup').style.display = g ? '' : 'none';
@@ -4127,7 +4203,9 @@ checkVersion();
 document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') checkVersion(); });
 
 // NAV
+var _wallStale = false;
 function setActivePage(page) {
+  if (page !== 'boards' && archiveOpen) { archiveOpen = false; _wallStale = true; } // the archive closes behind him
   land();
   endBoardSelect();
   document.body.classList.remove('canvas-open');
@@ -4137,20 +4215,20 @@ function setActivePage(page) {
   document.getElementById('tabSort').classList.toggle('active', page === 'sort'); dockThumb(); syncFind();
   if (page === 'explore' || page === 'boards') renderBoardColor();
 }
-function showExplore() { setActivePage('explore'); renderHomeTop(); if (_wallColor !== activeColor + secondColor) { renderLensPills(); renderGrid(); } }
+function showExplore() { setActivePage('explore'); renderHomeTop(); if (_wallStale || _wallColor !== activeColor + secondColor) { _wallStale = false; renderLensPills(); renderGrid(); } }
 // Home: back to the wall. Tapping it again goes to the top and clears what was searched.
 function goHome() {
   var there = document.body.dataset.page === 'explore' && window.scrollY < 60;
   if (currentId) closeLb();
   if (currentBoardId) closeBoard();
   if (there) { findOpen = false; syncFind(); }
-  if (there && (activeSearch || activeColor || activeLike || homeBoard || activeLens !== 'all')) {
-    document.getElementById('searchInput').value = ''; activeSearch = ''; activeLike = null; homeBoard = ''; activeColor = secondColor = ''; activeLens = 'all'; colorsOpen = addingColor = false; findOpen = false; renderColorRow(); renderLensPills(); renderGrid();
+  if (there && (activeSearch || activeColor || activeLike || activeLens !== 'all')) {
+    document.getElementById('searchInput').value = ''; activeSearch = ''; activeLike = null; activeColor = secondColor = ''; activeLens = 'all'; colorsOpen = addingColor = false; findOpen = false; renderColorRow(); renderLensPills(); renderGrid();
   }
   showExplore(); window.scrollTo(0, 0);
 }
 function showBoards() {
-  setActivePage('boards');
+  archiveOpen = false; setActivePage('boards');
   document.getElementById('boardDetail').style.display = 'none';
   document.getElementById('boardsGrid').style.display = document.getElementById('boardsHeader').style.display = '';
   renderBoards(); window.scrollTo(0, 0);
@@ -4272,6 +4350,29 @@ function logInteraction(id, type) {
   log[id].score = (log[id].score || 0) + (type === 'open' ? 1 : type === 'board' ? 3 : type === 'upload' ? 5 : type === 'keep' ? 2 : 0);
   localStorage.setItem('m2_log', JSON.stringify(log));
 }
+// LIKES AND FAVORITES. A like is quick and also steers what Moody suggests. A favorite is his short list.
+var MARKS = { likes: 'liked', favorites: 'fav' }, _marksTimer = null;
+function toggleMark(id, k) {
+  var p = SEED_POSTS.find(function(x) { return x.id === id; });
+  if (!p || VIEW_ONLY) return;
+  if (p[k]) delete p[k]; else p[k] = Date.now();
+  drawMarks(p);
+  if (MARKS[activeLens]) renderGrid();
+  clearTimeout(_marksTimer); _marksTimer = setTimeout(saveMarks, 1500); // several in a row are one save
+}
+function saveMarks() {
+  if (!_marksTimer) return;
+  clearTimeout(_marksTimer); _marksTimer = null;
+  syncPostsToGitHub().then(function(r) { if (!r.ok) notSynced(r.reason); });
+}
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') saveMarks(); });
+function drawMarks(p) {
+  document.querySelectorAll('.react').forEach(function(b) {
+    var k = b.dataset.mark, on = !!(p && p[k]);
+    b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', k === 'liked' ? (on ? 'Unlike' : 'Like') : (on ? 'Remove from favorites' : 'Add to favorites'));
+  });
+}
+function markSort(k) { var p = sortQueue[sortIndex]; if (p && !oldMode && !_sortMoving) toggleMark(p.id, k); }
 var _sessionOrder = null; // stable shuffle cache for this session
 function getWeightedShuffled(posts) {
   // One order per visit, so the grid does not reshuffle on search or filter.
@@ -4308,7 +4409,6 @@ function renderGrid() {
   var empty = document.getElementById('empty');
   var filtered = getFiltered();
   renderHomeTop();
-  if (homeBoard) { var hbo = getBoards().find(function(b) { return b.id === homeBoard; }), at = {}; (hbo.postIds || []).forEach(function(id, k) { at[id] = k + 1; }); filtered = filtered.filter(function(p) { return at[p.id]; }).sort(function(a, b) { return at[a.id] - at[b.id]; }); }
   empty.classList.toggle('show', filtered.length === 0);
   if (filtered.length === 0 && postsReady && SEED_POSTS.length === 0 && GH_BASE['posts.json']) {
     empty.textContent = 'Nothing here yet. Tap Add to save your first photo.';
@@ -4319,16 +4419,17 @@ function renderGrid() {
   } else if (filtered.length === 0 && !postsReady) {
     empty.textContent = 'Connecting…'; empty.classList.remove('show'); bones(grid); return;
   } else if (filtered.length === 0) {
-    empty.textContent = 'Nothing matches.';
+    empty.textContent = MARKS[activeLens] && !activeSearch ? (activeLens === 'likes' ? 'Nothing liked yet. Tap the heart on a photo.' : 'No favorites yet. Tap the star on a photo.') : 'Nothing matches.';
   }
   if (activeLens === 'lately' && !activeSearch) {
     if (SEED_POSTS.length < LATELY_MIN) { filtered = []; empty.classList.add('show'); empty.textContent = 'Lately needs at least ' + LATELY_MIN + ' photos before it can suggest anything.'; }
     else filtered = latelyPosts(filtered);
   }
-  var ordered = activeLens === 'lately' && !activeSearch ? filtered : (activeUser === 'all' && !activeSearch && !activeColor && !homeBoard && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
+  var ordered = activeLens === 'lately' && !activeSearch ? filtered : (activeUser === 'all' && !activeSearch && !activeColor && activeLens === 'all') ? getWeightedShuffled(filtered) : filtered.slice().reverse();
+  if (MARKS[activeLens] && !activeColor) ordered = filtered.slice().sort(function(a, b) { return b[MARKS[activeLens]] - a[MARKS[activeLens]]; });
   if (activeLike && !activeSearch && !activeColor) ordered = likeRank(activeLike, filtered);
   document.getElementById('colorFar').innerHTML = '';
-  var key = [homeBoard, activeLike, activeLens, activeSearch, activeColor, secondColor, activeUser].join('|');
+  var key = [activeLike, activeLens, activeSearch, activeColor, secondColor, activeUser].join('|');
   _wallColor = activeColor + secondColor;
   if (activeColor) {
     var ranked = byColor(filtered), near = ranked.filter(function(x) { return x.s >= CLOSE; }), far = ranked.slice(near.length), more = document.getElementById('colorFar');
@@ -4363,6 +4464,7 @@ function isSwatch(p) {
   if (!c || c.t !== t) c = _swatch[p.id] = { t: t, y: PATTERN.test(t) && CLOTH.test(t) && !THING.test(t) };
   return c.y;
 }
+var _shown = {};
 function makeCard(post, onClick) {
   var card = document.createElement('div');
   card.className = 'card' + (isSwatch(post) ? ' fabric' : '');
@@ -4374,8 +4476,9 @@ function makeCard(post, onClick) {
   useThumb(img, post);
   // Fade each image in on load instead of letting it pop — the pop across a
   // whole grid of lazy images read as the page "flashing" on open.
-  if (img.complete && img.naturalWidth) img.classList.add('ld');
-  else img.onload = function() { img.classList.add('ld'); };
+  var src = img.src;
+  if (_shown[src] || (img.complete && img.naturalWidth)) img.classList.add('ld');
+  else img.onload = function() { img.classList.add('ld'); _shown[src] = 1; };
   pic.appendChild(img);
   if (post.censor_boxes && post.censor_boxes.length) {
     post.censor_boxes.forEach(function(box) {
@@ -4582,33 +4685,7 @@ function openLb(id, passing) {
   var relatedSection = document.getElementById('lbRelatedSection');
   var relatedStrip = document.getElementById('lbRelatedStrip');
   relatedStrip.innerHTML = '';
-  var STOP = new Set(['a','an','the','and','or','of','in','on','at','to','with','from','by','for','is','as','into','over','under','up','out','off','dark','light','bright','deep','soft','hard','long','short','small','large','big','little','high','low','flat','round','full','open','close','closed','left','right','side','back','front','top','bottom']);
-  function tagWords(tags) {
-    var words = new Set();
-    (tags || []).forEach(function(t) {
-      t.toLowerCase().split(/[\s\-_\/]+/).forEach(function(w) {
-        if (w.length > 2 && !STOP.has(w)) words.add(w);
-      });
-    });
-    return words;
-  }
-  var postTags = (post.visual_tags || []).map(function(t) { return t.toLowerCase(); });
-  var postWords = tagWords(post.visual_tags);
-  var allOther = getAllPosts().filter(function(p) { return p.id !== id; });
-  var scored = allOther.map(function(p) {
-    var pTags = (p.visual_tags || []).map(function(t) { return t.toLowerCase(); });
-    var pWords = tagWords(p.visual_tags);
-    var score = 0;
-    postTags.forEach(function(t) { if (pTags.indexOf(t) >= 0) score += 3; });
-    postWords.forEach(function(w) { if (pWords.has(w)) score += 1; });
-    return { post: p, score: score };
-  }).filter(function(s) { return s.score > 0; });
-  scored.sort(function(a, b) { return b.score - a.score; });
-  var related = scored.map(function(s) { return s.post; });
-  if (!related.length) {
-    related = allOther.filter(function(p) { return p.username === post.username; });
-    if (!related.length) related = allOther.slice(0, 12);
-  }
+  var related = likeRank(id, getAllPosts());
   relatedSection.style.display = '';
   related.slice(0, 12).forEach(function(p) { relatedStrip.appendChild(makeThumb(thumbUrl(p), function() { openLb(p.id); })); });
 
@@ -4622,7 +4699,7 @@ function openLb(id, passing) {
   var ctxBoard = boardViewVisible ? getBoards().find(function(b) { return b.id === currentBoardId; }) : null;
   var onBoard = ctxBoard && (ctxBoard.postIds || []).indexOf(id) >= 0, pinBtn = document.getElementById('lbPinBtn');
   removeBtn.style.display = pinBtn.style.display = onBoard ? '' : 'none';
-  if (onBoard) pinBtn.textContent = (ctxBoard.pins || []).indexOf(id) >= 0 ? 'Unpin' : 'Pin to top';
+  if (onBoard) labelLbPin();
   renderLbPairs(id);
 
   document.getElementById('lb').classList.add('open'); lbRest();
@@ -4692,10 +4769,58 @@ function allUse() {
   Object.keys(u).forEach(function(k) { u[k].sort(function(a, b) { return a - b; }); });
   return u;
 }
+function liveBoards() { return getBoards().filter(function(b) { return !b.archived; }); }
+function archivedBoards() { return getBoards().filter(function(b) { return b.archived; }).sort(function(a, b) { return b.archived - a.archived; }); }
+function showArchive(on) { archiveOpen = on; renderBoards(); window.scrollTo(0, 0); }
+// Archiving a board can also hold back its photos. Boards, groups and pins keep their lists, so bringing it back restores everything.
+function holdPhotos(id, ids) {
+  SEED_POSTS.forEach(function(p) { if (ids.indexOf(p.id) >= 0 && (p.archived || []).indexOf(id) < 0) p.archived = (p.archived || []).concat(id); });
+}
+function freePhotos(id) {
+  var out = [];
+  SEED_POSTS.forEach(function(p) {
+    if ((p.archived || []).indexOf(id) < 0) return;
+    out.push(p.id); p.archived = p.archived.filter(function(x) { return x !== id; });
+    if (!p.archived.length) delete p.archived;
+  });
+  return out;
+}
+function saveArchive(photosToo, boards) { // photos first, then boards
+  return (photosToo ? syncPostsToGitHub() : Promise.resolve({ ok: true })).then(function(r) { return r.ok ? saveBoards(boards || getBoards()) : r; }).then(function(r) { if (!r.ok) notSynced(r.reason); return r; });
+}
+function archiveCurrentBoard() {
+  var b = openBoardObj(), other = {};
+  if (!b || VIEW_ONLY) return;
+  if (b.archived) { bringBack(b.id); return; }
+  liveBoards().forEach(function(x) { if (x.id !== b.id) (x.postIds || []).forEach(function(i) { other[i] = true; }); });
+  var all = boardPosts(b).map(function(p) { return p.id; }), only = all.filter(function(i) { return !other[i]; }), shared = all.length - only.length;
+  function n(k) { return k + (k === 1 ? ' photo' : ' photos'); }
+  var l = [['Board only', function() { doArchive(b.id, []); }, '', 'Its photos stay in Moody.']];
+  if (shared && only.length) l.push(['Board and ' + n(only.length), function() { doArchive(b.id, only); }, '', 'The ' + n(shared) + ' also on other boards ' + (shared === 1 ? 'stays.' : 'stay.')]);
+  if (all.length) l.push([(shared ? 'Board and all ' : 'Board and its ') + n(all.length), function() { doArchive(b.id, all); }, '', shared ? 'Also hides the ' + n(shared) + ' on other boards.' : 'Hidden everywhere in Moody.']);
+  openSheet('Archive ' + b.name, l, 'Nothing is deleted. Bringing the board back also brings back its photos.');
+}
+function doArchive(id, ids) {
+  var b = getBoards().find(function(x) { return x.id === id; });
+  if (!b) return;
+  b.archived = Date.now(); holdPhotos(id, ids);
+  closeBoard(); window.scrollTo(0, 0); resetSessionOrder(); renderGrid(); renderHomeTop();
+  saveArchive(ids.length);
+  offerUndo(b.name + ' archived', function() { bringBack(id); });
+}
+function bringBack(id) {
+  var b = getBoards().find(function(x) { return x.id === id; });
+  if (!b) return;
+  delete b.archived;
+  var ids = freePhotos(id);
+  if (currentBoardId === id) openBoard(id); else if (pageOpen('boardsPage') && !currentBoardId) renderBoards();
+  resetSessionOrder(); renderGrid(); renderHomeTop(); saveArchive(ids.length);
+  toast(b.name + ' is back.', 3000);
+}
 function sortedBoards() {
   var u = allUse(), now = Date.now();
   function fade(t, days) { return t ? Math.exp(-(now - t) / (days * 864e5)) : 0; }
-  return getBoards().map(function(b, i) {
+  return liveBoards().map(function(b, i) {
     var opens = u[b.id] || [], s = 2.5 * fade(b.lastAddedAt, 5) + 1.5 * fade(opens[opens.length - 1], 3);
     opens.forEach(function(t) { s += fade(t, 14); });
     return { b: b, s: s, i: i };
@@ -4711,14 +4836,19 @@ function pinBoard(id) {
 }
 function labelBoardPin() { var b = openBoardObj(), el = document.getElementById('boardPinBtn'); if (b) { el.textContent = b.pinned ? 'Unpin from Home' : 'Pin to Home'; el.setAttribute('aria-pressed', !!b.pinned); } }
 function renderBoards() {
-  var boards = getBoards();
-  var grid = document.getElementById('boardsGrid');
+  var boards = archiveOpen ? archivedBoards() : boardsNow(), kept = archivedBoards().length;
+  var grid = document.getElementById('boardsGrid'), ab = document.getElementById('archiveBtn');
+  document.getElementById('boardsTitle').textContent = archiveOpen ? 'Archived' : 'Boards';
+  ab.textContent = archiveOpen ? 'All boards' : 'Archived ' + kept; ab.style.display = archiveOpen || kept ? '' : 'none';
+  document.querySelector('.new-board-btn').style.display = archiveOpen || VIEW_ONLY ? 'none' : '';
   grid.innerHTML = '';
+  if (archiveOpen) document.getElementById('boardIdeas').innerHTML = '';
+  if (!boards.length && archiveOpen) { grid.appendChild(mk('div', 'empty show', 'Nothing archived.')); return; }
   if (!boards.length) {
     grid.innerHTML = '<div style="padding:40px;color:var(--muted);font-size:14px;grid-column:1/-1">No boards yet.</div>';
     return;
   }
-  boardsNow().forEach(function(board) {
+  boards.forEach(function(board) {
     var card = document.createElement('div');
     card.className = 'board-card';
     card.dataset.id = board.id; card.tabIndex = 0; card.setAttribute('role', 'button');
@@ -4732,7 +4862,7 @@ function renderBoards() {
     info.className = 'board-info';
     info.innerHTML = '<div class="board-name">' + escHtml(board.name) + '</div><div class="board-count">' + posts.length + ' photo' + (posts.length !== 1 ? 's' : '') + '</div>';
     card.appendChild(info);
-    if (!VIEW_ONLY) {
+    if (!VIEW_ONLY && !archiveOpen) {
       var pin = mkBtn('', function(e) { e.stopPropagation(); pinBoard(board.id); }, 'board-pin' + (board.pinned ? ' on' : ''), (board.pinned ? 'Unpin ' : 'Pin ') + board.name);
       pin.setAttribute('aria-pressed', !!board.pinned);
       pin.innerHTML = PIN_ICON;
@@ -4740,7 +4870,7 @@ function renderBoards() {
     }
     grid.appendChild(card);
   });
-  renderBoardIdeas();
+  if (!archiveOpen) renderBoardIdeas();
 }
 // A new board is only saved once it has a name and at least one photo.
 var newBoardIds = [];
@@ -4796,6 +4926,9 @@ function openBoard(id) {
   currentBoardId = id;
   var board = getBoards().find(function(b) { return b.id === id; });
   if (!board) return;
+  archiveOpen = !!board.archived;
+  ['boardAddBtn', 'boardSortBtn', 'boardPinBtn', 'boardSelectBtn'].forEach(function(x) { document.getElementById(x).style.display = archiveOpen ? 'none' : ''; });
+  document.getElementById('boardArchiveBtn').textContent = archiveOpen ? 'Bring board back' : 'Archive board';
   document.getElementById('boardsGrid').style.display = document.getElementById('boardsHeader').style.display = 'none';
   document.getElementById('boardDetail').style.display = 'block';
   document.getElementById('boardDetailName').textContent = board.name;
@@ -4834,18 +4967,16 @@ function deleteCurrentBoard() {
     var at = getBoards().findIndex(function(b) { return b.id === id; });
     if (at < 0) return;
     var gone = getBoards()[at];
-    var done = saveBoards(getBoards().filter(function(b) { return b.id !== id; }));
+    var held = freePhotos(id), done = saveArchive(held.length, getBoards().filter(function(b) { return b.id !== id; }));
     if (currentBoardId === id) closeBoard();
     offerUndo('Deleted \u201c' + gone.name + '\u201d', function() {
       if (getBoards().some(function(b) { return b.id === id; })) return;
       var back = getBoards().slice();
-      back.splice(at, 0, gone);
-      saveBoards(back).then(function(r) { if (!r.ok) notSynced(r.reason); });
+      back.splice(at, 0, gone); holdPhotos(id, held); BOARDS = back;
+      saveArchive(held.length, back);
       refreshBoardsView();
     });
-    done.then(function(r) {
-      if (!r.ok) notSynced(r.reason);
-    });
+    if (held.length) { resetSessionOrder(); renderGrid(); }
   });
 }
 function offerUndo(text, undo) {
@@ -4868,7 +4999,7 @@ function openBoardPicker(opts) {
   if (!postId) return;
   var selected = {};
   getBoards().forEach(function(b) { if ((b.postIds || []).indexOf(postId) >= 0) selected[b.id] = true; });
-  pickerCtx = { postId: postId, selected: selected, was: Object.assign({}, selected), drafts: [], onDone: opts.onDone || null, onCancel: opts.onCancel || null };
+  pickerCtx = { postId: postId, selected: selected, was: Object.assign({}, selected), drafts: [], offer: opts.offer || null, onDone: opts.onDone || null, onCancel: opts.onCancel || null };
   renderBoardPickList();
   document.getElementById('boardPickerModal').classList.add('open');
 }
@@ -4887,44 +5018,82 @@ function _tagWordsOf(tags) {
   });
   return words;
 }
-function suggestBoardsForPost(postId, topN, from) {
-  var post = getAllPosts().find(function(p) { return p.id === postId; });
-  if (!post) return [];
-  var pTags = (post.visual_tags || []).concat(post.hashtags || []).map(function(t) { return String(t).toLowerCase(); });
-  var pWords = _tagWordsOf((post.visual_tags || []).concat(post.hashtags || []));
-  if (!pTags.length && !pWords.size) return [];
-  var byId = {};
-  getAllPosts().forEach(function(p) { byId[p.id] = p; });
-  var now = Date.now();
-  var WEEK = 7 * 24 * 3600 * 1000;
-  var scored = (from || getBoards()).map(function(b) {
-    var ids = (b.postIds || []);
-    if (!ids.length) return { board: b, score: 0 };
-    var sample = ids.slice(-60); // most recent members are most representative
-    var raw = 0;
-    sample.forEach(function(pid) {
-      var m = byId[pid];
-      if (!m || m.id === postId) return;
-      var mTags = (m.visual_tags || []).concat(m.hashtags || []).map(function(t) { return String(t).toLowerCase(); });
-      pTags.forEach(function(t) { if (mTags.indexOf(t) >= 0) raw += 3; });
-      var mWords = _tagWordsOf((m.visual_tags || []).concat(m.hashtags || []));
-      pWords.forEach(function(w) { if (mWords.has(w)) raw += 1; });
-    });
-    var score = raw / Math.sqrt(sample.length);
-    if (b.lastAddedAt) {
-      var age = now - b.lastAddedAt;
-      if (age < WEEK && score > 0) score *= 1 + 0.5 * (1 - age / WEEK);
-    }
-    return { board: b, score: score };
-  }).filter(function(x) { return x.score > 0; });
-  scored.sort(function(a, b) { return b.score - a.score; });
-  return scored.slice(0, topN || 3).map(function(x) { return x.board; });
+// Which board or group a photo belongs on: the one holding the photos most like it, by rare tags in common and by meaning.
+// Photos he sent somewhere other than the suggestion (b.passed) pull the next ones away from it. _why keeps the words that decided.
+var _why = {}, _feats = {}, _tf = { key: '', of: {} };
+function featsOf(p) { // whole tags, and the words inside them at half weight
+  var key = (p.visual_tags || []).join('|') + '#' + (p.hashtags || []).join('|'), c = _feats[p.id];
+  if (c && c.key === key) return c.f;
+  var f = {}, tags = (p.visual_tags || []).concat(p.hashtags || []);
+  tags.forEach(function(t) { f[String(t).toLowerCase()] = 1; });
+  _tagWordsOf(tags).forEach(function(w) { if (!f[w]) f[w] = 0.5; });
+  _feats[p.id] = { key: key, f: f }; _tf.key = '';
+  return f;
 }
-
+function tagVectors(all) { // a rare tag counts for more than a common one
+  all.forEach(featsOf);
+  var key = all.length + '|' + (all.length ? all[0].id + all[all.length - 1].id : '');
+  if (_tf.key === key) return _tf.of;
+  var df = {}, of = {};
+  all.forEach(function(p) { for (var k in featsOf(p)) df[k] = (df[k] || 0) + 1; });
+  all.forEach(function(p) {
+    var f = featsOf(p), v = {}, n = 0, k;
+    for (k in f) { v[k] = f[k] * Math.log(1 + all.length / df[k]); n += v[k] * v[k]; }
+    n = Math.sqrt(n) || 1; for (k in v) v[k] /= n;
+    of[p.id] = v;
+  });
+  _tf = { key: key, of: of };
+  return of;
+}
+function suggestBoardsForPost(postId, topN, from) {
+  var all = getAllPosts(), tags = tagVectors(all), mine = tags[postId], me = vecOf(postId), sim = {}, now = Date.now(), WEEK = 7 * 864e5;
+  if (!mine || !Object.keys(mine).length) return [];
+  function like(id) {
+    if (sim[id]) return sim[id];
+    var o = tags[id], t = 0, v; if (!o || id === postId) return null;
+    for (var k in mine) if (o[k]) t += mine[k] * o[k];
+    v = me && vecOf(id);
+    return sim[id] = { id: id, t: t, s: t + (v && v.length === me.length ? 0.7 * dot(me, v) : 0) };
+  }
+  function nearest(ids, n) { return (ids || []).map(like).filter(Boolean).sort(function(a, b) { return b.s - a.s; }).slice(0, n); }
+  function mean(l, n) { return l.reduce(function(t, x) { return t + x.s; }, 0) / (l.length < n ? l.length + 1 : n); }
+  return (from || liveBoards()).map(function(b) {
+    var l = nearest(b.postIds, 5), off = nearest((b.passed || []).filter(function(id) { return (b.postIds || []).indexOf(id) < 0; }), 3), why = {}, s;
+    if (!l.length || (!me && l[0].t < 0.08) || (b.passed || []).indexOf(postId) >= 0) return { board: b, score: 0 };
+    s = mean(l, 5) - 0.12 * Math.min(1, off.length / 3) * (off.length ? mean(off, 3) : 0); // a nudge, not a ban
+    if (b.lastAddedAt && now - b.lastAddedAt < WEEK) s *= 1 + 0.02 * (1 - (now - b.lastAddedAt) / WEEK); // only settles a near tie
+    l.forEach(function(x) { for (var k in mine) if (tags[x.id][k]) why[k] = (why[k] || 0) + mine[k] * tags[x.id][k]; });
+    _why[b.id] = Object.keys(why).sort(function(x, y) { return why[y] - why[x]; }).slice(0, 3);
+    return { board: b, score: s };
+  }).filter(function(x) { return x.score > 0; }).sort(function(a, b) { return b.score - a.score; }).slice(0, topN || 3).map(function(x) { return x.board; });
+}
+// He was offered one place and chose another: remembered on the board or group that was offered.
+function notePass(offer, post, chosen) {
+  if (!offer || !post || !chosen.length || chosen.indexOf(offer.id) >= 0) return '';
+  offer.passed = (offer.passed || []).filter(function(i) { return i !== post.id; }).concat(post.id).slice(-150);
+  return offer.id;
+}
+function unpass(u) {
+  if (!u.passed) return false;
+  var l = getBoards(); getBoards().forEach(function(b) { l = l.concat(b.groups || []); });
+  var x = l.find(function(y) { return y.id === u.passed; });
+  if (x && x.passed) x.passed = x.passed.filter(function(i) { return i !== u.id; });
+  return !!x;
+}
+// Photos he keeps in the same group or on the same board belong together, whatever their tags say.
+function togetherness(id) {
+  var s = {};
+  liveBoards().forEach(function(b) {
+    if ((b.postIds || []).indexOf(id) < 0) return;
+    b.postIds.forEach(function(i) { s[i] = Math.max(s[i] || 0, 0.3 / (1 + b.postIds.length / 80)); });
+    (b.groups || []).forEach(function(g) { if (g.ids.indexOf(id) >= 0) g.ids.forEach(function(i) { s[i] = Math.max(s[i] || 0, 0.25 + 0.35 / (1 + g.ids.length / 80)); }); });
+  });
+  return s;
+}
 function renderBoardPickList() {
   var list = document.getElementById('boardPickList');
-  var groups = pickerCtx && pickerCtx.groupsOf, boards = (pickerCtx ? pickerCtx.drafts : []).concat(groups ? (groups.groups || []).map(function(g) { return { id: g.id, name: groupPath(groups, g.id).map(function(x) { return x.name; }).join(' \u203a '), postIds: g.ids }; }) : sortedBoards());
-  document.querySelector('#boardPickerModal .modal-title').textContent = groups ? 'Groups in ' + groups.name : 'Add to boards';
+  var groups = pickerCtx && pickerCtx.groupsOf, boards = (pickerCtx ? pickerCtx.drafts : []).concat(groups ? scopeGroups(groups).map(function(g) { return { id: g.id, name: scopePath(groups, g), postIds: groupAll(groups, g.id), passed: g.passed }; }) : sortedBoards());
+  document.querySelector('#boardPickerModal .modal-title').textContent = groups ? 'Groups in ' + scopeName() : 'Add to boards';
   document.querySelector('#boardPickerModal .modal-save:last-child').textContent = groups ? 'New group' : 'New board';
   list.innerHTML = '';
   if (!boards.length) {
@@ -4970,6 +5139,7 @@ function boardPickerDone() {
     if (want && !has) { b.postIds = b.postIds || []; b.postIds.push(ctx.postId); b.lastAddedAt = Date.now(); added++; how.added.push(b.id); }
     else if (!want && has) { b.postIds = b.postIds.filter(function(pid) { return pid !== ctx.postId; }); removed++; how.removed.push(b.id); }
   });
+  if (added && ctx.offer) how.passed = notePass(ctx.offer, postById(ctx.postId), how.added);
   if (added || removed) {
     saveBoards(boards).then(function(r) {
       if (!r.ok) notSynced(r.reason);
@@ -5608,7 +5778,7 @@ async function _saveBatch(batch, infos, metas, opt, say) {
       post_date: info.date || '', post_key: username + '_' + id,
       visual_tags: normTags((opt.tags || []).concat(info.visual_tags || [])),
       purpose: opt.purpose || info.purpose || '', purpose_confirmed: !!opt.purpose,
-      description: info.description || '', image_text: info.image_text || '', linked: normTags(info.linked), colors: extra.colors, pal: extra.pal, thumb: thumb,
+      description: info.description || '', image_text: info.image_text || '', linked: normTags(info.linked), colors: extra.colors, pal: extra.pal, ratio: extra.ratio, thumb: thumb,
       added_at: new Date().toISOString(), taken_at: fm.taken_at || '', source: fm.source || 'file',
       set_members: [], notes: opt.note || '', fingerprint: fm.hash || '',
       image: 'https://raw.githubusercontent.com/' + GH_USER + '/' + GH_REPO + '/main/images/' + id + '.' + ext
@@ -6182,7 +6352,7 @@ async function saveRecrop(id, item, file, rect) {
     });
     p = post();
     if (!p) return;
-    p.thumb = thumb; p.colors = ex.colors; if (ex.pal) p.pal = ex.pal; else delete p.pal; p.rev = Date.now(); // no new preview: the full photo is used
+    p.thumb = thumb; p.colors = ex.colors; if (ex.pal) p.pal = ex.pal; else delete p.pal; if (ex.ratio) { p.ratio = ex.ratio; RATIO[id] = ex.ratio; } p.rev = Date.now(); // no new preview: the full photo is used
     if (rect) p.crop = rect; else delete p.crop;
     if (currentId === id) updateLbOriginal(p);
     renderGrid();
@@ -6385,24 +6555,27 @@ var sortQueue = [];
 var sortIndex = 0;
 
 // Sort filter: 'unsorted' (default) = only photos not yet in any board; 'all' = everything.
+// The main Sort and every board or group keep their own place.
+function sortKey() { return 'm2_sort_state' + (sortScope ? '_' + (sortScope.group || sortScope.board) : ''); }
 function getSortFilter() {
+  if (sortScope) return sortScope.filter || 'unsorted';
   var f = localStorage.getItem('m2_sort_filter') || 'unsorted';
   return f === 'old' && !oldLeft() ? 'unsorted' : f; // the Old tab only exists while old photos are left
 }
 function setSortFilter(f) {
   if (f === (oldMode ? 'old' : getSortFilter())) return;
-  localStorage.setItem('m2_sort_filter', f);
-  if (f !== 'old' && !oldMode) localStorage.removeItem('m2_sort_state'); // filter change = fresh queue
+  if (sortScope) sortScope.filter = f; else localStorage.setItem('m2_sort_filter', f);
+  if (f !== 'old' && !oldMode) localStorage.removeItem(sortKey()); // filter change = fresh queue
   initSort();
 }
 function reshuffleSort() {
-  localStorage.removeItem('m2_sort_state');
+  localStorage.removeItem(sortKey());
   initSort();
 }
 function saveSortState() {
-  if (oldMode || sortScope) return; // old photos keep their place through their saved answers
+  if (oldMode) return; // old photos keep their place through their saved answers
   try {
-    localStorage.setItem('m2_sort_state', JSON.stringify({
+    localStorage.setItem(sortKey(), JSON.stringify({
       filter: getSortFilter(),
       ids: sortQueue.map(function(p) { return p.id; }),
       index: sortIndex
@@ -6410,10 +6583,12 @@ function saveSortState() {
   } catch(e) {}
 }
 function buildSortQueue() {
-  var all = getAllPosts();
-  var boarded = {};
-  getBoards().forEach(function(b) { (b.postIds || []).forEach(function(pid) { boarded[pid] = true; }); });
-  var pool = getSortFilter() === 'unsorted' ? all.filter(function(p) { return !boarded[p.id] && !p.purpose_confirmed; }) : all;
+  var all = getAllPosts(), boarded = {}, sb = scopeBoard();
+  if (sb) { // inside a board or group: sorted means already in one of the groups offered here
+    if (sortScope.group) { var here = {}; groupAll(sb, sortScope.group).forEach(function(i) { here[i] = true; }); all = all.filter(function(p) { return here[p.id]; }); } else all = boardPosts(sb);
+    scopeGroups(sb).forEach(function(g) { g.ids.forEach(function(i) { boarded[i] = true; }); });
+  } else getBoards().forEach(function(b) { (b.postIds || []).forEach(function(pid) { boarded[pid] = true; }); });
+  var pool = getSortFilter() === 'unsorted' ? all.filter(function(p) { return !boarded[p.id] && (sb || !p.purpose_confirmed); }) : all;
   var log = getLog();
   var unsorted = pool.filter(function(p) { return !boarded[p.id] && !log[p.id]; });
   var light = pool.filter(function(p) { return !boarded[p.id] && log[p.id]; });
@@ -6425,14 +6600,8 @@ function buildSortQueue() {
   return shuffle(unsorted).concat(shuffle(light)).concat(shuffle(heavy));
 }
 function initSort() {
-  if (sortScope) { // inside a board: loose photos first, or everything in the chosen group
-    oldMode = false; oldChrome();
-    var sb = scopeBoard(), sg = sb && sortScope.group && groupOf(sb, sortScope.group), inG = {};
-    (sb && sb.groups || []).forEach(function(g) { g.ids.forEach(function(i) { inG[i] = true; }); });
-    var mine = sb ? boardPosts(sb) : [], loose = mine.filter(function(p) { return !inG[p.id]; });
-    sortQueue = sg ? mine.filter(function(p) { return sg.ids.indexOf(p.id) >= 0; }) : loose.length ? loose : mine;
-    sortIndex = 0; showSortCard(); initSortSwipe(); return;
-  }
+  var sb = scopeBoard();
+  if (sortScope && (!sb || (sortScope.group && !groupOf(sb, sortScope.group)))) { leaveSort(); return; }
   oldMode = getSortFilter() === 'old';
   oldChrome();
   if (oldMode) { initSortSwipe(); openOldQueue(); return; }
@@ -6440,14 +6609,10 @@ function initSort() {
   // position — as long as the filter matches. Posts deleted since are dropped.
   var resumed = false;
   try {
-    var saved = JSON.parse(localStorage.getItem('m2_sort_state') || 'null');
+    var saved = JSON.parse(localStorage.getItem(sortKey()) || 'null');
     if (saved && saved.filter === getSortFilter() && Array.isArray(saved.ids) && saved.ids.length) {
       var byId = {};
       getAllPosts().forEach(function(p) { byId[p.id] = p; });
-      var boarded = {};
-      if (getSortFilter() === 'unsorted') {
-        getBoards().forEach(function(b) { (b.postIds || []).forEach(function(pid) { boarded[pid] = true; }); });
-      }
       var q = [];
       var idx = saved.index || 0;
       saved.ids.forEach(function(pid, i) {
@@ -6479,7 +6644,7 @@ function initSort() {
 }
 function updateSortFilterPills() {
   var f = oldMode ? 'old' : getSortFilter();
-  document.getElementById('sortFilterOld').style.display = oldLeft() ? '' : 'none';
+  document.getElementById('sortFilterOld').style.display = oldLeft() && !sortScope ? '' : 'none';
   document.getElementById('sortFilterOld').classList.toggle('active', f === 'old');
   document.getElementById('sortFilterUnsorted').classList.toggle('active', f === 'unsorted');
   document.getElementById('sortFilterAll').classList.toggle('active', f === 'all');
@@ -6519,7 +6684,8 @@ function showSortCard() {
   document.getElementById('sortCard').classList.toggle('fabric', isSwatch(sortQueue[sortIndex]));
   renderSortUp(sortQueue[sortIndex]);
   document.getElementById('sortPage').classList.toggle('done', sortIndex >= sortQueue.length);
-  done.textContent = oldMode ? 'That was the last old photo.' : 'All caught up. Nothing left to sort.';
+  done.textContent = oldMode ? 'That was the last old photo.' : sortScope && getSortFilter() === 'unsorted' ? 'Everything here is in a group. Tap All to go through it again.' : 'All caught up. Nothing left to sort.';
+  document.getElementById('sortPage').classList.toggle('old', oldMode);
   if (sortIndex >= sortQueue.length) {
     card.style.display = 'none';
     done.style.display = 'block';
@@ -6534,9 +6700,10 @@ function showSortCard() {
   if (oldMode) { showOldCard(post); return; }
   showSortImage(post);
   document.getElementById('sortUser').textContent = post.username === 'unknown' ? '' : '@' + post.username;
-  document.getElementById('sortCaption').textContent = post.caption || post.description || '';
+  document.getElementById('sortCaption').textContent = post.name || post.file_name || post.caption || post.description || '';
+  drawMarks(post);
   renderPurposeChips(document.getElementById('sortPurpose'), post.purpose, post.purpose_confirmed, sortSetPurpose);
-  document.getElementById('sortProgress').textContent = (sortQueue.length - sortIndex) + ' left';
+  document.getElementById('sortProgress').textContent = (sortScope ? scopeName() + ' \u00b7 ' : '') + (sortQueue.length - sortIndex) + ' left';
   preloadSortImages();
 }
 
@@ -6580,6 +6747,7 @@ function sortUndo() {
   }
   var post = getAllPosts().find(function(p) { return p.id === u.id; });
   if (!post) { sortUndoState(); toast('That photo is no longer in Moody.', 4000); return; }
+  var passed = unpass(u);
   if (u.did === 'group') { var gone = undoGroups(u); if (gone) saves.push(gone); said = 'Undone.'; }
   if (u.how) {
     var names = [];
@@ -6593,7 +6761,7 @@ function sortUndo() {
       return true;
     });
     if (names.length) said = 'Taken off ' + names.join(', ') + '.';
-    if (u.how.added.length || u.how.removed.length) saves.push(saveBoards(boards));
+    if (u.how.added.length || u.how.removed.length || passed) saves.push(saveBoards(boards));
   }
   if (u.did !== 'delete' && (post.purpose !== u.purpose || !!post.purpose_confirmed !== !!u.confirmed)) {
     if (!u.how) said = 'Purpose undone.';
@@ -6624,9 +6792,9 @@ function sortSave() {
   var undo = sortSnapshot(post, 'board');
   // The card goes back while the picker is open. It only leaves after Done.
   openBoardPicker({
-    postId: post.id,
+    postId: post.id, offer: upOffer,
     onDone: function(added, removed, how) {
-      undo.how = how; _sortUndo.push(undo);
+      undo.how = how; undo.passed = how.passed; _sortUndo.push(undo);
       if (added && post.purpose && !post.purpose_confirmed) setPurpose(post.id, post.purpose);
       sortAnimateAndAdvance(1, null);
     },
@@ -6638,7 +6806,7 @@ function sortDelete() {
   if (oldMode) return oldDecide(false);
   var post = sortQueue[sortIndex];
   if (!post || _sortMoving) return;
-  if (sortScope) { takeOffBoard(post); return; } // never deletes the photo itself
+  if (sortScope) { if (sortScope.group) takeOutOfGroup(post); else takeOffBoard(post); return; } // never deletes the photo itself
   var postId = post.id;
   _sortUndo.push(sortSnapshot(post, 'delete'));
   // No confirmation — deletes go to Recently Deleted and are restorable for
@@ -7021,9 +7189,8 @@ function noteRatio(id, img) {
   _ratioTimer = setTimeout(function() { try { localStorage.setItem('m2_ratio', JSON.stringify(RATIO)); } catch(e) {} }, 1500);
 }
 function wallCard(p) {
-  var c = makeCard(p, function() { openFrom(c, c._postId); }), img = c.querySelector('img');
-  if (RATIO[p.id]) img.style.aspectRatio = String(1 / RATIO[p.id]);
-  img.addEventListener('load', function() { if (img.src.indexOf('data:') !== 0) { noteRatio(p.id, img); img.style.aspectRatio = ''; } });
+  var c = makeCard(p, function() { openFrom(c, c._postId); });
+  sized(c, p);
   if (LOOSE.posts[p.id]) c.style.transform = LOOSE.posts[p.id];
   return c;
 }
@@ -7042,7 +7209,7 @@ function fillWall(host, posts, key) {
   w.more = function(count) {
     posts.slice(w.shown, w.shown + count).forEach(function(p) {
       var at = tall.indexOf(Math.min.apply(null, tall));
-      cols[at].insertBefore(wallCard(p), cols[at]._end || null); tall[at] += (RATIO[p.id] || 1.25) + 0.05; w.shown++;
+      cols[at].insertBefore(wallCard(p), cols[at]._end || null); tall[at] += ratioOf(p) + 0.05; w.shown++;
     });
     if (w.shown >= posts.length) w.eye.disconnect();
   };
@@ -7056,7 +7223,7 @@ var _wideAt = window.innerWidth;
 window.addEventListener('resize', function() {
   if (window.innerWidth === _wideAt) return; // iPhones resize when the bars hide
   _wideAt = window.innerWidth; clearTimeout(window._wallTimer);
-  window._wallTimer = setTimeout(function() { var g = document.getElementById('grid'); if (pageOpen('explorePage') && WALLS.grid && wallCols(g) !== WALLS.grid.n) renderGrid(); }, 250);
+  window._wallTimer = setTimeout(function() { var g = document.getElementById('grid'); if (pageOpen('explorePage') && WALLS.grid && wallCols(g) !== WALLS.grid.n) renderGrid(); if (pageOpen('boardsPage') && currentBoardId && currentBoardMode === 'gallery') renderBoardGallery(openBoardObj()); }, 250);
 });
 // ---- photos grow into the full view and back
 function glide(from, change, to) {
@@ -7292,19 +7459,13 @@ function boardCover(b) {
   var last = (b.postIds || []).slice().reverse().find(function(id) { return ps.some(function(p) { return p.id === id; }); });
   return ps.find(function(p) { return p.id === last; });
 }
-var homeBoard = ''; // a board tab picked on Home, shown in the wall
-function renderHomeBoards() {
-  var el = document.getElementById('homeBoards'), l = boardsNow(), head = document.getElementById('homeBoardHead'), on = homeBoard && getBoards().find(function(b) { return b.id === homeBoard; });
-  if (!on) homeBoard = '';
-  el.innerHTML = ''; head.innerHTML = '';
-  l.slice().sort(function(a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); }).slice(0, Math.max(3, l.filter(function(b) { return b.pinned; }).length)).forEach(function(b) { // every pinned board, filled up to three with the ones he uses most
-    var t = mk('button', 'hb'), p = boardCover(b); t.type = 'button'; t.dataset.id = b.id; t.setAttribute('aria-pressed', homeBoard === b.id);
-    if (p) { var im = mk('img'); im.alt = ''; useThumb(im, p); t.appendChild(im); }
-    t.appendChild(mk('span', 'hb-name', b.name));
-    t.onclick = function() { homeBoard = homeBoard === b.id ? '' : b.id; if (homeBoard) { activeLens = 'all'; activeLike = null; } renderLensPills(); renderGrid(); };
+function renderHomeBoards() { // only the boards he pinned. A tap opens the whole board
+  var el = document.getElementById('homeBoards'); el.innerHTML = '';
+  boardsNow().filter(function(b) { return b.pinned; }).forEach(function(b) {
+    var t = mk('button', 'hb'); t.type = 'button'; t.dataset.id = b.id; t.setAttribute('aria-label', 'Open ' + b.name);
+    t.appendChild(mk('span', 'hb-name', b.name)); t.onclick = function() { openBoardFrom(t, b.id, 'home'); };
     el.appendChild(t);
   });
-  if (on) { var w = mk('div'), n = boardPosts(on).length; w.appendChild(mk('h1', '', on.name)); w.appendChild(mk('p', '', n + (n === 1 ? ' photo' : ' photos'))); head.appendChild(w); head.appendChild(mkBtn('Open board', function() { openBoardFrom(el.querySelector('[aria-pressed="true"]'), on.id, 'home'); })); }
 }
 function unsortedCount() {
   var on = {}; getBoards().forEach(function(b) { (b.postIds || []).forEach(function(i) { on[i] = true; }); });
@@ -7330,7 +7491,7 @@ function inView(e) { var r = e.getBoundingClientRect(); return r.bottom > 90 && 
 function loosenOne() {} // the logo no longer tilts or turns pink on its own
 function rotateOne() {
   var w = WALLS.grid;
-  if (!w || activeLens !== 'all' || homeBoard || activeLike || activeSearch || activeColor || w.shown >= w.posts.length) return;
+  if (!w || activeLens !== 'all' || activeLike || activeSearch || activeColor || w.shown >= w.posts.length) return;
   var l = Array.from(document.querySelectorAll('#grid .card')).filter(inView), log = getLog(), seen = function(p) { var e = log[p.id] || {}; return Math.max(e.open || 0, e.seen || 0); };
   if (!l.length) return;
   var card = l[Math.floor(Math.random() * l.length)], i = w.posts.findIndex(function(p) { return p.id === card._postId; });
@@ -7374,6 +7535,7 @@ setInterval(driftTick, 1000);
 // ---- Sort: swipe up saves to the best board, and any board or group can be sorted on its own
 var sortScope = null; // { board, group } while sorting inside a board
 function sortIn(boardId, groupId) { sortScope = { board: boardId, group: groupId || null }; _sortUndo = []; setActivePage('sort'); initSort(); }
+document.getElementById('sortPage').addEventListener('gesturestart', function(e) { e.preventDefault(); }); // iPhones zoom with two fingers otherwise
 function leaveSort() {
   var s = sortScope;
   if (!s) { showExplore(); return; }
@@ -7381,33 +7543,37 @@ function leaveSort() {
   if (getBoards().some(function(b) { return b.id === s.board; })) openBoard(s.board);
 }
 function scopeBoard() { return sortScope && getBoards().find(function(b) { return b.id === sortScope.board; }); }
-function scopeGroups(b) { return (b.groups || []).filter(function(g) { return g.id !== sortScope.group; }); }
+function scopeName() { var b = scopeBoard(), g = b && sortScope.group && groupOf(b, sortScope.group); return g ? g.name : b ? b.name : ''; }
+// On a board, every group on it. In a group, only the groups inside it, however deep.
+function insideOf(b, gid) { return (b.groups || []).filter(function(g) { return g.id !== gid && groupPath(b, g.id).some(function(x) { return x.id === gid; }); }); }
+function scopeGroups(b) { return sortScope.group ? insideOf(b, sortScope.group) : (b.groups || []); }
+function groupAll(b, gid) { var s = {}, g = groupOf(b, gid); (g ? [g] : []).concat(insideOf(b, gid)).forEach(function(x) { x.ids.forEach(function(i) { s[i] = true; }); }); return Object.keys(s); }
+function scopePath(b, g) { var l = groupPath(b, g.id), at = l.findIndex(function(x) { return sortScope && x.id === sortScope.group; }); return l.slice(at + 1).map(function(x) { return x.name; }).join(' \u203a '); }
 function bestGroup(post) {
-  var b = scopeBoard(), l = b ? scopeGroups(b).filter(function(g) { return (g.ids || []).indexOf(post.id) < 0; }) : [];
-  var inside = sortScope.group ? l.filter(function(g) { return parentOf(b, g) === sortScope.group; }) : [];
-  if (inside.length) l = inside;
-  return suggestBoardsForPost(post.id, 1, l.map(function(g) { return { id: g.id, name: g.name, postIds: g.ids }; })).map(function(x) { return groupOf(b, x.id); });
+  var b = scopeBoard(), l = b ? scopeGroups(b).filter(function(g) { return g.ids.indexOf(post.id) < 0; }) : [];
+  return suggestBoardsForPost(post.id, 1, l.map(function(g) { return { id: g.id, postIds: groupAll(b, g.id), passed: g.passed }; })).map(function(x) { return groupOf(b, x.id); });
 }
 function bestBoard(post) {
-  var l = getBoards().filter(function(b) { return (b.postIds || []).indexOf(post.id) < 0; });
-  var out = suggestBoardsForPost(post.id, 1, l);
+  var l = liveBoards().filter(function(b) { return (b.postIds || []).indexOf(post.id) < 0; });
+  var out = suggestBoardsForPost(post.id, 1, l); upOffer = out[0] || null;
   l.slice().sort(function(a, b) { return (b.lastAddedAt || 0) - (a.lastAddedAt || 0); }).forEach(function(b) { if (!out.length) out.push(b); });
   return out;
 }
-var upTarget = null, _upLock = {};
+var upTarget = null, upOffer = null, _upLock = {}; // upOffer: what Moody suggested for this photo, if it had a reason
 try { _upLock = JSON.parse(localStorage.getItem('m2_up_lock') || '{}'); } catch(e) {}
 // One lock for the main Sort and one per board, kept on this device until he unlocks it.
-function upScope() { return sortScope ? sortScope.board : 'main'; }
+function upScope() { return sortScope ? sortScope.group || sortScope.board : 'main'; }
 function upChoices() { var b = sortScope && scopeBoard(); return sortScope ? (b ? scopeGroups(b) : []) : boardsByName(); }
-function boardsByName() { return getBoards().slice().sort(function(a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || a.name.localeCompare(b.name); }); }
+function boardsByName() { return liveBoards().sort(function(a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || a.name.localeCompare(b.name); }); }
 function setUpLock(id) { if (id) _upLock[upScope()] = id; else delete _upLock[upScope()]; try { localStorage.setItem('m2_up_lock', JSON.stringify(_upLock)); } catch(e) {} }
 function hasPhoto(x, id) { return ((sortScope ? x.ids : x.postIds) || []).indexOf(id) >= 0; }
 function drawUp() {
   var on = !!upTarget && _upLock[upScope()] === upTarget.id, lock = document.getElementById('sortLock'), post = sortQueue[sortIndex];
-  document.getElementById('sortUps').style.display = upTarget ? '' : 'none';
+  document.getElementById('sortUps').style.display = post && !oldMode ? '' : 'none';
+  lock.style.display = upTarget ? '' : 'none';
+  document.getElementById('sortUpText').textContent = upTarget ? upTarget.name : sortScope ? 'New group' : 'New board';
+  document.getElementById('sortUp').setAttribute('aria-label', upTarget ? 'Swipe up saves to ' + upTarget.name + '. Choose another.' : 'Make a ' + (sortScope ? 'group' : 'board') + ' for this photo');
   if (!upTarget) return;
-  document.getElementById('sortUpText').textContent = upTarget.name;
-  document.getElementById('sortUp').setAttribute('aria-label', 'Swipe up saves to ' + upTarget.name + '. Choose another.');
   lock.setAttribute('aria-pressed', on); lock.setAttribute('aria-label', on ? 'Unlock ' + upTarget.name : 'Keep ' + upTarget.name + ' for every photo');
   lock.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="9" width="12" height="8" rx="2"></rect><path d="' + (on ? 'M7 9V6a3 3 0 0 1 6 0v3' : 'M7 9V5.5a3 3 0 0 1 5.8-1') + '"></path></svg>';
 }
@@ -7421,15 +7587,19 @@ function toggleUpMenu() {
   var el = document.getElementById('upMenu'), post = sortQueue[sortIndex], r = document.getElementById('sortUps').getBoundingClientRect();
   if (!el.hidden) { closeUpMenu(); return; }
   if (!post || _sortMoving) return;
+  if (!upTarget) { newUp(); return; }
   el.innerHTML = '';
+  var b0 = scopeBoard(), why = upOffer && upOffer.id === upTarget.id && _why[upOffer.id] || [];
+  if (why.length) el.appendChild(mk('div', 'up-why', 'Because of: ' + why.join(', ')));
   upChoices().forEach(function(x) {
     var b = mk('button'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', !!upTarget && upTarget.id === x.id);
-    b.appendChild(mk('span', '', x.name)); if (hasPhoto(x, post.id)) b.appendChild(mk('small', '', 'Already here'));
+    b.appendChild(mk('span', '', b0 ? scopePath(b0, x) : x.name)); if (hasPhoto(x, post.id)) b.appendChild(mk('small', '', 'Already here'));
     b.onclick = function() { var was = !!upTarget && _upLock[upScope()] === upTarget.id; upTarget = x; if (was) setUpLock(x.id); closeUpMenu(); drawUp(); document.getElementById('sortUp').focus({ preventScroll: true }); };
     el.appendChild(b);
   });
+  var nu = mk('button'); nu.type = 'button'; nu.setAttribute('role', 'menuitem'); nu.appendChild(mk('span', '', sortScope ? 'New group\u2026' : 'New board\u2026')); nu.onclick = function() { closeUpMenu(); newUp(); }; el.appendChild(nu);
   el.style.top = r.bottom + 6 + 'px'; el.hidden = false; document.getElementById('sortUp').setAttribute('aria-expanded', true);
-  var on = el.querySelector('[aria-checked="true"]') || el.firstChild; if (on) on.focus({ preventScroll: true });
+  var on = el.querySelector('[aria-checked="true"]') || el.querySelector('button'); if (on) on.focus({ preventScroll: true });
 }
 document.addEventListener('pointerdown', function(e) { if (!e.target.closest('#upMenu, #sortUp')) closeUpMenu(); });
 document.addEventListener('keydown', function(e) {
@@ -7442,21 +7612,21 @@ document.addEventListener('keydown', function(e) {
 }, true);
 function renderSortUp(post) {
   var scoped = !!sortScope, l = !post || oldMode ? [] : scoped ? bestGroup(post) : bestBoard(post), kept = post && !oldMode && _upLock[upScope()];
-  closeUpMenu(); document.getElementById('sortUps').classList.remove('ready');
+  closeUpMenu(); document.getElementById('sortUps').classList.remove('ready'); if (scoped) upOffer = l[0] || null; else if (!post || oldMode) upOffer = null;
   kept = kept && upChoices().find(function(x) { return x.id === kept; }); // a lock on a deleted board lets go
-  upTarget = kept || l[0] || (post && !oldMode && upChoices()[0]) || null;
+  upTarget = kept || l[0] || (post && !oldMode && (upChoices().find(function(x) { return !hasPhoto(x, post.id); }) || upChoices()[0])) || null;
   drawUp();
   document.getElementById('sortBtnSave').textContent = scoped ? 'Groups' : 'Boards';
-  document.getElementById('sortBtnDelete').textContent = scoped ? 'Take off board' : 'Delete';
-  document.querySelector('.sort-top').style.display = scoped ? 'none' : '';
+  document.getElementById('sortBtnDelete').textContent = !scoped ? 'Delete' : sortScope.group ? 'Take out' : 'Take off board';
 }
 function sortQuick() {
   var post = sortQueue[sortIndex], to = upTarget;
-  if (!post || !to || _sortMoving || oldMode) return;
+  if (!post || _sortMoving || oldMode) return;
+  if (!to) { sortBack(); newUp(); return; }
   if (hasPhoto(to, post.id)) { toast('Already in ' + to.name + '.', 2000); sortSkip(); return; }
-  if (sortScope) { changeGroups(post, function(b) { var g = groupOf(b, to.id); if (g && g.ids.indexOf(post.id) < 0) g.ids.push(post.id); }); }
+  if (sortScope) { changeGroups(post, function(b) { var g = groupOf(b, to.id); if (g && g.ids.indexOf(post.id) < 0) g.ids.push(post.id); }, [to.id]); }
   else {
-    var undo = sortSnapshot(post, 'board'); undo.how = { added: [to.id], removed: [], created: [] }; _sortUndo.push(undo);
+    var undo = sortSnapshot(post, 'board'); undo.how = { added: [to.id], removed: [], created: [] }; undo.passed = notePass(upOffer, post, [to.id]); _sortUndo.push(undo);
     to.postIds = to.postIds || []; to.postIds.push(post.id); to.lastAddedAt = Date.now(); logInteraction(post.id, 'board');
     saveBoards(getBoards()).then(function(r) { if (!r.ok) oops('Added to ' + to.name + ' here, but it did not sync:\n\n' + r.reason); });
     if (post.purpose && !post.purpose_confirmed) setPurpose(post.id, post.purpose);
@@ -7464,10 +7634,27 @@ function sortQuick() {
   sortAnimateAndAdvance(0, null);
 }
 // Every change inside a board remembers which groups held the photo, so undo puts it back.
-function changeGroups(post, change) {
+// A new group or board for the photo on screen.
+async function newUp() {
+  var post = sortQueue[sortIndex], scope = sortScope;
+  if (!post || oldMode || _sortMoving) return;
+  var name = await ask(scope ? { title: 'New group', sub: 'Inside ' + scopeName() + '. This photo goes in it.', field: 'Name, like Tiger stripe', ok: 'Create group' } : { title: 'New board', sub: 'This photo goes on it.', field: 'Name', ok: 'Create board' });
+  if (!name || !name.trim() || scope !== sortScope || sortQueue[sortIndex] !== post || _sortMoving) return;
+  name = name.trim(); var id = (scope ? 'g' : '') + Date.now();
+  if (scope) changeGroups(post, function(b) { b.groups = (b.groups || []).concat({ id: id, name: name, ids: [post.id], pinned: false, parent: scope.group }); }, [id]);
+  else {
+    var undo = sortSnapshot(post, 'board'); undo.how = { added: [id], removed: [], created: [id] }; undo.passed = notePass(upOffer, post, [id]); _sortUndo.push(undo);
+    logInteraction(post.id, 'board');
+    saveBoards(getBoards().concat({ id: id, name: name, postIds: [post.id], lastAddedAt: Date.now() })).then(function(r) { if (!r.ok) notSynced(r.reason); });
+    if (post.purpose && !post.purpose_confirmed) setPurpose(post.id, post.purpose);
+  }
+  sortAnimateAndAdvance(1, null);
+}
+function changeGroups(post, change, chosen) {
   var b = scopeBoard(), u = sortSnapshot(post, 'group');
   if (!b) return;
   u.board = b.id; u.was = (b.groups || []).filter(function(g) { return g.ids.indexOf(post.id) >= 0; }).map(function(g) { return g.id; }); u.had = (b.groups || []).map(function(g) { return g.id; }); u.pinned = (b.pins || []).indexOf(post.id) >= 0;
+  if (chosen) u.passed = notePass(upOffer, post, chosen);
   _sortUndo.push(u); change(b); logInteraction(post.id, 'board');
   saveBoards(getBoards()).then(function(r) { if (!r.ok) notSynced(r.reason); });
 }
@@ -7482,6 +7669,11 @@ function undoGroups(u) {
     return g.ids.length || u.had.indexOf(g.id) >= 0; // a group made in this step goes with it
   });
   return saveBoards(getBoards());
+}
+function takeOutOfGroup(post) { // out of this group and the ones inside it. It stays on the board
+  changeGroups(post, function(b) { [groupOf(b, sortScope.group)].concat(insideOf(b, sortScope.group)).forEach(function(g) { if (g) g.ids = g.ids.filter(function(i) { return i !== post.id; }); }); });
+  toast('Out of ' + scopeName() + ', still on ' + scopeBoard().name + '.', 2500);
+  sortAnimateAndAdvance(0, null, 1);
 }
 function takeOffBoard(post) {
   changeGroups(post, function(b) {
@@ -7506,7 +7698,7 @@ function groupPickerDone(ctx) {
       var want = !!ctx.selected[g.id], has = g.ids.indexOf(post.id) >= 0;
       if (want && !has) g.ids.push(post.id); else if (!want && has) g.ids = g.ids.filter(function(i) { return i !== post.id; });
     });
-  });
+  }, Object.keys(ctx.selected).filter(function(id) { return !ctx.was[id]; }));
   sortAnimateAndAdvance(1, null);
 }
 // ---- boards: groups apart, or all photos together
@@ -7554,10 +7746,10 @@ function leaveBoard() {
 }
 // ---- from photo to photo: swipe, arrow keys, or the arrows on a computer
 // ---- the label under a photo: name, what it is, the details
-function nameOf(p) { var t = (p.visual_tags || [])[0]; return p.name || (t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Photo'); }
+function nameOf(p) { var t = (p.visual_tags || [])[0]; return p.name || p.file_name || (t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Photo'); }
 function renderLabel(p) {
-  var d = document.getElementById('lbFacts'), on = getBoards().filter(function(b) { return (b.postIds || []).indexOf(p.id) >= 0; }).map(function(b) { return b.name; });
-  document.getElementById('lbName').textContent = nameOf(p);
+  var d = document.getElementById('lbFacts'), on = liveBoards().filter(function(b) { return (b.postIds || []).indexOf(p.id) >= 0; }).map(function(b) { return b.name; });
+  document.getElementById('lbName').textContent = nameOf(p); drawMarks(p);
   document.getElementById('lbCaption').textContent = p.kind || p.caption || p.description || '';
   d.innerHTML = '';
   function row(k, v) { if (!v) return; d.appendChild(mk('dt', '', k)); var x = mk('dd'); if (v.nodeType) x.appendChild(v); else x.textContent = v; d.appendChild(x); }
@@ -7582,9 +7774,10 @@ function sizeLb() {
 }
 document.getElementById('lbImg').addEventListener('load', sizeLb); window.addEventListener('resize', sizeLb);
 // ---- sheets: the actions that are not needed every time
-function openSheet(title, items) {
+function openSheet(title, items, note) {
+  document.getElementById('sheetNote').textContent = note || '';
   var l = document.getElementById('sheetList'); document.getElementById('sheetTitle').textContent = title; l.innerHTML = '';
-  items.forEach(function(x) { l.appendChild(mkBtn(x[0], function() { closeSheet(); x[1](); }, x[2] || '')); });
+  items.forEach(function(x) { var b = mkBtn(x[0], function() { closeSheet(); x[1](); }, (x[2] || '') + (x[3] ? ' two' : '')); if (x[3]) b.appendChild(mk('small', '', x[3])); l.appendChild(b); });
   document.getElementById('sheet').classList.add('open'); if (l.firstChild) l.firstChild.focus({ preventScroll: true });
 }
 function closeSheet() { document.getElementById('sheet').classList.remove('open'); }
@@ -7609,7 +7802,7 @@ function saveName() {
 var _lbList = [], _stepping = false, _openTimer = null;
 function listFor(id) {
   var out = [], seen = {};
-  if (pageOpen('boardsPage') && currentBoardId) document.querySelectorAll('#boardGrid .card').forEach(function(c) { if (!seen[c._postId]) { seen[c._postId] = true; out.push(c._postId); } });
+  if (pageOpen('boardsPage') && currentBoardId) BOARD_ORDER.forEach(function(x) { seen[x] = true; out.push(x); });
   else if (pageOpen('explorePage')) Object.keys(WALLS).forEach(function(k) { if (!document.getElementById(k)) return; WALLS[k].posts.forEach(function(p) { if (!seen[p.id]) { seen[p.id] = true; out.push(p.id); } }); });
   return seen[id] ? out : [id].concat(out);
 }
@@ -7662,7 +7855,7 @@ function renderLbColors(post) {
 }
 function leaveTo(then) { // from a photo to a fresh wall
   closeLb(); if (currentBoardId) closeBoard();
-  document.getElementById('searchInput').value = ''; activeSearch = ''; activeColor = secondColor = homeBoard = ''; activeLike = null; activeLens = 'all'; addingColor = colorsOpen = false; renderColorRow();
+  document.getElementById('searchInput').value = ''; activeSearch = ''; activeColor = secondColor = ''; activeLike = null; activeLens = 'all'; addingColor = colorsOpen = false; renderColorRow();
   setActivePage('explore'); then(); renderLensPills(); window.scrollTo(0, 0);
 }
 // ---- more like this: what it shows, its colors and its meaning together
@@ -7680,12 +7873,13 @@ function palMatch(a, b) {
 function likeRank(id, pool) {
   var me = postById(id), df = {}, all = getAllPosts(), v = vecOf(id);
   if (!me) return [];
+  var near = togetherness(id);
   function tags(p) { return Array.from(new Set(normTags((p.visual_tags || []).concat(p.hashtags || [])))); }
   all.forEach(function(p) { tags(p).forEach(function(t) { df[t] = (df[t] || 0) + 1; }); });
   var mine = tags(me), full = mine.reduce(function(s, t) { return s + Math.log(1 + all.length / df[t]); }, 0) || 1;
   return pool.filter(function(p) { return p.id !== id; }).map(function(p) {
     var ts = tags(p), w = vecOf(p.id), s = mine.reduce(function(a, t) { return a + (ts.indexOf(t) >= 0 ? Math.log(1 + all.length / df[t]) : 0); }, 0) / full; // a rare tag in common says more
-    return { p: p, s: s + 0.7 * palMatch(me.pal, p.pal) + (v && w && v.length === w.length ? 0.8 * dot(v, w) : 0) };
+    return { p: p, s: s + 0.7 * palMatch(me.pal, p.pal) + (v && w && v.length === w.length ? 0.8 * dot(v, w) : 0) + (near[p.id] || 0) };
   }).sort(function(a, b) { return b.s - a.s; }).slice(0, 90).map(function(x) { return x.p; });
 }
 // START. There is no lock screen: its password sat in this public file, so it protected nothing.
