@@ -4739,7 +4739,10 @@ function boardHead(board, count) {
     svg.animate([{ transform: 'translate(0px,0px) rotate(-4deg) scale(1)' }, { transform: to }], { duration: 340, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)', fill: 'forwards' }).onfinish = end;
     setTimeout(end, 700); // in case the phone never says that it finished
   }
-  o.addEventListener('pointerdown', home); setTimeout(home, 1050);
+  o.addEventListener('pointerdown', home);
+  var paths = o.querySelectorAll('path'), run = paths[paths.length - 1].getAnimations && paths[paths.length - 1].getAnimations()[0]; // the last stroke
+  if (run) run.finished.then(function() { setTimeout(home, 90); }, home);
+  setTimeout(home, 1300);
 })();
 drawTheme(); dockThumb(true);
 
